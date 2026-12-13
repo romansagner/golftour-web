@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
@@ -14,7 +15,7 @@ const { turnaje } = await data();
 const list = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).reverse();
 ---
 <Base title={h.NAZEV} description={h.POPIS ?? undefined}>
-  <section class="hero hero-sm">
+  <section class="hero hero-sm"><HeroSlides images={["hriste"]} />
     <div class="wrap">
       <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
       <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={96} /><h1>{h.NAZEV}</h1></div>

@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import HristeLogo from '../components/HristeLogo.astro';
 import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes } from '../lib/db';
@@ -18,22 +19,25 @@ for (const t of turnaje) {
 const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
 ---
 <Base title="Kalendář turnajů">
-  <section class="hero hero-sm"><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje našich tour na jednom místě.</p></div></section>
+  <section class="hero hero-sm"><HeroSlides images={["kalendar"]} /><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje našich tour na jednom místě.</p></div></section>
   <div class="wrap" style="padding-bottom:72px" id="kal" data-today={today}>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci">Budoucí turnaje <span class="count"></span></button>
       <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule">Minulé turnaje <span class="count"></span></button>
     </div>
     <form class="filterbar" id="filtry" onsubmit="return false">
-      <label class="f-rok" hidden>Rok
-        <select name="rok"><option value="">Všechny</option>{roky.map((r) => <option value={r}>{r}</option>)}</select>
-      </label>
-      <label>Tour
-        <select name="group"><option value="">Všechny</option>{skupiny.map((t) => <option value={t.skupina}>{t.skupina === t.kod ? t.kod : t.skupina}</option>)}</select>
-      </label>
-      <label>Měsíc
-        <select name="mesic"><option value="">Všechny</option>{mesiceVDatech.map((m) => <option value={m}>{MESICE[m - 1]}</option>)}</select>
-      </label>
+      <fieldset class="chips f-rok" hidden><legend>Rok</legend>
+        <label><input type="radio" name="rok" value="" checked /><span>Všechny</span></label>
+        {roky.map((r) => <label><input type="radio" name="rok" value={r} /><span>{r}</span></label>)}
+      </fieldset>
+      <fieldset class="chips"><legend>Tour</legend>
+        <label><input type="radio" name="group" value="" checked /><span>Všechny</span></label>
+        {skupiny.map((t) => <label style={`--c:${t.bg};--fc:${t.fg}`}><input type="radio" name="group" value={t.skupina} /><span>{t.skupina}</span></label>)}
+      </fieldset>
+      <fieldset class="chips"><legend>Měsíc</legend>
+        <label><input type="radio" name="mesic" value="" checked /><span>Všechny</span></label>
+        {mesiceVDatech.map((m) => <label><input type="radio" name="mesic" value={m} /><span>{MESICE[m - 1]}</span></label>)}
+      </fieldset>
       <button type="reset" class="f-reset">Zrušit filtry</button>
     </form>
     <div class="cal-list" id="list">

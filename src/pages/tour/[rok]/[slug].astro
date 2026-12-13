@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
 import { data, terminTurnaje, kc, type Tour } from '../../../lib/db';
@@ -12,7 +13,7 @@ const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
 const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
 ---
 <Base title={tour.NAZEV} description={tour.POPIS ?? undefined}>
-  <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--fc:${tour.fg}`}>
+  <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--fc:${tour.fg}`}><HeroSlides images={["tour"]} tint={tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour</a> / {tour.ROK}</div>
       <h1>{tour.NAZEV}</h1>

@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import { data } from '../../lib/db';
@@ -6,7 +7,7 @@ const { hriste, turnaje } = await data();
 const list = hriste.filter((h) => h.FLAG === 'Y');
 ---
 <Base title="Golfová hřiště">
-  <section class="hero hero-sm"><div class="wrap"><h1>Golfová hřiště</h1><p>Hřiště, na kterých hrajeme turnaje Golf Tour.</p></div></section>
+  <section class="hero hero-sm"><HeroSlides images={["hriste"]} /><div class="wrap"><h1>Golfová hřiště</h1><p>Hřiště, na kterých hrajeme turnaje Golf Tour.</p></div></section>
   <div class="wrap section">
     <div class="grid">
       {list.map((h) => (

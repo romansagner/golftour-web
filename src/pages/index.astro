@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import TourCard from '../components/TourCard.astro';
 import TurnajCard from '../components/TurnajCard.astro';
@@ -12,7 +13,7 @@ const posledniRok = tours[0]?.ROK;
 const toursRoku = tours.filter((t) => t.ROK === posledniRok);
 ---
 <Base title="GolfTour.cz">
-  <section class="hero">
+  <section class="hero"><HeroSlides images={["home-1", "home-2", "home-3"]} />
     <div class="wrap">
       <span class="pill tag">SEZÓNA {posledniRok} · {toursRoku.length} TOUR · {turnaje.filter((t) => t.tour.ROK === posledniRok).length} TURNAJŮ</span>
       <h1>Hrajte golf, který má&nbsp;náboj.</h1>

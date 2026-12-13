@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import kontakt from '../data/kontakt.json';
 // Data: src/data/kontakt.json (z GT_Manager.xlsx, list CONTROL). Fotky: public/img/tym/
@@ -11,32 +12,20 @@ const site = [
   f.Linkedin && { label: 'LinkedIn', text: f.Linkedin, href: `https://www.linkedin.com/company/${f.Linkedin}/` },
   f.Whatsapp && { label: 'WhatsApp', text: tel(f.Whatsapp), href: `https://wa.me/420${f.Whatsapp.replace(/\D/g, '')}` },
 ].filter(Boolean) as { label: string; text: string; href: string }[];
+// Web3Forms: veřejný klíč formuláře (je určený k vložení do stránky)
+const WEB3FORMS_KEY = '2f663859-b016-4ef6-a45c-b11f53530079';
+const IKONY: Record<string, string> = {
+  Instagram: 'M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z',
+  Facebook: 'M24 12.1C24 5.4 18.6 0 12 0S0 5.4 0 12.1C0 18.1 4.4 23 10.1 24v-8.4H7.1v-3.5h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9v2.3h3.3l-.5 3.5h-2.8V24C19.6 23 24 18.1 24 12.1z',
+  LinkedIn: 'M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z',
+  WhatsApp: 'M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 0 1 12 2.2a9.8 9.8 0 0 1 0 19.6zM20.5 3.5A11.8 11.8 0 0 0 1.7 17.7L0 24l6.4-1.7A11.8 11.8 0 0 0 24 12c0-3.2-1.2-6.1-3.5-8.5z',
+};
 const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
 ---
 <Base title="Kontakt" description="Kontakt na pořadatele GolfTour.cz – Epicon s.r.o., Praha.">
-  <section class="hero hero-sm"><div class="wrap"><h1>Kontakt</h1><p>Rádi vám poradíme s turnajem, registrací i partnerstvím.</p></div></section>
+  <section class="hero hero-sm"><HeroSlides images={["kontakt"]} /><div class="wrap"><h1>Kontakt</h1><p>Rádi vám poradíme s turnajem, registrací i partnerstvím.</p></div></section>
 
   <div class="wrap section kontakt">
-    <div class="kontakt-grid">
-      <div class="card box">
-        <h2>{f.Osoba}</h2>
-        <p class="muted" style="margin:0 0 8px">{f.Funkce}</p>
-        {f.Email && <div class="price-row"><span class="muted">E-mail</span><a href={`mailto:${f.Email}`}><strong>{f.Email}</strong></a></div>}
-        {f.Mobil && <div class="price-row"><span class="muted">Mobil</span><a href={telHref(f.Mobil)}><strong>{tel(f.Mobil)}</strong></a></div>}
-        {f.Adresa && <div class="price-row"><span class="muted">Adresa</span><strong style="white-space:normal;text-align:right">{f.Adresa}</strong></div>}
-        {f['IČO'] && <div class="price-row"><span class="muted">IČO</span><strong>{f['IČO']}</strong></div>}
-        {f['DIČ'] && <div class="price-row"><span class="muted">DIČ</span><strong>{f['DIČ']}</strong></div>}
-      </div>
-      <div class="card box">
-        <h2>Sledujte nás</h2>
-        {site.map((s) => <div class="price-row"><span class="muted">{s.label}</span><a href={s.href} target="_blank" rel="noopener"><strong>{s.text}</strong></a></div>)}
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
-          {f.Email && <a class="btn btn-dark" href={`mailto:${f.Email}`}>Napsat e-mail</a>}
-          {f.Mobil && <a class="btn btn-lime" href={telHref(f.Mobil)}>Zavolat</a>}
-        </div>
-      </div>
-    </div>
-
     <section class="card box o-nas">
       <h2>O nás</h2>
       <p>GolfTour.cz pořádá golfové tour a turnaje od roku 2008. Za značkou stojí agentura Epicon s.r.o. z Prahy, která se stará o celou produkci: výběr hřišť, propozice, registrace hráčů, catering, ceny i fotografie z každého turnaje.</p>
@@ -58,5 +47,62 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
         ))}
       </div>
     </section>
+    <section class="card box form-box" id="napiste-nam">
+      <h2>Napište nám</h2>
+      <p class="muted" style="margin:0">Dotaz k turnaji, registraci nebo partnerství? Ozveme se vám co nejdřív.</p>
+      <form id="kontaktForm" action="https://api.web3forms.com/submit" method="POST">
+        <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+        <input type="hidden" name="subject" value="Zpráva z webu GolfTour.cz" />
+        <input type="hidden" name="from_name" value="GolfTour.cz" />
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" />
+        <div class="form-grid">
+          <label>Jméno a příjmení<input type="text" name="name" required autocomplete="name" /></label>
+          <label>E-mail<input type="email" name="email" required autocomplete="email" /></label>
+          <label>Telefon<input type="tel" name="phone" autocomplete="tel" /></label>
+          <label>Téma
+            <select name="tema"><option>Turnaj a registrace</option><option>Partnerství a reklama</option><option>Firemní turnaj na míru</option><option>Jiné</option></select>
+          </label>
+          <label class="full">Zpráva<textarea name="message" rows="5" required></textarea></label>
+        </div>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-dark" type="submit">Odeslat zprávu</button>
+          <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+    <div class="kontakt-grid" style="margin-top:48px">
+      <div class="card box">
+        <h2>{f.Osoba}</h2>
+        <p class="muted" style="margin:0 0 8px">{f.Funkce}</p>
+        {f.Email && <div class="price-row"><span class="muted">E-mail</span><a href={`mailto:${f.Email}`}><strong>{f.Email}</strong></a></div>}
+        {f.Mobil && <div class="price-row"><span class="muted">Mobil</span><a href={telHref(f.Mobil)}><strong>{tel(f.Mobil)}</strong></a></div>}
+      </div>
+      <div class="card box">
+        <h2>Epicon s.r.o.</h2>
+        {f.Adresa && <div class="price-row"><span class="muted">Adresa</span><strong style="white-space:normal;text-align:right">{f.Adresa}</strong></div>}
+        {f['IČO'] && <div class="price-row"><span class="muted">IČO</span><strong>{f['IČO']}</strong></div>}
+        {f['DIČ'] && <div class="price-row"><span class="muted">DIČ</span><strong>{f['DIČ']}</strong></div>}
+        <div class="social" aria-label="Sociální sítě">
+          {site.map((x) => <a href={x.href} target="_blank" rel="noopener" aria-label={x.label} title={x.label}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={IKONY[x.label]} fill="currentColor" /></svg></a>)}
+        </div>
+      </div>
+    </div>
   </div>
 </Base>
+<script>
+  const form = document.getElementById('kontaktForm') as HTMLFormElement;
+  const msg = document.getElementById('formMsg')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button')!;
+    btn.disabled = true; msg.className = 'form-msg'; msg.textContent = 'Odesílám…';
+    try {
+      const r = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
+      const j = await r.json();
+      if (!r.ok || !j.success) throw new Error(j.message);
+      form.reset(); msg.className = 'form-msg ok'; msg.textContent = 'Děkujeme, zpráva odešla. Brzy se vám ozveme.';
+    } catch {
+      msg.className = 'form-msg err'; msg.textContent = 'Zprávu se nepodařilo odeslat. Zkuste to prosím znovu nebo nám napište e-mail.';
+    } finally { btn.disabled = false; }
+  });
+</script>

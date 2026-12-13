@@ -1,4 +1,5 @@
 ---
+import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
@@ -16,7 +17,7 @@ const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
 ---
 <Base title={nazevTurnaje(t)} description={t.INTRO_POPIS ?? undefined}>
-  <section class="hero hero-sm">
+  <section class="hero hero-sm"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
       <span class="pill" style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</span>

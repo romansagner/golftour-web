@@ -134,3 +134,45 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .team-card img{width:100%;aspect-ratio:1;object-fit:cover}
 .team-ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--lime);font:700 48px 'Space Grotesk',sans-serif}
 .team-body{padding:16px 18px 20px}.team-body h3{font-size:20px}.team-body p{margin:4px 0 8px;font-size:14px}.team-body a{font-size:14px;font-weight:600}
+
+/* filtry jako bubliny */
+.filterbar{flex-direction:column;align-items:flex-start;gap:14px}
+.chips{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips[hidden]{display:none}
+.chips legend{float:left;width:64px;font-size:13px;font-weight:600;color:var(--muted);padding:0;margin-right:4px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:inline-block;padding:7px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;transition:background .15s,border-color .15s}
+.chips label:hover span{border-color:var(--c,var(--ink))}
+.chips input:checked+span{background:var(--c,var(--ink));color:var(--fc,#fff);border-color:var(--c,var(--ink))}
+.chips input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
+@media (max-width:640px){.chips legend{width:100%;float:none;margin-bottom:2px}}
+
+/* kontakt: ikony, formulář */
+.social{display:flex;gap:10px;margin-top:6px}
+.social a{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--lime);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
+.social a:hover{background:var(--green);color:#fff;transform:translateY(-2px)}
+.form-box{margin-top:48px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:6px}
+.form-grid label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.form-grid .full{grid-column:1 / -1}
+.form-grid input,.form-grid select,.form-grid textarea{font:500 16px Inter,sans-serif;color:var(--ink);padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{outline:2px solid var(--lime);border-color:var(--green)}
+.hp{position:absolute;left:-9999px}
+.form-msg{margin:0;font-weight:600}.form-msg.ok{color:var(--green)}.form-msg.err{color:#B42318}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+
+/* fotky v záhlaví */
+.hero{min-height:400px;display:flex;align-items:flex-end}
+.hero>.wrap{position:relative;z-index:2;width:100%}
+.hero-slides{position:absolute;inset:0;z-index:0;background:var(--ink)}
+.hero-slide{position:absolute;inset:0;background-size:cover;background-position:center}
+.hero-slide.anim{opacity:0;animation:heroFade var(--d) infinite}
+.hero-slide.anim:first-child{opacity:1}
+@keyframes heroFade{0%{opacity:0;transform:scale(1.04)}6%{opacity:1}33%{opacity:1}40%{opacity:0;transform:scale(1)}100%{opacity:0}}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--tint,#0E2A1F) 92%,transparent) 0%,color-mix(in srgb,var(--tint,#0E2A1F) 55%,transparent) 55%,color-mix(in srgb,var(--tint,#0E2A1F) 20%,transparent) 100%)}
+@media (prefers-reduced-motion:reduce){.hero-slide.anim{animation:none}.hero-slide.anim:not(:first-child){display:none}}
+@media (max-width:640px){.hero{min-height:320px}}
+.hero:not(.hero-sm) .wrap{padding-top:48px;padding-bottom:48px;gap:18px}
+.hero:not(.hero-sm) h1{font-size:58px}
+@media (max-width:640px){.hero:not(.hero-sm) h1{font-size:38px}}

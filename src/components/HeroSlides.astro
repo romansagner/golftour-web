@@ -1,0 +1,13 @@
+---
+// Fotky v záhlaví (plná šířka, 400 px). Více fotek = automatické prolínání.
+// Soubory: public/img/slider/<nazev>.jpg
+interface Props { images: string[]; tint?: string; }
+const { images, tint } = Astro.props;
+const dur = 6; // sekund na jeden snímek
+---
+<div class="hero-slides" aria-hidden="true" style={`--n:${images.length};--d:${dur * images.length}s${tint ? `;--tint:${tint}` : ''}`}>
+  {images.map((img, i) => (
+    <div class:list={['hero-slide', images.length > 1 && 'anim']} style={`background-image:url(/img/slider/${img}.jpg);animation-delay:${i * dur}s`} />
+  ))}
+  <div class="hero-shade" />
+</div>
