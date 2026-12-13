@@ -213,3 +213,17 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .weather-ico:empty{display:none}
 .day-ico{display:block;width:26px;height:26px;margin:4px auto}
 .hr-budouci .hr-t[hidden]{display:none}
+
+/* mapa hřišť */
+.mapa-hrist-box{height:520px;overflow:hidden;z-index:0}
+.golf-pin{background:none;border:0}
+.golf-pin svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.map-pop{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);min-width:220px}
+.map-pop img{width:56px;height:42px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+.map-pop span{display:flex;flex-direction:column;gap:2px;font:14px Inter,sans-serif}
+.map-pop strong{font:700 16px 'Space Grotesk',sans-serif}
+.map-pop small{color:var(--muted)}
+.map-pop em{font-style:normal;font-weight:700;font-size:12px;background:var(--lime);border-radius:999px;padding:1px 8px;align-self:flex-start}
+.map-pop b{font-size:13px;color:var(--green);margin-top:2px}
+@media (max-width:640px){.mapa-hrist-box{height:420px}}
+.leaflet-container a.map-pop{color:var(--ink)}.leaflet-container a.map-pop b{color:var(--green)}
