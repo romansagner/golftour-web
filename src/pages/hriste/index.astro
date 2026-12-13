@@ -8,8 +8,7 @@ const today = dnes();
 const list = hriste.filter((h) => h.FLAG === 'Y');
 // konce turnajů na hřišti (budoucí se dopočítají v prohlížeči podle dnešního data)
 const konce = (id: number) => turnaje.filter((t) => t.HRISTE_ID === id).map((t) => t.DATUM_DO ?? t.DATUM_OD);
-const STATY: Record<string, string> = { CZ: 'Česko', SK: 'Slovensko', AT: 'Rakousko', DE: 'Německo', PL: 'Polsko', HU: 'Maďarsko', IT: 'Itálie', ES: 'Španělsko', PT: 'Portugalsko', HR: 'Chorvatsko', SI: 'Slovinsko', TR: 'Turecko', GR: 'Řecko', FR: 'Francie', GB: 'Velká Británie', IE: 'Irsko', CY: 'Kypr', MT: 'Malta', AE: 'SAE', MA: 'Maroko' };
-const staty = [...new Set(list.map((h) => (h.COUNTRY || 'CZ').toUpperCase()))].sort((a, b) => (a === 'CZ' ? -1 : b === 'CZ' ? 1 : (STATY[a] ?? a).localeCompare(STATY[b] ?? b, 'cs')));
+const staty = [...new Set(list.map((h) => h.stat))].sort((a, b) => (a === 'Česko' ? -1 : b === 'Česko' ? 1 : a.localeCompare(b, 'cs')));
 const body = list.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.HRISTE_ID, n: h.NAZEV, u: `/hriste/${h.slug}/`, l: h.logo, a: h.ADRESA, la: h.lat, ln: h.lng }));
 const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 ---
@@ -23,7 +22,7 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
       </fieldset>
       <fieldset class="chips"><legend>Stát</legend>
         <label><input type="radio" name="stat" value="" checked /><span>Všechny</span></label>
-        {staty.map((k) => <label><input type="radio" name="stat" value={k} /><span>{STATY[k] ?? k}</span></label>)}
+        {staty.map((k) => <label><input type="radio" name="stat" value={k} /><span>{k}</span></label>)}
       </fieldset>
     </form>
     <div class="grid hriste-grid">
@@ -31,7 +30,7 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
         const k = konce(h.HRISTE_ID);
         const n = k.filter((d) => d >= today).length;
         return (
-          <a class="card hriste-card" href={`/hriste/${h.slug}/`} data-konce={k.join(',')} data-stat={(h.COUNTRY || 'CZ').toUpperCase()} data-id={h.HRISTE_ID}>
+          <a class="card hriste-card" href={`/hriste/${h.slug}/`} data-konce={k.join(',')} data-stat={h.stat} data-id={h.HRISTE_ID}>
             <HristeLogo h={h} size={84} />
             <span class="hriste-card-text">
               <strong>{h.NAZEV}</strong>

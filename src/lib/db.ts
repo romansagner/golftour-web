@@ -5,7 +5,7 @@ import mysql from 'mysql2/promise';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; COUNTRY: string; POPIS: string | null; LOGO_FILE?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
+export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; kod: string; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
@@ -40,6 +40,14 @@ function logoHriste(v: unknown): string | null {
   return null;
 }
 
+// Stát hřiště: STAT (dříve COUNTRY) může být kód (CZ) i název (Česko)
+const STATY: Record<string, string> = { CZ: 'Česko', SK: 'Slovensko', AT: 'Rakousko', DE: 'Německo', PL: 'Polsko', HU: 'Maďarsko', IT: 'Itálie', ES: 'Španělsko', PT: 'Portugalsko', HR: 'Chorvatsko', SI: 'Slovinsko', TR: 'Turecko', GR: 'Řecko', FR: 'Francie', GB: 'Velká Británie', IE: 'Irsko', CY: 'Kypr', MT: 'Malta', AE: 'SAE', MA: 'Maroko' };
+function nazevStatu(v: unknown): string {
+  const x = String(v ?? '').trim();
+  if (!x) return 'Česko';
+  return STATY[x.toUpperCase()] ?? (/^česk/i.test(x) ? 'Česko' : /^slovensk/i.test(x) ? 'Slovensko' : x);
+}
+
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
 export function data() {
@@ -64,7 +72,7 @@ async function load() {
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), kratce: kratkyNazev(r.NAZEV) };
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
     const tours = (t as any[]).map((r): Tour => {
       const kod = r.NAZEV.replace(/\s*Golf Tour.*$/i, '').trim();
