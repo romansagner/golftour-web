@@ -13,6 +13,7 @@ CREATE TABLE ccgt_HRISTE (
   GPS         VARCHAR(50)   NULL,                   -- "šířka, délka", např. "49.775000, 15.027000"
   COUNTRY     CHAR(2)       NOT NULL DEFAULT 'CZ',
   POPIS       TEXT          NULL,
+  LOGO_FILE   VARCHAR(100)  NULL,                   -- soubor v public/img/hriste/
   PRIMARY KEY (HRISTE_ID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
@@ -23,6 +24,9 @@ CREATE TABLE ccgt_TOUR (
   ROK          SMALLINT      NOT NULL,
   POPIS        TEXT          NULL,
   SEQ          INT           NOT NULL DEFAULT 0,     -- pořadí v roce (nižší = výš)
+  BG_COLOR     VARCHAR(10)   NULL,                  -- barva pozadí tour (#0E2A1F)
+  COLOR        VARCHAR(10)   NULL,                  -- barva textu na BG_COLOR
+  `GROUP`      VARCHAR(20)   NULL,                  -- skupina pro filtry (série napříč roky)
   LOGO_FILE    VARCHAR(200)  NULL,                   -- grafický slider tour
   LETAK        VARCHAR(200)  NULL,
   VITEZ        VARCHAR(100)  NULL,

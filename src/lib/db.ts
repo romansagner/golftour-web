@@ -3,8 +3,8 @@
 // (lokálně ze souboru .env, na Cloudflare z nastavení buildu).
 import mysql from 'mysql2/promise';
 
-export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; COUNTRY: string; POPIS: string | null; slug: string; lat: number | null; lng: number | null; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; kod: string; slug: string; url: string; }
+export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; COUNTRY: string; POPIS: string | null; LOGO_FILE?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; kod: string; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -12,6 +12,20 @@ export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
 function parseGps(gps: string | null): [number | null, number | null] {
   const m = gps?.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
   return m ? [Number(m[1]), Number(m[2])] : [null, null];
+}
+
+// Barva z DB: přijme "#0E2A1F", "0E2A1F" i "#fff"; jinak null (použije se výchozí).
+function barva(v: unknown): string | null {
+  const x = String(v ?? '').trim();
+  if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(x)) return x.startsWith('#') ? x : `#${x}`;
+  if (/^(rgb|hsl)a?\(/i.test(x)) return x;
+  return null;
+}
+
+// Krátký název hřiště do názvu turnaje: "Golf Konopiště" -> "Konopiště"
+const KRATCE: Record<string, string> = { 'golf-ypsilon-liberec': 'Liberec', 'panorama-kacov': 'Kácov', 'loreta-pysely': 'Pyšely' };
+function kratkyNazev(n: string) {
+  return KRATCE[slugify(n)] ?? n.replace(/^Golf(ový)?\s+(resort\s+|klub\s+)?/i, '').replace(/\s+Golf(\s+(Club|Resort|Klub))?$/i, '').trim();
 }
 
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
@@ -38,12 +52,14 @@ async function load() {
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng };
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: r.LOGO_FILE ? `/img/hriste/${String(r.LOGO_FILE).trim()}` : null, kratce: kratkyNazev(r.NAZEV) };
     });
     const tours = (t as any[]).map((r): Tour => {
       const kod = r.NAZEV.replace(/\s*Golf Tour.*$/i, '').trim();
       const slug = slugify(kod);
-      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/` };
+      const bg = barva(r.BG_COLOR) ?? BARVY[slug] ?? '#1E5A3F';
+      const fg = barva(r.COLOR) ?? '#FFFFFF';
+      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod };
     });
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
@@ -76,5 +92,8 @@ export const mesicRok = (s: string) => { const x = d(s); return `${['Leden', 'Ú
 export const kc = (n: number | null) => (n == null ? null : `${n.toLocaleString('cs-CZ')} Kč`);
 export const dnes = () => (process.env.GT_TODAY ?? new Date().toISOString().slice(0, 10));
 
-const BARVY: Record<string, string> = { maxx: '#0E2A1F', masters: '#1F4E8C', epic: '#1E5A3F', barcelo: '#D9692B' };
-export const barvaTour = (t: Tour) => BARVY[t.slug] ?? '#1E5A3F';
+const BARVY: Record<string, string> = { maxx: '#0E2A1F', masters: '#1F4E8C', epic: '#6B2E83', barcelo: '#D9692B' };
+export const barvaTour = (t: Tour) => t.bg;
+/** Název turnaje k zobrazení: NAZEV z DB, jinak "MAXX Golf Tour 2026 (Konopiště / 15.4.2026)". */
+export const nazevTurnaje = (t: Turnaj) => t.NAZEV?.trim() || `${t.tour.NAZEV} (${t.hriste?.kratce ?? ''} / ${datumBezMezer(t.DATUM_OD)})`;
+export const datumBezMezer = (s: string) => { const x = d(s); return `${x.getUTCDate()}.${x.getUTCMonth() + 1}.${x.getUTCFullYear()}`; };

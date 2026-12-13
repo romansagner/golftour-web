@@ -1,10 +1,11 @@
 ---
-import { type Turnaj, den, mesicKratky, kc, barvaTour } from '../lib/db';
+import { type Turnaj, den, mesicKratky, kc } from '../lib/db';
+import HristeLogo from './HristeLogo.astro';
 interface Props { t: Turnaj; }
 const { t } = Astro.props;
 ---
 <a class="card event" href={t.url}>
-  <div class="event-top" style={`background:${barvaTour(t.tour)}`}>
+  <div class="event-top" style={`background:${t.tour.bg};color:${t.tour.fg}`}>
     <div>
       <div class="event-day">{den(t.DATUM_OD)}{t.DATUM_DO && `–${den(t.DATUM_DO)}`}</div>
       <div class="event-month">{mesicKratky(t.DATUM_OD)}</div>
@@ -12,7 +13,7 @@ const { t } = Astro.props;
     <span class="pill">{t.tour.kod}</span>
   </div>
   <div class="event-body">
-    <h3>{t.hriste?.NAZEV ?? t.NAZEV}</h3>
+    <div class="event-title"><HristeLogo h={t.hriste} size={48} /><h3>{t.hriste?.NAZEV ?? t.NAZEV}</h3></div>
     {t.INTRO_POPIS && <p class="muted" style="margin:0;font-size:14px">{t.INTRO_POPIS}</p>}
     <div class="event-foot">
       <span>{kc(t.PRICE_FULL)}</span>

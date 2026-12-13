@@ -1,0 +1,48 @@
+{
+  "_zdroj": "GT_Manager.xlsx, list CONTROL (A8:B19 firma, E2:H7 tým)",
+  "firma": {
+    "Osoba": "Roman Ságner",
+    "Funkce": "jednatel, Epicon s.r.o.",
+    "Email": "sagner@golftour.cz",
+    "Mobil": "733630874",
+    "Adresa": "Fügnerovo náměstí 1808/3, 120 00, Praha 2",
+    "IČO": "05154758",
+    "DIČ": "CZ05154758",
+    "Instagram": "golftour.cz",
+    "Facebook": "golftour.cz",
+    "Linkedin": "golftour",
+    "Whatsapp": "733630874"
+  },
+  "tym": [
+    {
+      "jmeno": "Roman Ságner",
+      "pozice": "ředitel Golf Tour",
+      "email": "sagner@golftour.cz",
+      "foto": "sagner-roman.jpg"
+    },
+    {
+      "jmeno": "Markéta Drchalová",
+      "pozice": "vedoucí produkce, hostesky",
+      "email": "marketa@golftour.cz",
+      "foto": "drchalova-marketa.jpg"
+    },
+    {
+      "jmeno": "Matyáš Kratochvíl",
+      "pozice": "technická produkce turnajů",
+      "email": "matyas@golftour.cz",
+      "foto": "kratochvil-matyas.jpg"
+    },
+    {
+      "jmeno": "Martin Kratochvíl",
+      "pozice": "technická produkce turnajů",
+      "email": null,
+      "foto": "kratochvil-martin.jpg"
+    },
+    {
+      "jmeno": "Nešo Matič",
+      "pozice": "fotograf",
+      "email": "info@nesomatic.cz",
+      "foto": "matic-neso.jpg"
+    }
+  ]
+}

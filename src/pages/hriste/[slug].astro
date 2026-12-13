@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
+import HristeLogo from '../../components/HristeLogo.astro';
 import { data, type Hriste } from '../../lib/db';
 export async function getStaticPaths() {
   const { hriste } = await data();
@@ -16,7 +17,7 @@ const list = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).reverse();
   <section class="hero hero-sm">
     <div class="wrap">
       <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
-      <h1>{h.NAZEV}</h1>
+      <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={96} /><h1>{h.NAZEV}</h1></div>
       <div class="facts"><span>{h.JAMEK} jamek</span>{h.ADRESA && <span>{h.ADRESA}</span>}</div>
     </div>
   </section>

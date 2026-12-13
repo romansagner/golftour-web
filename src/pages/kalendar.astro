@@ -1,29 +1,104 @@
 ---
 import Base from '../layouts/Base.astro';
-import { data, mesicRok, terminTurnaje, kc, barvaTour } from '../lib/db';
+import HristeLogo from '../components/HristeLogo.astro';
+import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes } from '../lib/db';
 const { turnaje, tours } = await data();
-const roky = [...new Set(tours.map((t) => t.ROK))];
+const today = dnes();
+const roky = [...new Set(tours.map((t) => t.ROK))].sort((a, b) => b - a);
+const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a, b) => a.SEQ - b.SEQ);
+const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+const mesiceVDatech = [...new Set(turnaje.map((t) => Number(t.DATUM_OD.slice(5, 7))))].sort((a, b) => a - b);
+// skupiny po měsících, vzestupně (minulé se otočí v CSS)
 const mesice = new Map<string, typeof turnaje>();
 for (const t of turnaje) {
-  const k = mesicRok(t.DATUM_OD);
+  const k = t.DATUM_OD.slice(0, 7);
   if (!mesice.has(k)) mesice.set(k, []);
   mesice.get(k)!.push(t);
 }
+const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
 ---
 <Base title="Kalendář turnajů">
-  <section class="hero hero-sm"><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje {roky.join(' a ')} podle data.</p></div></section>
-  <div class="wrap" style="padding-bottom:72px">
-    {[...mesice].map(([mesic, list]) => (
-      <section class="cal-month">
-        <h2>{mesic}</h2>
-        {list.map((t) => (
-          <a class="card cal-row" href={t.url}>
-            <span class="date">{terminTurnaje(t)}</span>
-            <span><strong>{t.hriste?.NAZEV}</strong> <span class="pill" style={`background:${barvaTour(t.tour)};color:#fff;margin-left:8px`}>{t.tour.kod}</span><br /><span class="muted" style="font-size:14px">{t.tour.NAZEV}{t.CAS && ` · start ${t.CAS}`}</span></span>
-            <span style="font-weight:600">{kc(t.PRICE_FULL)}</span>
-          </a>
-        ))}
-      </section>
-    ))}
+  <section class="hero hero-sm"><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje našich tour na jednom místě.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px" id="kal" data-today={today}>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci">Budoucí turnaje <span class="count"></span></button>
+      <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule">Minulé turnaje <span class="count"></span></button>
+    </div>
+    <form class="filterbar" id="filtry" onsubmit="return false">
+      <label class="f-rok" hidden>Rok
+        <select name="rok"><option value="">Všechny</option>{roky.map((r) => <option value={r}>{r}</option>)}</select>
+      </label>
+      <label>Tour
+        <select name="group"><option value="">Všechny</option>{skupiny.map((t) => <option value={t.skupina}>{t.skupina === t.kod ? t.kod : t.skupina}</option>)}</select>
+      </label>
+      <label>Měsíc
+        <select name="mesic"><option value="">Všechny</option>{mesiceVDatech.map((m) => <option value={m}>{MESICE[m - 1]}</option>)}</select>
+      </label>
+      <button type="reset" class="f-reset">Zrušit filtry</button>
+    </form>
+    <div class="cal-list" id="list">
+      {[...mesice].map(([k, list]) => (
+        <section class="cal-month" data-month={k}>
+          <h2>{mesicRok(`${k}-01`)}</h2>
+          <div class="cal-rows">
+            {list.map((t) => (
+              <a class="card cal-row" href={t.url} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}
+                data-end={konec(t)} data-rok={t.DATUM_OD.slice(0, 4)} data-group={t.tour.skupina} data-mesic={Number(t.DATUM_OD.slice(5, 7))}
+                hidden={(konec(t) < today) ? true : undefined}>
+                <HristeLogo h={t.hriste} />
+                <span class="date">{terminTurnaje(t)}</span>
+                <span class="cal-main">
+                  <strong>{nazevTurnaje(t)}</strong>
+                  <span class="cal-meta"><span class="pill tour-pill">{t.tour.kod}</span>{t.hriste?.NAZEV}{t.CAS && ` · start ${t.CAS}`}</span>
+                </span>
+                <span class="cal-price">{kc(t.PRICE_FULL)}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+    <p class="muted empty" id="empty" hidden>Žádné turnaje neodpovídají filtru.</p>
   </div>
 </Base>
+<script>
+  const root = document.getElementById('kal')!;
+  const list = document.getElementById('list')!;
+  const form = document.getElementById('filtry') as HTMLFormElement;
+  const fRok = form.querySelector('.f-rok') as HTMLElement;
+  const rows = [...list.querySelectorAll<HTMLElement>('.cal-row')];
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  const today = new Date().toISOString().slice(0, 10) || root.dataset.today!;
+  let tab = location.hash === '#minule' ? 'minule' : 'budouci';
+
+  const jeBudouci = (r: HTMLElement) => r.dataset.end! >= today;
+  tabs.forEach((b) => {
+    const n = rows.filter((r) => (b.dataset.tab === 'budouci') === jeBudouci(r)).length;
+    b.querySelector('.count')!.textContent = String(n);
+  });
+
+  function render() {
+    const f = new FormData(form);
+    const rok = tab === 'minule' ? String(f.get('rok') ?? '') : '';
+    const group = String(f.get('group') ?? '');
+    const mesic = String(f.get('mesic') ?? '');
+    let vidno = 0;
+    for (const r of rows) {
+      const ok = (tab === 'budouci') === jeBudouci(r)
+        && (!rok || r.dataset.rok === rok) && (!group || r.dataset.group === group) && (!mesic || r.dataset.mesic === mesic);
+      r.hidden = !ok;
+      if (ok) vidno++;
+    }
+    list.querySelectorAll<HTMLElement>('.cal-month').forEach((m) => { m.hidden = !m.querySelector('.cal-row:not([hidden])'); });
+    list.classList.toggle('reverse', tab === 'minule');
+    fRok.hidden = tab !== 'minule';
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    const empty = document.getElementById('empty')!;
+    empty.hidden = vidno > 0;
+    empty.textContent = rok || group || mesic ? 'Žádné turnaje neodpovídají filtru.' : tab === 'budouci' ? 'Další turnaje zatím nejsou vypsané. Podívejte se na minulé turnaje.' : 'Zatím tu nejsou žádné odehrané turnaje.';
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; history.replaceState(null, '', tab === 'minule' ? '#minule' : location.pathname); render(); }));
+  form.addEventListener('change', render);
+  form.addEventListener('reset', () => setTimeout(render));
+  render();
+</script>

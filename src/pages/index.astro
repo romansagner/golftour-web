@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
+import TourCard from '../components/TourCard.astro';
 import TurnajCard from '../components/TurnajCard.astro';
-import { data, dnes, barvaTour } from '../lib/db';
+import { data, dnes } from '../lib/db';
 const { tours, turnaje, hriste } = await data();
 const today = dnes();
 let nejblizsi = turnaje.filter((t) => (t.DATUM_DO ?? t.DATUM_OD) >= today).slice(0, 4);
@@ -35,11 +36,7 @@ const toursRoku = tours.filter((t) => t.ROK === posledniRok);
     <div class="section-head"><h2>Golfové tour {posledniRok}</h2><a href="/tour/" style="font-weight:600">Všechny ročníky →</a></div>
     <div class="grid">
       {toursRoku.map((t) => (
-        <a class="card tour-card" href={t.url} style={`--c:${barvaTour(t)}`}>
-          <strong>{t.kod}</strong>
-          <span class="muted">{t.POPIS}</span>
-          <span class="more">{turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID).length} turnajů · detail →</span>
-        </a>
+        <TourCard t={t} turnaje={turnaje} nadpis="kod" />
       ))}
     </div>
   </section>

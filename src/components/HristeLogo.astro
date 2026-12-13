@@ -1,0 +1,8 @@
+---
+import type { Hriste } from '../lib/db';
+interface Props { h: Hriste | null; size?: number; }
+const { h, size = 56 } = Astro.props;
+---
+{h?.logo
+  ? <span class="logo-box" style={`--s:${size}px`}><img src={h.logo} alt={`Logo ${h.NAZEV}`} loading="lazy" decoding="async" /></span>
+  : <span class="logo-box logo-empty" style={`--s:${size}px`} aria-hidden="true">⛳</span>}

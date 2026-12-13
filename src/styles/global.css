@@ -13,7 +13,7 @@ img{max-width:100%;display:block}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(14,42,31,.08)}
 .muted{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
-.section{padding:64px 0}
+.section{padding-top:64px;padding-bottom:64px}
 .section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:28px}
 .section-head h2{font-size:40px}
 @media (max-width:640px){.section-head h2{font-size:30px}}
@@ -83,3 +83,54 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .site-footer{background:#0A1F17;color:#B8CCBF;font-size:14px}
 .site-footer .wrap{padding-top:48px;padding-bottom:48px;display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between}
 .site-footer a{color:#B8CCBF}
+
+/* loga hřišť */
+.logo-box{width:var(--s,56px);height:calc(var(--s,56px) * .75);flex:none;display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+.logo-box img{width:100%;height:100%;object-fit:contain}
+.logo-empty{font-size:calc(var(--s,56px) * .35);background:var(--bg)}
+.logo-strip{display:flex;flex-wrap:wrap;gap:6px}
+.event-title{display:flex;gap:12px;align-items:center}
+
+/* tour karty v barvách tour */
+.tour-card{padding:0;border-top:0;overflow:hidden;gap:0}
+.tour-card-head{background:var(--c);color:var(--fc,#fff);padding:20px 24px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.tour-card-head .pill{background:rgba(255,255,255,.18);color:inherit}
+.tour-card-head strong{color:inherit}
+.tour-card-body{padding:18px 24px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.tour-card .more{color:var(--ink);margin-top:auto}
+.tour-card:hover .more{text-decoration:underline}
+.tour-hero,.tour-hero h1,.tour-hero p,.tour-hero .crumbs,.tour-hero .crumbs a{color:var(--fc,#fff)}
+
+/* záložky a filtry */
+.tabs{display:flex;gap:6px;margin-top:32px;border-bottom:2px solid var(--line)}
+.tabs button{background:none;border:0;padding:12px 18px;font:600 16px Inter,sans-serif;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs .count{display:inline-block;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--line);font-size:12px;margin-left:4px}
+.tabs button[aria-selected=true] .count{background:var(--lime)}
+.filterbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:20px 0 4px}
+.filterbar label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.filterbar label[hidden]{display:none}
+.filterbar select{min-width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font:500 15px Inter,sans-serif;color:var(--ink)}
+.f-reset{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:500 14px Inter,sans-serif;padding:10px 4px}
+.empty{margin-top:32px}
+
+/* kalendář */
+.cal-list{display:flex;flex-direction:column}
+.cal-list.reverse,.cal-list.reverse .cal-rows{flex-direction:column-reverse}
+.cal-rows{display:flex;flex-direction:column}
+.cal-row{grid-template-columns:56px 120px 1fr auto;border-left:6px solid var(--c)}
+.cal-row[hidden],.cal-month[hidden]{display:none}
+.cal-main strong{display:block;font-size:17px}
+.cal-meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--muted);margin-top:4px}
+.tour-pill{background:var(--c);color:var(--fc,#fff)}
+.cal-price{font-weight:600;white-space:nowrap}
+@media (max-width:760px){.cal-row{grid-template-columns:56px 1fr}.cal-row .cal-main,.cal-row .cal-price{grid-column:1 / -1}}
+
+/* kontakt */
+.kontakt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.o-nas{margin-top:24px}.o-nas p{margin:0;max-width:820px;font-size:17px}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px}
+.team-card{overflow:hidden;display:flex;flex-direction:column}
+.team-card img{width:100%;aspect-ratio:1;object-fit:cover}
+.team-ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--lime);font:700 48px 'Space Grotesk',sans-serif}
+.team-body{padding:16px 18px 20px}.team-body h3{font-size:20px}.team-body p{margin:4px 0 8px;font-size:14px}.team-body a{font-size:14px;font-weight:600}

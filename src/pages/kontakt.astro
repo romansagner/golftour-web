@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import kontakt from '../data/kontakt.json';
+// Data: src/data/kontakt.json (z GT_Manager.xlsx, list CONTROL). Fotky: public/img/tym/
+const f = kontakt.firma as Record<string, string | null>;
+const tel = (n?: string | null) => (n ? `+420 ${n.replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3')}` : null);
+const telHref = (n?: string | null) => (n ? `tel:+420${n.replace(/\D/g, '')}` : undefined);
+const site = [
+  f.Instagram && { label: 'Instagram', text: `@${f.Instagram}`, href: `https://www.instagram.com/${f.Instagram}/` },
+  f.Facebook && { label: 'Facebook', text: f.Facebook, href: `https://www.facebook.com/${f.Facebook}` },
+  f.Linkedin && { label: 'LinkedIn', text: f.Linkedin, href: `https://www.linkedin.com/company/${f.Linkedin}/` },
+  f.Whatsapp && { label: 'WhatsApp', text: tel(f.Whatsapp), href: `https://wa.me/420${f.Whatsapp.replace(/\D/g, '')}` },
+].filter(Boolean) as { label: string; text: string; href: string }[];
+const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
+---
+<Base title="Kontakt" description="Kontakt na pořadatele GolfTour.cz – Epicon s.r.o., Praha.">
+  <section class="hero hero-sm"><div class="wrap"><h1>Kontakt</h1><p>Rádi vám poradíme s turnajem, registrací i partnerstvím.</p></div></section>
+
+  <div class="wrap section kontakt">
+    <div class="kontakt-grid">
+      <div class="card box">
+        <h2>{f.Osoba}</h2>
+        <p class="muted" style="margin:0 0 8px">{f.Funkce}</p>
+        {f.Email && <div class="price-row"><span class="muted">E-mail</span><a href={`mailto:${f.Email}`}><strong>{f.Email}</strong></a></div>}
+        {f.Mobil && <div class="price-row"><span class="muted">Mobil</span><a href={telHref(f.Mobil)}><strong>{tel(f.Mobil)}</strong></a></div>}
+        {f.Adresa && <div class="price-row"><span class="muted">Adresa</span><strong style="white-space:normal;text-align:right">{f.Adresa}</strong></div>}
+        {f['IČO'] && <div class="price-row"><span class="muted">IČO</span><strong>{f['IČO']}</strong></div>}
+        {f['DIČ'] && <div class="price-row"><span class="muted">DIČ</span><strong>{f['DIČ']}</strong></div>}
+      </div>
+      <div class="card box">
+        <h2>Sledujte nás</h2>
+        {site.map((s) => <div class="price-row"><span class="muted">{s.label}</span><a href={s.href} target="_blank" rel="noopener"><strong>{s.text}</strong></a></div>)}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          {f.Email && <a class="btn btn-dark" href={`mailto:${f.Email}`}>Napsat e-mail</a>}
+          {f.Mobil && <a class="btn btn-lime" href={telHref(f.Mobil)}>Zavolat</a>}
+        </div>
+      </div>
+    </div>
+
+    <section class="card box o-nas">
+      <h2>O nás</h2>
+      <p>GolfTour.cz pořádá golfové tour a turnaje od roku 2008. Za značkou stojí agentura Epicon s.r.o. z Prahy, která se stará o celou produkci: výběr hřišť, propozice, registrace hráčů, catering, ceny i fotografie z každého turnaje.</p>
+      <p>Naše tour hrají firemní týmy, jejich klienti i amatérští golfisté, kteří chtějí poznat nejlepší hřiště v Česku a zahrát si v příjemné atmosféře. Partnerům nabízíme prezentaci na turnajích i na tomto webu.</p>
+    </section>
+
+    <section>
+      <h2 style="font-size:32px;margin:48px 0 20px">Náš tým</h2>
+      <div class="team-grid">
+        {kontakt.tym.map((o) => (
+          <article class="card team-card">
+            {o.foto ? <img src={`/img/tym/${o.foto}`} alt={o.jmeno} loading="lazy" width="275" height="275" /> : <span class="team-ph">{inicialy(o.jmeno)}</span>}
+            <div class="team-body">
+              <h3>{o.jmeno}</h3>
+              <p class="muted">{o.pozice}</p>
+              {o.email && <a href={`mailto:${o.email}`}>{o.email}</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  </div>
+</Base>

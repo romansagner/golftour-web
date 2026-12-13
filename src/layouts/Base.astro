@@ -8,8 +8,10 @@ const nav = [
   ['/kalendar/', 'Kalendář'],
   ['/tour/', 'Tour'],
   ['/hriste/', 'Hřiště'],
-  ['https://www.epictravel.cz/', 'Epic Travel'],
+  ['/kontakt/', 'Kontakt'],
+  ['https://www.epictravel.cz/', 'Travel'],
 ];
+const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 ---
 <!doctype html>
 <html lang="cs">
@@ -35,7 +37,7 @@ const nav = [
           <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg>
         </button>
         <nav class="nav" id="nav" aria-label="Hlavní menu">
-          {nav.map(([href, label]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+          {nav.map(([href, label]) => <a href={href} {...ext(href)} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}{href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>)}
         </nav>
         <a class="btn btn-lime header-cta" href="/kalendar/">Kalendář turnajů</a>
       </div>
@@ -48,7 +50,7 @@ const nav = [
           <p>© 2008–{new Date().getFullYear()} Epicon s.r.o.</p>
         </div>
         <nav aria-label="Patička" style="display:flex;gap:20px;flex-wrap:wrap">
-          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+          {nav.map(([href, label]) => <a href={href} {...ext(href)}>{label}</a>)}
         </nav>
       </div>
     </footer>

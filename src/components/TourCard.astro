@@ -1,0 +1,22 @@
+---
+import type { Tour, Turnaj } from '../lib/db';
+interface Props { t: Tour; turnaje: Turnaj[]; nadpis?: 'kod' | 'nazev'; }
+const { t, turnaje, nadpis = 'nazev' } = Astro.props;
+const list = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
+const loga = [...new Map(list.filter((z) => z.hriste?.logo).map((z) => [z.hriste!.HRISTE_ID, z.hriste!])).values()];
+---
+<a class="card tour-card" href={t.url} style={`--c:${t.bg};--fc:${t.fg}`} data-rok={t.ROK} data-group={t.skupina}>
+  <span class="tour-card-head">
+    <span class="pill">{t.ROK}</span>
+    <strong>{nadpis === 'kod' ? t.kod : t.NAZEV}</strong>
+  </span>
+  <span class="tour-card-body">
+    {t.POPIS && <span class="muted">{t.POPIS}</span>}
+    {loga.length > 0 && (
+      <span class="logo-strip" aria-label="Hřiště tour">
+        {loga.map((h) => <span class="logo-box" style="--s:44px" title={h.NAZEV}><img src={h.logo!} alt={h.NAZEV} loading="lazy" /></span>)}
+      </span>
+    )}
+    <span class="more">{list.length} turnajů · detail →</span>
+  </span>
+</a>
