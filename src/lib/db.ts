@@ -2,6 +2,8 @@
 // Připojení se bere z proměnných prostředí DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
 // (lokálně ze souboru .env, na Cloudflare z nastavení buildu).
 import mysql from 'mysql2/promise';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; COUNTRY: string; POPIS: string | null; LOGO_FILE?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; kod: string; slug: string; url: string; bg: string; fg: string; skupina: string; }
@@ -28,6 +30,16 @@ function kratkyNazev(n: string) {
   return KRATCE[slugify(n)] ?? n.replace(/^Golf(ový)?\s+(resort\s+|klub\s+)?/i, '').replace(/\s+Golf(\s+(Club|Resort|Klub))?$/i, '').trim();
 }
 
+// Logo hřiště: LOGO_FILE může být "konopiste.jpg", "konopiste" i cesta; soubor musí být v public/img/hriste/
+function logoHriste(v: unknown): string | null {
+  let f = String(v ?? '').trim().split(/[\\/]/).pop() ?? '';
+  if (!f) return null;
+  if (!/\.[a-z0-9]{3,4}$/i.test(f)) f += '.jpg';
+  for (const x of [f, f.toLowerCase()]) if (existsSync(join(process.cwd(), 'public/img/hriste', x))) return `/img/hriste/${x}`;
+  console.warn(`[hřiště] logo nenalezeno: ${v}`);
+  return null;
+}
+
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
 export function data() {
@@ -52,7 +64,7 @@ async function load() {
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: r.LOGO_FILE ? `/img/hriste/${String(r.LOGO_FILE).trim()}` : null, kratce: kratkyNazev(r.NAZEV) };
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), kratce: kratkyNazev(r.NAZEV) };
     });
     const tours = (t as any[]).map((r): Tour => {
       const kod = r.NAZEV.replace(/\s*Golf Tour.*$/i, '').trim();

@@ -27,6 +27,19 @@ const h = t.hriste;
         {h && <span>{h.JAMEK} jamek</span>}
         {t.PRICE_FULL && <span>od <strong>{kc(t.PRICE_START ?? t.PRICE_FULL)}</strong></span>}
       </div>
+      <div class="hero-actions">
+        <div class="countdown" data-start={`${t.DATUM_OD}T${t.CAS ?? '08:00'}:00`} data-end={`${t.DATUM_DO ?? t.DATUM_OD}T23:59:59`} hidden>
+          <span class="cd-label">Do startu zbývá</span>
+          <span class="cd-units">
+            <span><b data-u="d">–</b><small>dní</small></span>
+            <span><b data-u="h">–</b><small>hodin</small></span>
+            <span><b data-u="m">–</b><small>minut</small></span>
+            <span><b data-u="s">–</b><small>sekund</small></span>
+          </span>
+          <span class="cd-msg" hidden></span>
+        </div>
+        {t.CGF_LINK && <a class="btn btn-lime cgf-btn" href={t.CGF_LINK} target="_blank" rel="noopener">Turnaj na ČGF ↗</a>}
+      </div>
     </div>
   </section>
   <div class="wrap detail">
@@ -73,3 +86,30 @@ const h = t.hriste;
     </aside>
   </div>
 </Base>
+<script>
+  // Odpočet do startu (čas startu je v pražském čase)
+  const el = document.querySelector<HTMLElement>('.countdown');
+  if (el) {
+    const praha = (iso: string) => {
+      const d = new Date(iso + 'Z');
+      const off = (new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Prague' })).getTime() - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' })).getTime());
+      return d.getTime() - off;
+    };
+    const start = praha(el.dataset.start!), end = praha(el.dataset.end!);
+    const units = el.querySelector<HTMLElement>('.cd-units')!, msg = el.querySelector<HTMLElement>('.cd-msg')!, label = el.querySelector<HTMLElement>('.cd-label')!;
+    const set = (u: string, v: number) => { el.querySelector(`[data-u="${u}"]`)!.textContent = String(v).padStart(u === 'd' ? 1 : 2, '0'); };
+    const tick = () => {
+      const now = Date.now(), diff = start - now;
+      if (diff > 0) {
+        const s = Math.floor(diff / 1000);
+        set('d', Math.floor(s / 86400)); set('h', Math.floor(s / 3600) % 24); set('m', Math.floor(s / 60) % 60); set('s', s % 60);
+        return;
+      }
+      units.hidden = true; label.hidden = true; msg.hidden = false;
+      msg.textContent = now <= end ? 'Turnaj právě probíhá' : 'Turnaj už proběhl';
+      el.classList.add('done'); clearInterval(timer);
+    };
+    el.hidden = false; tick();
+    const timer = setInterval(tick, 1000);
+  }
+</script>
