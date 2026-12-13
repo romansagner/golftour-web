@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import { data, barvaTour } from '../../lib/db';
+const { tours, turnaje } = await data();
+const roky = [...new Set(tours.map((t) => t.ROK))];
+---
+<Base title="Golfové tour">
+  <section class="hero hero-sm"><div class="wrap"><h1>Golfové tour</h1><p>Série turnajů podle ročníků.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px">
+    {roky.map((rok) => (
+      <section style="margin-top:40px">
+        <h2 style="font-size:32px;margin-bottom:18px">Ročník {rok}</h2>
+        <div class="grid">
+          {tours.filter((t) => t.ROK === rok).map((t) => (
+            <a class="card tour-card" href={t.url} style={`--c:${barvaTour(t)}`}>
+              <strong>{t.NAZEV}</strong>
+              <span class="muted">{t.POPIS}</span>
+              <span class="more">{turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID).length} turnajů →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>

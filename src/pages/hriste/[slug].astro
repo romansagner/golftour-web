@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import Pocasi from '../../components/Pocasi.astro';
+import Mapa from '../../components/Mapa.astro';
+import TurnajCard from '../../components/TurnajCard.astro';
+import { data, type Hriste } from '../../lib/db';
+export async function getStaticPaths() {
+  const { hriste } = await data();
+  return hriste.map((h) => ({ params: { slug: h.slug }, props: { h } }));
+}
+const { h } = Astro.props as { h: Hriste };
+const { turnaje } = await data();
+const list = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).reverse();
+---
+<Base title={h.NAZEV} description={h.POPIS ?? undefined}>
+  <section class="hero hero-sm">
+    <div class="wrap">
+      <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
+      <h1>{h.NAZEV}</h1>
+      <div class="facts"><span>{h.JAMEK} jamek</span>{h.ADRESA && <span>{h.ADRESA}</span>}</div>
+    </div>
+  </section>
+  <div class="wrap detail">
+    <main>
+      {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
+      {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}
+      {list.length > 0 && (
+        <section>
+          <h2 style="font-size:26px;margin-bottom:16px">Turnaje na hřišti</h2>
+          <div class="grid">{list.map((t) => <TurnajCard t={t} />)}</div>
+        </section>
+      )}
+    </main>
+    <aside>
+      {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} />}
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,48 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { data, terminTurnaje, kc, barvaTour, type Tour } from '../../../lib/db';
+export async function getStaticPaths() {
+  const { tours } = await data();
+  return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
+}
+const { tour } = Astro.props as { tour: Tour };
+const { turnaje, tours } = await data();
+const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
+const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
+---
+<Base title={tour.NAZEV} description={tour.POPIS ?? undefined}>
+  <section class="hero hero-sm" style={`background:${barvaTour(tour)}`}>
+    <div class="wrap">
+      <div class="crumbs"><a href="/tour/">Tour</a> / {tour.ROK}</div>
+      <h1>{tour.NAZEV}</h1>
+      {tour.POPIS && <p>{tour.POPIS}</p>}
+      {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
+    </div>
+  </section>
+  <div class="wrap detail">
+    <main>
+      <div class="card box">
+        <h2>Kalendář turnajů</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>#</th><th>Termín</th><th>Hřiště</th><th>Start</th><th>Cena</th></tr></thead>
+            <tbody>
+              {list.map((t, i) => (
+                <tr><td>{i + 1}</td><td><a href={t.url}><strong>{terminTurnaje(t)}</strong></a></td><td>{t.hriste ? <a href={`/hriste/${t.hriste.slug}/`}>{t.hriste.NAZEV}</a> : '–'}</td><td>{t.CAS ?? '–'}</td><td>{kc(t.PRICE_FULL)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+    <aside>
+      <div class="card box">
+        <h2>O tour</h2>
+        <div class="price-row"><span class="muted">Ročník</span><strong>{tour.ROK}</strong></div>
+        <div class="price-row"><span class="muted">Turnajů</span><strong>{list.length}</strong></div>
+        {tour.VITEZ && <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ}</strong></div>}
+        {tour.LETAK && <a class="btn btn-dark" href={tour.LETAK}>Leták tour</a>}
+      </div>
+    </aside>
+  </div>
+</Base>

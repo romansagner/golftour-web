@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import { data } from '../../lib/db';
+const { hriste, turnaje } = await data();
+const list = hriste.filter((h) => h.FLAG === 'Y');
+---
+<Base title="Golfová hřiště">
+  <section class="hero hero-sm"><div class="wrap"><h1>Golfová hřiště</h1><p>Hřiště, na kterých hrajeme turnaje Golf Tour.</p></div></section>
+  <div class="wrap section">
+    <div class="grid">
+      {list.map((h) => (
+        <a class="card tour-card" href={`/hriste/${h.slug}/`} style="--c:var(--green)">
+          <strong style="font-size:22px">{h.NAZEV}</strong>
+          <span class="muted">{h.JAMEK} jamek{h.ADRESA && ` · ${h.ADRESA}`}</span>
+          <span class="more">{turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).length} turnajů · detail →</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</Base>

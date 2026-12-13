@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import TurnajCard from '../components/TurnajCard.astro';
+import { data, dnes, barvaTour } from '../lib/db';
+const { tours, turnaje, hriste } = await data();
+const today = dnes();
+let nejblizsi = turnaje.filter((t) => (t.DATUM_DO ?? t.DATUM_OD) >= today).slice(0, 4);
+const probehle = nejblizsi.length === 0;
+if (probehle) nejblizsi = turnaje.slice(-4).reverse();
+const posledniRok = tours[0]?.ROK;
+const toursRoku = tours.filter((t) => t.ROK === posledniRok);
+---
+<Base title="GolfTour.cz">
+  <section class="hero">
+    <div class="wrap">
+      <span class="pill tag">SEZÓNA {posledniRok} · {toursRoku.length} TOUR · {turnaje.filter((t) => t.tour.ROK === posledniRok).length} TURNAJŮ</span>
+      <h1>Hrajte golf, který má&nbsp;náboj.</h1>
+      <p>Turnajové série pro firmy i jednotlivce na nejlepších hřištích v Česku. Pořádáme od roku 2008.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-lime" href="/tour/">Golfové tour</a>
+        <a class="btn btn-line" href="/kalendar/">Kalendář turnajů</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="section-head">
+      <h2>{probehle ? 'Poslední turnaje' : 'Nejbližší turnaje'}</h2>
+      <a href="/kalendar/" style="font-weight:600">Celý kalendář →</a>
+    </div>
+    <div class="grid">{nejblizsi.map((t) => <TurnajCard t={t} />)}</div>
+  </section>
+
+  <section class="section wrap" style="padding-top:0">
+    <div class="section-head"><h2>Golfové tour {posledniRok}</h2><a href="/tour/" style="font-weight:600">Všechny ročníky →</a></div>
+    <div class="grid">
+      {toursRoku.map((t) => (
+        <a class="card tour-card" href={t.url} style={`--c:${barvaTour(t)}`}>
+          <strong>{t.kod}</strong>
+          <span class="muted">{t.POPIS}</span>
+          <span class="more">{turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID).length} turnajů · detail →</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section style="background:var(--ink);color:#fff">
+    <div class="wrap section" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:space-between">
+      <div style="flex:1 1 380px">
+        <h2 style="font-size:40px">Hrajeme na {hriste.filter((h) => h.FLAG === 'Y').length} hřištích</h2>
+        <p style="color:#D7E5DC;font-size:17px">U každého hřiště najdete popis, mapu s navigací a aktuální počasí.</p>
+      </div>
+      <a class="btn btn-lime" href="/hriste/">Přehled hřišť</a>
+    </div>
+  </section>
+</Base>

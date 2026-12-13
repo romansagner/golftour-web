@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import { data, mesicRok, terminTurnaje, kc, barvaTour } from '../lib/db';
+const { turnaje, tours } = await data();
+const roky = [...new Set(tours.map((t) => t.ROK))];
+const mesice = new Map<string, typeof turnaje>();
+for (const t of turnaje) {
+  const k = mesicRok(t.DATUM_OD);
+  if (!mesice.has(k)) mesice.set(k, []);
+  mesice.get(k)!.push(t);
+}
+---
+<Base title="Kalendář turnajů">
+  <section class="hero hero-sm"><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje {roky.join(' a ')} podle data.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px">
+    {[...mesice].map(([mesic, list]) => (
+      <section class="cal-month">
+        <h2>{mesic}</h2>
+        {list.map((t) => (
+          <a class="card cal-row" href={t.url}>
+            <span class="date">{terminTurnaje(t)}</span>
+            <span><strong>{t.hriste?.NAZEV}</strong> <span class="pill" style={`background:${barvaTour(t.tour)};color:#fff;margin-left:8px`}>{t.tour.kod}</span><br /><span class="muted" style="font-size:14px">{t.tour.NAZEV}{t.CAS && ` · start ${t.CAS}`}</span></span>
+            <span style="font-weight:600">{kc(t.PRICE_FULL)}</span>
+          </a>
+        ))}
+      </section>
+    ))}
+  </div>
+</Base>

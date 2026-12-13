@@ -1,0 +1,35 @@
+# GolfTour.cz
+
+Nový web GolfTour.cz. Statický web v Astru, data se při sestavení načítají z MySQL (tabulky `ccgt_` v databázi `golftour`). Hosting: Cloudflare Workers.
+
+## Databáze
+
+- `db/01_ccgt_schema.sql` – tabulky `ccgt_HRISTE`, `ccgt_TOUR`, `ccgt_TURNAJ`
+- `db/02_testovaci_data.sql` – testovací data (10 hřišť, 8 tour, turnaje 2025 a 2026)
+- `db/03_analyza_sloupcu.sql` – analýza využití sloupců ve starých tabulkách `gm_` (jen čte)
+- `db/archiv/` – první návrh převodu z `gm_` (zatím se nepoužívá)
+
+Sloupce přidáváme postupně, až je web potřebuje.
+
+## Vývoj
+
+```
+cp .env.example .env   # doplnit přístup k databázi
+npm install
+npm run dev            # náhled na http://localhost:4321
+npm run build          # výsledný web ve složce dist/
+```
+
+`GT_TODAY=2026-06-01 npm run build` sestaví web, jako by byl daný den (pro test „nejbližších turnajů“).
+
+## Stránky
+
+| Adresa | Obsah |
+| --- | --- |
+| `/` | úvod: nejbližší turnaje, tour aktuálního ročníku |
+| `/kalendar/` | všechny turnaje po měsících |
+| `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
+| `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
+| `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail s mapou a počasím |
+
+Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.

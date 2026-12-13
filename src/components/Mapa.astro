@@ -1,0 +1,9 @@
+---
+interface Props { lat: number; lng: number; nazev: string; }
+const { lat, lng, nazev } = Astro.props;
+---
+<div class="card box">
+  <h2>Jak se dostanu na hřiště</h2>
+  <iframe class="map" title={`Mapa: ${nazev}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${lat},${lng}&z=13&output=embed`}></iframe>
+  <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener" style="font-weight:600">Navigovat →</a>
+</div>

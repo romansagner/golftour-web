@@ -1,0 +1,80 @@
+// Načtení dat z MySQL (tabulky ccgt_) při sestavení webu.
+// Připojení se bere z proměnných prostředí DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
+// (lokálně ze souboru .env, na Cloudflare z nastavení buildu).
+import mysql from 'mysql2/promise';
+
+export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; COUNTRY: string; POPIS: string | null; slug: string; lat: number | null; lng: number | null; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; kod: string; slug: string; url: string; }
+export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
+
+export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function parseGps(gps: string | null): [number | null, number | null] {
+  const m = gps?.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
+  return m ? [Number(m[1]), Number(m[2])] : [null, null];
+}
+
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
+
+export function data() {
+  return (cache ??= load());
+}
+
+async function load() {
+  const env = import.meta.env;
+  const conn = await mysql.createConnection({
+    host: env.DB_HOST ?? process.env.DB_HOST,
+    port: Number(env.DB_PORT ?? process.env.DB_PORT ?? 3306),
+    user: env.DB_USER ?? process.env.DB_USER,
+    password: env.DB_PASSWORD ?? process.env.DB_PASSWORD,
+    database: env.DB_NAME ?? process.env.DB_NAME,
+    charset: 'utf8mb4',
+    dateStrings: true,
+  });
+  try {
+    const [h] = await conn.query('SELECT * FROM ccgt_HRISTE ORDER BY NAZEV');
+    const [t] = await conn.query('SELECT * FROM ccgt_TOUR WHERE FLAG = "Y" ORDER BY ROK DESC, SEQ');
+    const [z] = await conn.query('SELECT * FROM ccgt_TURNAJ WHERE FLAG = "Y" ORDER BY DATUM_OD');
+
+    const hriste = (h as any[]).map((r): Hriste => {
+      const [lat, lng] = parseGps(r.GPS);
+      return { ...r, slug: slugify(r.NAZEV), lat, lng };
+    });
+    const tours = (t as any[]).map((r): Tour => {
+      const kod = r.NAZEV.replace(/\s*Golf Tour.*$/i, '').trim();
+      const slug = slugify(kod);
+      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/` };
+    });
+    const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
+    const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
+    const turnaje = (z as any[])
+      .filter((r) => tById.has(r.TOUR_ID))
+      .map((r): Turnaj => {
+        const tour = tById.get(r.TOUR_ID)!;
+        const hr = r.HRISTE_ID ? hById.get(r.HRISTE_ID) ?? null : null;
+        const cas = r.CAS ? String(r.CAS).slice(0, 5) : null;
+        return { ...r, CAS: cas, tour, hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
+      });
+    return { hriste, tours, turnaje };
+  } finally {
+    await conn.end();
+  }
+}
+
+// ---------- formátování ----------
+const MES = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+const MES_KRATKE = ['LED', 'ÚNO', 'BŘE', 'DUB', 'KVĚ', 'ČER', 'ČVC', 'SRP', 'ZÁŘ', 'ŘÍJ', 'LIS', 'PRO'];
+const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+const d = (s: string) => new Date(`${s}T12:00:00Z`);
+
+export const datumDlouhe = (s: string) => { const x = d(s); return `${DNY[x.getUTCDay()]} ${x.getUTCDate()}. ${MES[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+export const datumKratke = (s: string) => { const x = d(s); return `${x.getUTCDate()}. ${x.getUTCMonth() + 1}. ${x.getUTCFullYear()}`; };
+export const terminTurnaje = (t: Turnaj) => (t.DATUM_DO ? `${d(t.DATUM_OD).getUTCDate()}.–${datumKratke(t.DATUM_DO)}` : datumKratke(t.DATUM_OD));
+export const den = (s: string) => d(s).getUTCDate();
+export const mesicKratky = (s: string) => `${MES_KRATKE[d(s).getUTCMonth()]} ${d(s).getUTCFullYear()}`;
+export const mesicRok = (s: string) => { const x = d(s); return `${['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'][x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+export const kc = (n: number | null) => (n == null ? null : `${n.toLocaleString('cs-CZ')} Kč`);
+export const dnes = () => (process.env.GT_TODAY ?? new Date().toISOString().slice(0, 10));
+
+const BARVY: Record<string, string> = { maxx: '#0E2A1F', masters: '#1F4E8C', epic: '#1E5A3F', barcelo: '#D9692B' };
+export const barvaTour = (t: Tour) => BARVY[t.slug] ?? '#1E5A3F';

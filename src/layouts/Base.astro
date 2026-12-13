@@ -1,0 +1,60 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description?: string; }
+const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. Kalendář, registrace, výsledky a žebříčky. Pořádáme od roku 2008.' } = Astro.props;
+const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a turnaje' : `${title} | GolfTour.cz`;
+const path = Astro.url.pathname;
+const nav = [
+  ['/kalendar/', 'Kalendář'],
+  ['/tour/', 'Tour'],
+  ['/hriste/', 'Hřiště'],
+  ['https://www.epictravel.cz/', 'Epic Travel'],
+];
+---
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0E2A1F" />
+    <link rel="canonical" href={new URL(path, Astro.site).href} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="#C6F432" stroke-width="2"/><path d="M13 24V7l9 4-9 4" fill="none" stroke="#C6F432" stroke-width="2" stroke-linejoin="round"/></svg>
+          <b style="font-weight:700">GolfTour<span>.cz</span></b>
+        </a>
+        <button class="menu-toggle" id="menuBtn" aria-label="Menu" aria-expanded="false">
+          <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <nav class="nav" id="nav" aria-label="Hlavní menu">
+          {nav.map(([href, label]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+        </nav>
+        <a class="btn btn-lime header-cta" href="/kalendar/">Kalendář turnajů</a>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <div class="wrap">
+        <div>
+          <div class="brand"><b>GolfTour<span>.cz</span></b></div>
+          <p>© 2008–{new Date().getFullYear()} Epicon s.r.o.</p>
+        </div>
+        <nav aria-label="Patička" style="display:flex;gap:20px;flex-wrap:wrap">
+          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+        </nav>
+      </div>
+    </footer>
+    <script>
+      const b = document.getElementById('menuBtn'), n = document.getElementById('nav');
+      b?.addEventListener('click', () => { const o = n!.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });
+    </script>
+  </body>
+</html>

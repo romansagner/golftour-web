@@ -1,0 +1,30 @@
+---
+// Počasí živě z Open-Meteo podle GPS. Na datum turnaje jen pokud je do 14 dnů, jinak aktuální předpověď.
+interface Props { lat: number; lng: number; datum?: string; }
+const { lat, lng, datum } = Astro.props;
+---
+<div class="card box weather" data-pocasi data-lat={lat} data-lng={lng} data-datum={datum ?? ''}>
+  <h2>Počasí</h2>
+  <div class="temp" data-temp>–</div>
+  <div data-popis style="color:#D7E5DC;font-size:14px">Načítám předpověď…</div>
+  <div class="days" data-dny></div>
+</div>
+<script>
+  const KODY: Record<number, string> = { 0: 'jasno', 1: 'skoro jasno', 2: 'polojasno', 3: 'zataženo', 45: 'mlha', 48: 'mlha', 51: 'mrholení', 53: 'mrholení', 55: 'mrholení', 61: 'déšť', 63: 'déšť', 65: 'silný déšť', 71: 'sněžení', 73: 'sněžení', 75: 'sněžení', 80: 'přeháňky', 81: 'přeháňky', 82: 'přeháňky', 95: 'bouřky', 96: 'bouřky', 99: 'bouřky' };
+  const DNY = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+  for (const el of document.querySelectorAll<HTMLElement>('[data-pocasi]')) {
+    const { lat, lng, datum } = el.dataset;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FPrague&forecast_days=14`)
+      .then((r) => r.json())
+      .then((j) => {
+        const d = j.daily; if (!d) throw 0;
+        let i = datum ? d.time.indexOf(datum) : 0;
+        const naTurnaj = i >= 0 && !!datum;
+        if (i < 0) i = 0;
+        el.querySelector('[data-temp]')!.textContent = `${Math.round(d.temperature_2m_max[i])} °C`;
+        el.querySelector('[data-popis]')!.textContent = `${naTurnaj ? 'V den turnaje' : 'Dnes'}: ${KODY[d.weather_code[i]] ?? ''}, noc ${Math.round(d.temperature_2m_min[i])} °C, srážky ${d.precipitation_probability_max[i] ?? 0} %`;
+        el.querySelector('[data-dny]')!.innerHTML = d.time.slice(0, 7).map((t: string, k: number) => `<div>${DNY[new Date(t).getDay()]} ${Number(t.slice(8))}.<br><strong style="color:#fff">${Math.round(d.temperature_2m_max[k])}°</strong></div>`).join('');
+      })
+      .catch(() => { el.querySelector('[data-popis]')!.textContent = 'Předpověď se nepodařilo načíst.'; });
+  }
+</script>
