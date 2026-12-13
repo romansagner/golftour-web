@@ -227,3 +227,5 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .map-pop b{font-size:13px;color:var(--green);margin-top:2px}
 @media (max-width:640px){.mapa-hrist-box{height:420px}}
 .leaflet-container a.map-pop{color:var(--ink)}.leaflet-container a.map-pop b{color:var(--green)}
+.golf-pin.g{width:40px;height:48px;transform:translateX(6px);cursor:pointer}
+.gm-style .map-pop{color:var(--ink)}.gm-style .map-pop b{color:var(--green)}

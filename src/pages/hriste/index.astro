@@ -49,6 +49,7 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
   </div>
 </Base>
 <script>
+  import { vytvorMapu, type BodHriste, type Mapa } from '../../lib/mapaHrist';
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
   const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
   const cards = [...document.querySelectorAll<HTMLElement>('.hriste-card')];
@@ -72,35 +73,16 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
   };
   form.addEventListener('change', render);
 
-  // ---- mapa hřišť (Leaflet + OpenStreetMap), ikona golfové jamky ----
-  import L from 'leaflet';
-  import 'leaflet/dist/leaflet.css';
+  // ---- mapa hřišť (Google Maps, záložně OpenStreetMap) ----
   const box = document.getElementById('mapaHrist')!;
-  const body: { id: number; n: string; u: string; l: string | null; a: string | null; la: number; ln: number }[] = JSON.parse(box.dataset.body!);
-  const map = L.map(box, { scrollWheelZoom: false }).setView([49.8, 15.5], 7);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', maxZoom: 18,
-  }).addTo(map);
-  const ikona = L.divIcon({
-    className: 'golf-pin', iconSize: [40, 48], iconAnchor: [14, 46], popupAnchor: [6, -40],
-    html: '<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><ellipse cx="14" cy="43" rx="13" ry="4.5" fill="#1E5A3F"/><ellipse cx="14" cy="43" rx="4" ry="1.6" fill="#0E2A1F"/><path d="M14 43V4" stroke="#0E2A1F" stroke-width="2.4" stroke-linecap="round"/><path d="M15 4l20 7-20 7z" fill="#C6F432" stroke="#0E2A1F" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  });
+  const body: BodHriste[] = JSON.parse(box.dataset.body!);
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const markery = new Map<string, L.Marker>();
-  for (const h of body) {
-    const c = cards.find((x) => x.dataset.id === String(h.id));
-    const pocet = c?.querySelector<HTMLElement>('.hriste-pocet');
-    const m = L.marker([h.la, h.ln], { icon: ikona, title: h.n }).bindPopup(
-      `<a class="map-pop" href="${h.u}">${h.l ? `<img src="${h.l}" alt="">` : ''}<span><strong>${esc(h.n)}</strong>${h.a ? `<small>${esc(h.a)}</small>` : ''}${pocet && !pocet.hidden ? `<em>${esc(pocet.textContent!)}</em>` : ''}<b>Detail hřiště →</b></span></a>`,
-    );
-    markery.set(String(h.id), m);
-  }
-  function ukazNaMape(vidno: Set<string>) {
-    const body2: L.LatLng[] = [];
-    for (const [id, m] of markery) {
-      if (vidno.has(id)) { m.addTo(map); body2.push(m.getLatLng()); } else m.remove();
-    }
-    if (body2.length) map.fitBounds(L.latLngBounds(body2), { padding: [40, 40], maxZoom: 11 });
-  }
+  const popup = (h: BodHriste) => {
+    const pocet = cards.find((x) => x.dataset.id === String(h.id))?.querySelector<HTMLElement>('.hriste-pocet');
+    return `<a class="map-pop" href="${h.u}">${h.l ? `<img src="${h.l}" alt="">` : ''}<span><strong>${esc(h.n)}</strong>${h.a ? `<small>${esc(h.a)}</small>` : ''}${pocet && !pocet.hidden ? `<em>${esc(pocet.textContent!)}</em>` : ''}<b>Detail hřiště →</b></span></a>`;
+  };
+  let mapa: Mapa | undefined;
+  function ukazNaMape(vidno: Set<string>) { mapa?.ukaz(vidno); }
   render();
+  vytvorMapu(box, body, popup).then((m) => { mapa = m; render(); });
 </script>
