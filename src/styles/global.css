@@ -59,7 +59,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .tour-card .more{font-weight:600;font-size:14px;color:var(--c)}
 
 /* detail layout */
-.detail{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;padding:40px 0 72px}
+.detail{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;padding-top:40px;padding-bottom:72px}
 .detail main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
 .detail aside{flex:1 1 300px;display:flex;flex-direction:column;gap:20px}
 .box{padding:28px;display:flex;flex-direction:column;gap:14px}
@@ -170,7 +170,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hero-slide.anim{opacity:0;animation:heroFade var(--d) infinite}
 .hero-slide.anim:first-child{opacity:1}
 @keyframes heroFade{0%{opacity:0;transform:scale(1.04)}6%{opacity:1}33%{opacity:1}40%{opacity:0;transform:scale(1)}100%{opacity:0}}
-.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--tint,#0E2A1F) 92%,transparent) 0%,color-mix(in srgb,var(--tint,#0E2A1F) 55%,transparent) 55%,color-mix(in srgb,var(--tint,#0E2A1F) 20%,transparent) 100%)}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--tint,#0E2A1F) 92%,transparent) 0%,color-mix(in srgb,var(--tint,#0E2A1F) 70%,transparent) 50%,color-mix(in srgb,var(--tint,#0E2A1F) 25%,transparent) 100%)}
 @media (prefers-reduced-motion:reduce){.hero-slide.anim{animation:none}.hero-slide.anim:not(:first-child){display:none}}
 @media (max-width:640px){.hero{min-height:320px}}
 .hero:not(.hero-sm) .wrap{padding-top:48px;padding-bottom:48px;gap:18px}
