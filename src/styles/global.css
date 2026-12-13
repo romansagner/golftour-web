@@ -229,3 +229,19 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .leaflet-container a.map-pop{color:var(--ink)}.leaflet-container a.map-pop b{color:var(--green)}
 .golf-pin.g{width:40px;height:48px;transform:translateX(6px);cursor:pointer}
 .gm-style .map-pop{color:var(--ink)}.gm-style .map-pop b{color:var(--green)}
+
+/* hřiště: 5 sloupců, počty ve filtrech, legenda */
+.hriste-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+@media (max-width:1180px){.hriste-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:940px){.hriste-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.hriste-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.hriste-grid{grid-template-columns:1fr}}
+.hriste-card{flex-direction:column;align-items:flex-start;gap:12px;padding:16px}
+.hriste-card .logo-box{--s:96px !important}
+.hriste-card strong{font-size:17px}
+.chips .cnt{font-style:normal;font-weight:500;opacity:.7;margin-left:2px}
+.chips label.chip-empty span{opacity:.45}
+.map-legend{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:14px;color:var(--muted)}
+.map-legend li{display:flex;align-items:center;gap:8px}
+.leg-flag{display:inline-block;width:20px;height:24px}
+.leg-flag svg{width:100%;height:100%}

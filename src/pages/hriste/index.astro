@@ -3,13 +3,14 @@ import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import { data, dnes } from '../../lib/db';
+import { pinSvg } from '../../lib/mapaHrist';
 const { hriste, turnaje } = await data();
 const today = dnes();
 const list = hriste.filter((h) => h.FLAG === 'Y');
 // konce turnajů na hřišti (budoucí se dopočítají v prohlížeči podle dnešního data)
 const konce = (id: number) => turnaje.filter((t) => t.HRISTE_ID === id).map((t) => t.DATUM_DO ?? t.DATUM_OD);
 const staty = [...new Set(list.map((h) => h.stat))].sort((a, b) => (a === 'Česko' ? -1 : b === 'Česko' ? 1 : a.localeCompare(b, 'cs')));
-const body = list.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.HRISTE_ID, n: h.NAZEV, u: `/hriste/${h.slug}/`, l: h.logo, a: h.ADRESA, la: h.lat, ln: h.lng }));
+const body = list.filter((h) => h.lat != null && h.lng != null).map((h) => ({ id: h.HRISTE_ID, n: h.NAZEV, u: `/hriste/${h.slug}/`, l: h.logo, a: h.ADRESA, la: h.lat, ln: h.lng, j: h.JAMEK }));
 const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 ---
 <Base title="Golfová hřiště">
@@ -17,12 +18,12 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
   <div class="wrap section">
     <form class="filterbar" id="filtry" onsubmit="return false" style="margin-bottom:28px">
       <fieldset class="chips"><legend>Hřiště</legend>
-        <label><input type="radio" name="f" value="" checked /><span>Vše</span></label>
-        <label><input type="radio" name="f" value="budouci" /><span>Kde se bude hrát</span></label>
+        <label><input type="radio" name="f" value="" checked /><span>Vše <i class="cnt"></i></span></label>
+        <label><input type="radio" name="f" value="budouci" /><span>Kde se bude hrát <i class="cnt"></i></span></label>
       </fieldset>
       <fieldset class="chips"><legend>Stát</legend>
-        <label><input type="radio" name="stat" value="" checked /><span>Všechny</span></label>
-        {staty.map((k) => <label><input type="radio" name="stat" value={k} /><span>{k}</span></label>)}
+        <label><input type="radio" name="stat" value="" checked /><span>Všechny <i class="cnt"></i></span></label>
+        {staty.map((k) => <label><input type="radio" name="stat" value={k} /><span>{k} <i class="cnt"></i></span></label>)}
       </fieldset>
     </form>
     <div class="grid hriste-grid">
@@ -44,6 +45,11 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
     <section class="mapa-hrist">
       <h2 style="font-size:32px;margin:56px 0 18px">Mapa hřišť</h2>
       <div id="mapaHrist" class="card mapa-hrist-box" data-body={JSON.stringify(body)}></div>
+      <ul class="map-legend" aria-label="Legenda mapy">
+        <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>
+        <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>
+        <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek (9 a méně)</li>
+      </ul>
     </section>
   </div>
 </Base>
@@ -59,14 +65,27 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
     p.hidden = n === 0; p.textContent = `${n} ${tvar(n)} v plánu`;
   }
   const form = document.getElementById('filtry') as HTMLFormElement;
+  // každá skupina filtrů = jeden test; počet u bubliny = kolik hřišť projde s touto volbou a aktuálním výběrem v ostatních skupinách
+  const TESTY: Record<string, (c: HTMLElement, v: string) => boolean> = {
+    f: (c, v) => !v || c.dataset.budouci !== '0',
+    stat: (c, v) => !v || c.dataset.stat === v,
+  };
   const render = () => {
     const f = new FormData(form);
-    const jenBudouci = f.get('f') === 'budouci', stat = String(f.get('stat') ?? '');
+    const vyber: Record<string, string> = Object.fromEntries(Object.keys(TESTY).map((k) => [k, String(f.get(k) ?? '')]));
+    const projde = (c: HTMLElement, sel: Record<string, string>) => Object.entries(TESTY).every(([k, t]) => t(c, sel[k]));
     const vidno = new Set<string>();
     for (const c of cards) {
-      const ok = (!jenBudouci || c.dataset.budouci !== '0') && (!stat || c.dataset.stat === stat);
+      const ok = projde(c, vyber);
       c.hidden = !ok; if (ok) vidno.add(c.dataset.id!);
     }
+    form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((inp) => {
+      const sel = { ...vyber, [inp.name]: inp.value };
+      const n = cards.filter((c) => projde(c, sel)).length;
+      const cnt = inp.nextElementSibling!.querySelector('.cnt')!;
+      cnt.textContent = `(${n})`;
+      inp.parentElement!.classList.toggle('chip-empty', n === 0);
+    });
     document.getElementById('empty')!.hidden = vidno.size > 0;
     ukazNaMape(vidno);
   };
