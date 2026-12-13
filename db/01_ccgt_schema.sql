@@ -1,0 +1,257 @@
+-- GolfTour.cz – nové tabulky ccgt_ (jádro), návrh k revizi
+-- Databáze: golftour (MariaDB 10.11). Tabulky gm_ zůstávají beze změny.
+-- Zásady: InnoDB, utf8mb4, ID shodná s gm_ (zachová odkazy a přesměrování),
+--         žádné uložené HTML ani SQL, jamky v řádcích místo 18 sloupců.
+
+SET NAMES utf8mb4;
+
+CREATE TABLE ccgt_TOUR (
+  TOUR_ID            INT          NOT NULL,              -- = gm_TOUR.TOUR_ID
+  TOUR_ROK           SMALLINT     NOT NULL,
+  TOUR_KOD           VARCHAR(20)  NOT NULL,              -- MAXX, MASTERS, EPIC ... (gm TOUR_GROUP)
+  TOUR_NAZEV         VARCHAR(100) NOT NULL,
+  TOUR_SLUG          VARCHAR(100) NULL,                  -- doplní web: maxx, epic ...
+  TOUR_TYP           ENUM('F','V') NOT NULL DEFAULT 'F', -- význam F/V ověřit
+  TOUR_KATEGORIE     VARCHAR(20)  NULL,
+  TOUR_PORADI        INT          NULL,
+  TOUR_POPIS_KRATKY  TEXT         NULL,
+  TOUR_POPIS         TEXT         NULL,
+  TOUR_PROPOZICE     TEXT         NULL,
+  TOUR_POZVANKA      TEXT         NULL,
+  TOUR_PORADATEL     VARCHAR(100) NULL,
+  TOUR_BARVA         VARCHAR(20)  NULL,
+  TOUR_BARVA_POZADI  VARCHAR(20)  NULL,
+  TOUR_LOGO          VARCHAR(100) NULL,
+  TOUR_OBRAZEK       VARCHAR(100) NULL,
+  TOUR_OBRAZEK_2     VARCHAR(100) NULL,
+  TOUR_OBRAZEK_3     VARCHAR(100) NULL,
+  TOUR_LETAK         VARCHAR(100) NULL,
+  TOUR_VITEZ         VARCHAR(100) NULL,
+  TOUR_AKTIVNI       BOOLEAN      NOT NULL DEFAULT TRUE, -- gm TOUR_FLAG
+  TOUR_VYTVORENO     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  TOUR_ZMENENO       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (TOUR_ID),
+  KEY ix_tour_rok (TOUR_ROK, TOUR_PORADI),
+  UNIQUE KEY ux_tour_slug (TOUR_ROK, TOUR_SLUG)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE ccgt_HRISTE (
+  HRISTE_ID          INT          NOT NULL,              -- = gm_HRISTE.HRISTE_ID
+  HRISTE_NAZEV       VARCHAR(100) NOT NULL,
+  HRISTE_SLUG        VARCHAR(100) NULL,
+  HRISTE_RESORT      VARCHAR(100) NULL,
+  HRISTE_ZEME        VARCHAR(20)  NULL,
+  HRISTE_KRAJ        VARCHAR(5)   NULL,
+  HRISTE_KOD         VARCHAR(5)   NULL,
+  HRISTE_CGF_ID      INT          NULL,
+  HRISTE_JAMEK       TINYINT      NULL,
+  HRISTE_PAR         TINYINT      NULL,
+  HRISTE_ADRESA      VARCHAR(200) NULL,
+  HRISTE_GPS_LAT     DECIMAL(9,6) NULL,
+  HRISTE_GPS_LNG     DECIMAL(9,6) NULL,
+  HRISTE_WEB         VARCHAR(200) NULL,
+  HRISTE_EMAIL       VARCHAR(100) NULL,
+  HRISTE_TELEFON     VARCHAR(100) NULL,
+  HRISTE_MANAGER     VARCHAR(100) NULL,
+  HRISTE_POPIS       TEXT         NULL,
+  HRISTE_UBYTOVANI   TEXT         NULL,
+  HRISTE_SLUZBY      TEXT         NULL,
+  HRISTE_LOGO        VARCHAR(100) NULL,
+  HRISTE_OBRAZEK     VARCHAR(100) NULL,
+  HRISTE_GALERIE     VARCHAR(100) NULL,                  -- složka fotek
+  HRISTE_AKTIVNI     BOOLEAN      NOT NULL DEFAULT TRUE,
+  HRISTE_ZMENENO     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (HRISTE_ID),
+  UNIQUE KEY ux_hriste_slug (HRISTE_SLUG)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- par a HCP jamky: místo 36 sloupců gm_HRISTE.PAR01..HCP18
+CREATE TABLE ccgt_HRISTE_JAMKA (
+  HRISTE_ID   INT     NOT NULL,
+  JAMKA       TINYINT NOT NULL,       -- 1..18
+  PAR         TINYINT NULL,
+  HCP         TINYINT NULL,
+  PRIMARY KEY (HRISTE_ID, JAMKA),
+  CONSTRAINT fk_jamka_hriste FOREIGN KEY (HRISTE_ID) REFERENCES ccgt_HRISTE (HRISTE_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE ccgt_ODPALISTE (
+  ODPALISTE_ID   INT          NOT NULL,                 -- = gm_HRISTE_ODPAL.HR_ODP_ID
+  HRISTE_ID      INT          NOT NULL,
+  NAZEV          VARCHAR(20)  NOT NULL,                 -- bílá, žlutá ...
+  PORADI         INT          NULL,
+  CR             DECIMAL(4,1) NULL,
+  SR             SMALLINT     NULL,
+  PAR            TINYINT      NULL,
+  BARVA_POZADI   VARCHAR(50)  NULL,
+  BARVA_TEXT     VARCHAR(50)  NULL,
+  DELKA_CELKEM   INT          NULL,
+  PRIMARY KEY (ODPALISTE_ID),
+  KEY ix_odp_hriste (HRISTE_ID),
+  CONSTRAINT fk_odp_hriste FOREIGN KEY (HRISTE_ID) REFERENCES ccgt_HRISTE (HRISTE_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE ccgt_ODPALISTE_JAMKA (
+  ODPALISTE_ID INT     NOT NULL,
+  JAMKA        TINYINT NOT NULL,
+  METRY        SMALLINT NULL,
+  PRIMARY KEY (ODPALISTE_ID, JAMKA),
+  CONSTRAINT fk_odpj_odp FOREIGN KEY (ODPALISTE_ID) REFERENCES ccgt_ODPALISTE (ODPALISTE_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE ccgt_TURNAJ (
+  TURNAJ_ID            INT          NOT NULL,           -- = gm_TURNAJ.TURNAJ_ID
+  TOUR_ID              INT          NOT NULL,
+  HRISTE_ID            INT          NULL,
+  TURNAJ_NAZEV         VARCHAR(150) NOT NULL,
+  TURNAJ_NAZEV_KRATKY  VARCHAR(100) NULL,
+  TURNAJ_SLUG          VARCHAR(150) NULL,
+  TURNAJ_DATUM_OD      DATE         NOT NULL,
+  TURNAJ_DATUM_DO      DATE         NULL,               -- jen vícedenní (gm '0000-00-00' -> NULL)
+  TURNAJ_CAS           VARCHAR(50)  NULL,
+  TURNAJ_ZEME          CHAR(2)      NOT NULL DEFAULT 'CZ',
+  TURNAJ_STARTOVNE     INT          NULL,               -- Kč (gm TURNAJ_FEE)
+  TURNAJ_KREDIT        INT          NULL,
+  TURNAJ_KOEFICIENT    DECIMAL(5,2) NULL,
+  TURNAJ_UROVEN        INT          NULL,
+  TURNAJ_PRIMARNI      BOOLEAN      NOT NULL DEFAULT TRUE,
+  TURNAJ_OTEVRENY      BOOLEAN      NULL,
+  TURNAJ_REKORDY       BOOLEAN      NOT NULL DEFAULT TRUE,
+  TURNAJ_CGF_ID        INT          NULL,
+  TURNAJ_CGF_ODKAZ     VARCHAR(200) NULL,
+  TURNAJ_REG_OTEVRENA  BOOLEAN      NOT NULL DEFAULT TRUE,
+  TURNAJ_REG_TEXT      VARCHAR(255) NULL,
+  TURNAJ_REG_LIMIT     INT          NULL,               -- nové: max. počet hráčů
+  TURNAJ_REG_UZAVERKA  DATETIME     NULL,               -- nové
+  TURNAJ_INTRO         TEXT         NULL,
+  TURNAJ_PROPOZICE     TEXT         NULL,
+  TURNAJ_INFO          MEDIUMTEXT   NULL,
+  TURNAJ_OBED          VARCHAR(100) NULL,
+  TURNAJ_OBED_TEXT     TEXT         NULL,
+  TURNAJ_LOGO          VARCHAR(100) NULL,
+  TURNAJ_LETAK         VARCHAR(100) NULL,
+  TURNAJ_STARTOVKA_SOUBOR VARCHAR(250) NULL,
+  TURNAJ_GALERIE_ID    INT          NULL,
+  TURNAJ_PARTNER_LOGO  VARCHAR(100) NULL,
+  TURNAJ_PARTNER_WEB   VARCHAR(200) NULL,
+  TURNAJ_VIDEO         TEXT         NULL,
+  TURNAJ_VITEZ         VARCHAR(100) NULL,
+  TURNAJ_PRESMEROVANI  VARCHAR(255) NULL,
+  TURNAJ_AKTIVNI       BOOLEAN      NOT NULL DEFAULT TRUE,
+  TURNAJ_ZMENENO       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (TURNAJ_ID),
+  KEY ix_turnaj_tour (TOUR_ID, TURNAJ_DATUM_OD),
+  KEY ix_turnaj_datum (TURNAJ_DATUM_OD),
+  KEY ix_turnaj_hriste (HRISTE_ID),
+  KEY ix_turnaj_cgf (TURNAJ_CGF_ID),
+  CONSTRAINT fk_turnaj_tour FOREIGN KEY (TOUR_ID) REFERENCES ccgt_TOUR (TOUR_ID),
+  CONSTRAINT fk_turnaj_hriste FOREIGN KEY (HRISTE_ID) REFERENCES ccgt_HRISTE (HRISTE_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- Hráč: nová tabulka, klíč = číslo ČGF (RC). Sestaví se ze startovek, výsledků a osobních karet.
+CREATE TABLE ccgt_HRAC (
+  HRAC_RC        INT          NOT NULL,
+  HRAC_JMENO     VARCHAR(100) NOT NULL,                 -- celé jméno tak, jak je v gm_
+  HRAC_SLUG      VARCHAR(120) NULL,
+  HRAC_KLUB      VARCHAR(10)  NULL,
+  HRAC_HCP       DECIMAL(4,1) NULL,                     -- poslední známý
+  HRAC_FOTO      VARCHAR(100) NULL,
+  HRAC_EMAIL     VARCHAR(150) NULL,                     -- pro přihlášení (leden)
+  HRAC_TELEFON   VARCHAR(50)  NULL,
+  HRAC_ZMENENO   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (HRAC_RC),
+  UNIQUE KEY ux_hrac_email (HRAC_EMAIL),
+  KEY ix_hrac_jmeno (HRAC_JMENO)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- Startovní listina (řádek = hráč v turnaji). Skóre po jamkách je zvlášť.
+CREATE TABLE ccgt_STARTOVKA (
+  START_ID       INT          NOT NULL,                 -- = gm_STARTOVKA.START_ID
+  TURNAJ_ID      INT          NOT NULL,
+  HRISTE_ID      INT          NULL,
+  HRAC_RC        INT          NULL,
+  HRAC_JMENO     VARCHAR(100) NOT NULL,
+  START_JAMKA    TINYINT      NULL,
+  START_CAS      TIME         NULL,
+  START_FLIGHT   INT          NULL,
+  START_PORADI   INT          NULL,
+  HCP            DECIMAL(4,1) NULL,
+  HRACI_HCP      SMALLINT     NULL,                     -- gm START_HHCP
+  ODPALISTE      VARCHAR(10)  NULL,
+  SUM_RAN        SMALLINT     NULL,
+  SUM_NETTO      SMALLINT     NULL,
+  SUM_BRUTTO     SMALLINT     NULL,
+  SUM_NR         SMALLINT     NULL,                     -- význam NR ověřit
+  PAR_CELKEM     SMALLINT     NULL,
+  KOLO_1         SMALLINT     NULL,
+  KOLO_2         SMALLINT     NULL,
+  KOLO_3         SMALLINT     NULL,
+  PRIMARY KEY (START_ID),
+  KEY ix_start_turnaj (TURNAJ_ID, START_CAS, START_JAMKA),
+  KEY ix_start_hrac (HRAC_RC),
+  CONSTRAINT fk_start_turnaj FOREIGN KEY (TURNAJ_ID) REFERENCES ccgt_TURNAJ (TURNAJ_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- Skóre po jamkách: místo 90 sloupců JAM_/NETTO_/BRUTTO_/NR_/PAR_ v gm_STARTOVKA
+CREATE TABLE ccgt_SKORE (
+  START_ID   INT      NOT NULL,
+  JAMKA      TINYINT  NOT NULL,
+  PAR        TINYINT  NULL,
+  RANY       TINYINT  NULL,
+  NETTO      TINYINT  NULL,
+  BRUTTO     TINYINT  NULL,
+  NR         TINYINT  NULL,
+  PRIMARY KEY (START_ID, JAMKA),
+  CONSTRAINT fk_skore_start FOREIGN KEY (START_ID) REFERENCES ccgt_STARTOVKA (START_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- Oficiální výsledky z ČGF (gm_CGF_DATA)
+CREATE TABLE ccgt_VYSLEDEK (
+  VYSLEDEK_ID    INT          NOT NULL,                 -- = gm_CGF_DATA.CGFD_ID
+  TURNAJ_ID      INT          NOT NULL,
+  HRAC_RC        INT          NULL,
+  HRAC_JMENO     VARCHAR(100) NOT NULL,
+  KLUB           VARCHAR(10)  NULL,
+  KATEGORIE      VARCHAR(50)  NULL,
+  KATEGORIE_HCP  VARCHAR(100) NULL,
+  KATEGORIE_HRA  VARCHAR(100) NULL,
+  PORADI         SMALLINT     NULL,
+  KOLO           VARCHAR(20)  NULL,
+  HCP_PRED       DECIMAL(4,1) NULL,
+  HCP_PO         DECIMAL(4,1) NULL,
+  SKORE          SMALLINT     NULL,
+  NETTO_STB      SMALLINT     NULL,                     -- gm CGFD_NS
+  BRUTTO_STB     SMALLINT     NULL,                     -- gm CGFD_BS
+  NETTO_RANY     SMALLINT     NULL,                     -- gm CGFD_NR
+  BRUTTO_RANY    SMALLINT     NULL,                     -- gm CGFD_BR
+  LONGEST        SMALLINT     NULL,
+  NEAREST        SMALLINT     NULL,
+  ZMENENO        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (VYSLEDEK_ID),
+  KEY ix_vys_turnaj (TURNAJ_ID, KATEGORIE, PORADI),
+  KEY ix_vys_hrac (HRAC_RC),
+  CONSTRAINT fk_vys_turnaj FOREIGN KEY (TURNAJ_ID) REFERENCES ccgt_TURNAJ (TURNAJ_ID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+-- Registrace do turnaje (nová, bez plateb)
+CREATE TABLE ccgt_REGISTRACE (
+  REG_ID         INT          NOT NULL AUTO_INCREMENT,
+  TURNAJ_ID      INT          NOT NULL,
+  HRAC_RC        INT          NULL,
+  JMENO          VARCHAR(100) NOT NULL,
+  PRIJMENI       VARCHAR(100) NOT NULL,
+  EMAIL          VARCHAR(150) NOT NULL,
+  TELEFON        VARCHAR(50)  NULL,
+  KLUB           VARCHAR(50)  NULL,
+  HCP            DECIMAL(4,1) NULL,
+  POZNAMKA       TEXT         NULL,
+  STAV           ENUM('nova','potvrzena','nahradnik','zrusena') NOT NULL DEFAULT 'nova',
+  ZDROJ          ENUM('web','cgf','admin') NOT NULL DEFAULT 'web',
+  SOUHLAS_GDPR   DATETIME     NOT NULL,
+  VYTVORENO      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ZMENENO        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (REG_ID),
+  UNIQUE KEY ux_reg_turnaj_email (TURNAJ_ID, EMAIL),
+  KEY ix_reg_rc (HRAC_RC),
+  CONSTRAINT fk_reg_turnaj FOREIGN KEY (TURNAJ_ID) REFERENCES ccgt_TURNAJ (TURNAJ_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
