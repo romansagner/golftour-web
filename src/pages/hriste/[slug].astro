@@ -5,14 +5,17 @@ import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data, type Hriste } from '../../lib/db';
+import { data, dnes, datumKratke, nazevTurnaje, type Hriste } from '../../lib/db';
 export async function getStaticPaths() {
   const { hriste } = await data();
   return hriste.map((h) => ({ params: { slug: h.slug }, props: { h } }));
 }
 const { h } = Astro.props as { h: Hriste };
 const { turnaje } = await data();
-const list = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).reverse();
+const vse = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID); // vzestupně podle data
+const today = dnes();
+const konec = (t: (typeof vse)[number]) => t.DATUM_DO ?? t.DATUM_OD;
+const minule = [...vse].reverse(); // od nejnovějšího
 ---
 <Base title={h.NAZEV} description={h.POPIS ?? undefined}>
   <section class="hero hero-sm"><HeroSlides images={["hriste"]} />
@@ -26,15 +29,33 @@ const list = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).reverse();
     <main>
       {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
       {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}
-      {list.length > 0 && (
-        <section>
-          <h2 style="font-size:26px;margin-bottom:16px">Turnaje na hřišti</h2>
-          <div class="grid">{list.map((t) => <TurnajCard t={t} />)}</div>
-        </section>
-      )}
+      <section class="hr-budouci" hidden={vse.some((t) => konec(t) >= today) ? undefined : true}>
+        <h2 style="font-size:26px;margin-bottom:16px">Budoucí turnaje na hřišti</h2>
+        <div class="grid">{vse.map((t) => <div class="hr-t" data-end={konec(t)} hidden={konec(t) < today ? true : undefined}><TurnajCard t={t} /></div>)}</div>
+      </section>
+      <section class="card box hr-minule" hidden={vse.some((t) => konec(t) < today) ? undefined : true}>
+        <h2>Turnaje v minulosti</h2>
+        <ul class="past-list">
+          {minule.map((t) => (
+            <li class="hr-t" data-end={konec(t)} hidden={konec(t) >= today ? true : undefined}>
+              <span class="past-date">{datumKratke(t.DATUM_OD)}</span>
+              <span class="pill tour-pill" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>{t.tour.kod}</span>
+              <a href={t.url}>{nazevTurnaje(t)}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
     <aside>
       {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} />}
     </aside>
   </div>
 </Base>
+<script>
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  const b = document.querySelector<HTMLElement>('.hr-budouci')!, m = document.querySelector<HTMLElement>('.hr-minule')!;
+  b.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! < today; });
+  m.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! >= today; });
+  b.hidden = !b.querySelector('.hr-t:not([hidden])');
+  m.hidden = !m.querySelector('.hr-t:not([hidden])');
+</script>

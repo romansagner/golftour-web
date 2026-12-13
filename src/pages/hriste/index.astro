@@ -2,21 +2,56 @@
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data } from '../../lib/db';
+import { data, dnes } from '../../lib/db';
 const { hriste, turnaje } = await data();
+const today = dnes();
 const list = hriste.filter((h) => h.FLAG === 'Y');
+// konce turnajů na hřišti (budoucí se dopočítají v prohlížeči podle dnešního data)
+const konce = (id: number) => turnaje.filter((t) => t.HRISTE_ID === id).map((t) => t.DATUM_DO ?? t.DATUM_OD);
+const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 ---
 <Base title="Golfová hřiště">
   <section class="hero hero-sm"><HeroSlides images={["hriste"]} /><div class="wrap"><h1>Golfová hřiště</h1><p>Hřiště, na kterých hrajeme turnaje Golf Tour.</p></div></section>
   <div class="wrap section">
-    <div class="grid">
-      {list.map((h) => (
-        <a class="card tour-card" href={`/hriste/${h.slug}/`} style="--c:var(--green)">
-          <span style="display:flex;gap:14px;align-items:center"><HristeLogo h={h} size={64} /><strong style="font-size:22px">{h.NAZEV}</strong></span>
-          <span class="muted">{h.JAMEK} jamek{h.ADRESA && ` · ${h.ADRESA}`}</span>
-          <span class="more">{turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID).length} turnajů · detail →</span>
-        </a>
-      ))}
+    <form class="filterbar" id="filtry" onsubmit="return false" style="margin-bottom:28px">
+      <fieldset class="chips">
+        <label><input type="radio" name="f" value="" checked /><span>Vše</span></label>
+        <label><input type="radio" name="f" value="budouci" /><span>Kde se bude hrát</span></label>
+      </fieldset>
+    </form>
+    <div class="grid hriste-grid">
+      {list.map((h) => {
+        const k = konce(h.HRISTE_ID);
+        const n = k.filter((d) => d >= today).length;
+        return (
+          <a class="card hriste-card" href={`/hriste/${h.slug}/`} data-konce={k.join(',')}>
+            <HristeLogo h={h} size={84} />
+            <span class="hriste-card-text">
+              <strong>{h.NAZEV}</strong>
+              <span class="hriste-pocet" hidden={n === 0 ? true : undefined}>{n} {tvar(n)} v plánu</span>
+            </span>
+          </a>
+        );
+      })}
     </div>
+    <p class="muted empty" id="empty" hidden>Na žádném hřišti teď není naplánovaný turnaj.</p>
   </div>
 </Base>
+<script>
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
+  const cards = [...document.querySelectorAll<HTMLElement>('.hriste-card')];
+  for (const c of cards) {
+    const n = (c.dataset.konce || '').split(',').filter((d) => d && d >= today).length;
+    c.dataset.budouci = String(n);
+    const p = c.querySelector<HTMLElement>('.hriste-pocet')!;
+    p.hidden = n === 0; p.textContent = `${n} ${tvar(n)} v plánu`;
+  }
+  const form = document.getElementById('filtry') as HTMLFormElement;
+  form.addEventListener('change', () => {
+    const jenBudouci = new FormData(form).get('f') === 'budouci';
+    let v = 0;
+    for (const c of cards) { const ok = !jenBudouci || c.dataset.budouci !== '0'; c.hidden = !ok; if (ok) v++; }
+    document.getElementById('empty')!.hidden = v > 0;
+  });
+</script>
