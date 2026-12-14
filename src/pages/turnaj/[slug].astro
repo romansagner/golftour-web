@@ -17,11 +17,11 @@ const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
 ---
 <Base title={nazevTurnaje(t)} description={t.INTRO_POPIS ?? undefined}>
-  <section class="hero hero-sm"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
+  <section class="hero hero-sm turnaj-hero"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
       <a class="pill tour-link-hero" href={t.tour.url} title={`Přejít na ${t.tour.NAZEV}`} style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</a>
-      <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
+      <div class="turnaj-titul">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
       <div class="facts">
         <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · start ${t.CAS}`}</span>
         {h && <span>{h.JAMEK} jamek</span>}

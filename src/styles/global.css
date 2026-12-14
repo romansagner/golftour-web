@@ -296,3 +296,18 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .firma-osoba strong{font:700 20px/1.2 'Space Grotesk',sans-serif}
 .kontakt-dvojblok .form-box{margin-top:0}
 @media (min-width:900px){.kontakt-dvojblok{grid-template-columns:minmax(320px,1fr) minmax(0,1.5fr)}}
+/* Záhlaví (slidy) nižší: 300px */
+.hero{min-height:300px}
+.hero-sm .wrap{padding-top:32px;padding-bottom:28px;gap:14px}
+.hero-sm h1{font-size:44px}
+.hero:not(.hero-sm) .wrap{padding-top:32px;padding-bottom:32px;gap:14px}
+.hero:not(.hero-sm) h1{font-size:52px}
+@media (max-width:640px){.hero{min-height:240px}.hero-sm h1{font-size:32px}.hero:not(.hero-sm) h1{font-size:36px}}
+.turnaj-titul{display:flex;gap:18px;align-items:center}
+.turnaj-titul .logo-box{--s:72px !important}
+@media (min-width:900px){
+  .turnaj-hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:40px;row-gap:12px;align-items:center}
+  .turnaj-hero .wrap>*{grid-column:1}
+  .turnaj-hero .hero-actions{grid-column:2;grid-row:1 / span 4;align-self:end;flex-direction:column;align-items:flex-end;margin:0}
+}
+.turnaj-hero .tour-link-hero{justify-self:start}.turnaj-hero .turnaj-h1{font-size:clamp(28px,3.2vw,40px)}
