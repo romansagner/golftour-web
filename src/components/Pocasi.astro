@@ -47,7 +47,7 @@ const { lat, lng, datum } = Astro.props;
           el.querySelector('[data-temp]')!.textContent = `${Math.round(c.temperature_2m)} °C`;
           el.querySelector('[data-popis]')!.textContent = `Teď: ${KODY[c.weather_code] ?? ''} · dnes ${Math.round(d.temperature_2m_min[0])} až ${Math.round(d.temperature_2m_max[0])} °C, srážky ${d.precipitation_probability_max[0] ?? 0} %`;
         }
-        el.querySelector('[data-dny]')!.innerHTML = d.time.slice(0, 7).map((t: string, k: number) => `<div>${DNY[new Date(t).getDay()]} ${Number(t.slice(8))}.<span class="day-ico">${ICO(d.weather_code[k], true)}</span><strong style="color:#fff">${Math.round(d.temperature_2m_max[k])}°</strong></div>`).join('');
+        el.querySelector('[data-dny]')!.innerHTML = d.time.slice(0, 6).map((t: string, k: number) => `<div class="den"><span>${DNY[new Date(t).getDay()]} ${Number(t.slice(8))}.</span><span class="day-ico">${ICO(d.weather_code[k], true)}</span><strong style="color:#fff">${Math.round(d.temperature_2m_max[k])}°</strong></div>`).join('');
       })
       .catch(() => { el.querySelector('[data-popis]')!.textContent = 'Předpověď se nepodařilo načíst.'; });
   }

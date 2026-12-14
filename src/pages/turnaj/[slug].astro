@@ -20,8 +20,8 @@ const h = t.hriste;
   <section class="hero hero-sm"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
-      <span class="pill" style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</span>
-      <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={88} /><h1>{h?.NAZEV ?? t.NAZEV}</h1></div>
+      <a class="pill tour-link-hero" href={t.tour.url} title={`Přejít na ${t.tour.NAZEV}`} style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</a>
+      <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
       <div class="facts">
         <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · start ${t.CAS}`}</span>
         {h && <span>{h.JAMEK} jamek</span>}
@@ -72,15 +72,19 @@ const h = t.hriste;
       </div>
       {h && (
         <div class="card box">
-          <h2>{h.NAZEV}</h2>
+          <a class="hriste-blok" href={`/hriste/${h.slug}/`}><HristeLogo h={h} size={64} /><h2>{h.NAZEV}</h2></a>
           {h.ADRESA && <span class="muted">{h.ADRESA}</span>}
           <a href={`/hriste/${h.slug}/`} style="font-weight:600">O hřišti →</a>
         </div>
       )}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
-        {pred && <a href={pred.url}>← {pred.hriste?.NAZEV} ({terminTurnaje(pred)})</a>}
-        {po && <a href={po.url}>{po.hriste?.NAZEV} ({terminTurnaje(po)}) →</a>}
+        {(pred || po) && (
+          <nav class="sipky" aria-label="Předešlý a následující turnaj">
+            {pred && <a class="sipka sipka-l" href={pred.url} title="Předešlý turnaj"><span>{pred.hriste?.NAZEV ?? pred.NAZEV} ({terminTurnaje(pred).replace(/ /g, '\u00a0')})</span></a>}
+            {po && <a class="sipka sipka-r" href={po.url} title="Následující turnaj"><span>{po.hriste?.NAZEV ?? po.NAZEV} ({terminTurnaje(po).replace(/ /g, '\u00a0')})</span></a>}
+          </nav>
+        )}
         <a href={t.tour.url} style="font-weight:600">Všechny turnaje tour</a>
       </div>
     </aside>
