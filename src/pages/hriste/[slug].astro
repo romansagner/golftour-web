@@ -6,6 +6,7 @@ import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import { data, dnes, datumKratke, nazevTurnaje, type Hriste } from '../../lib/db';
+import { IKONY, vlajka, rozdel, telHref, webText, webHref } from '../../lib/ikony';
 export async function getStaticPaths() {
   const { hriste } = await data();
   return hriste.map((h) => ({ params: { slug: h.slug }, props: { h } }));
@@ -16,13 +17,24 @@ const vse = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID); // vzestupně po
 const today = dnes();
 const konec = (t: (typeof vse)[number]) => t.DATUM_DO ?? t.DATUM_OD;
 const minule = [...vse].reverse(); // od nejnovějšího
+const tvarJamek = (n: number) => (n === 1 ? 'jamka' : n >= 2 && n <= 4 ? 'jamky' : 'jamek');
+const maily = rozdel(h.RECEPCE_EMAIL);
+const telefony = rozdel(h.RECEPCE_TEL, true);
+const www = h.WWW?.trim() || null;
+const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
 ---
 <Base title={h.NAZEV} description={h.POPIS ?? undefined}>
   <section class="hero hero-sm"><HeroSlides images={["hriste"]} />
     <div class="wrap">
       <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
       <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={96} /><h1>{h.NAZEV}</h1></div>
-      <div class="facts"><span>{h.JAMEK} jamek</span>{h.ADRESA && <span>{h.ADRESA}</span>}</div>
+      <div class="facts">
+        <span class="fact fact-stat"><Fragment set:html={vlajka(h.stat, 30)} />{h.stat}</span>
+        {h.JAMEK ? <span class="fact"><Fragment set:html={IKONY.jamka} />{h.JAMEK} {tvarJamek(h.JAMEK)}</span> : null}
+        {h.ADRESA && <span class="fact"><Fragment set:html={IKONY.spendlik} />{h.ADRESA}</span>}
+        {h.ROK_OTEVRENI ? <span class="fact"><Fragment set:html={IKONY.kalendar} />otevřeno {h.ROK_OTEVRENI}</span> : null}
+        {h.NADM_VYSKA ? <span class="fact"><Fragment set:html={IKONY.hory} />{h.NADM_VYSKA} m n. m.</span> : null}
+      </div>
     </div>
   </section>
   <div class="wrap detail">
@@ -39,7 +51,7 @@ const minule = [...vse].reverse(); // od nejnovějšího
           {minule.map((t) => (
             <li class="hr-t" data-end={konec(t)} hidden={konec(t) >= today ? true : undefined}>
               <span class="past-date">{datumKratke(t.DATUM_OD)}</span>
-              <span class="pill tour-pill" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>{t.tour.kod}</span>
+              <a class="pill tour-pill" href={t.tour.url} title={t.tour.NAZEV} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>{t.tour.kod}</a>
               <a href={t.url}>{nazevTurnaje(t)}</a>
             </li>
           ))}
@@ -47,6 +59,17 @@ const minule = [...vse].reverse(); // od nejnovějšího
       </section>
     </main>
     <aside>
+      {maKontakt && (
+        <div class="card box kontakt-hriste">
+          <h2>Kontakt</h2>
+          <ul class="ico-list">
+            {h.ADRESA && <li><Fragment set:html={IKONY.spendlik} /><span>{h.ADRESA}</span></li>}
+            {www && <li><Fragment set:html={IKONY.web} /><a href={webHref(www)} target="_blank" rel="noopener">{webText(www)}</a></li>}
+            {maily.map((m) => <li><Fragment set:html={IKONY.mail} /><a href={`mailto:${m}`}>{m}</a></li>)}
+            {telefony.map((t) => <li><Fragment set:html={IKONY.telefon} /><a href={telHref(t)}>{t}</a></li>)}
+          </ul>
+        </div>
+      )}
       {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} />}
     </aside>
   </div>

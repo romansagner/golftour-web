@@ -4,13 +4,14 @@ import HristeLogo from './HristeLogo.astro';
 interface Props { t: Turnaj; }
 const { t } = Astro.props;
 ---
-<a class="card event" href={t.url}>
+<div class="card event">
+  <a class="event-cover" href={t.url} aria-label={t.NAZEV}></a>
   <div class="event-top" style={`background:${t.tour.bg};color:${t.tour.fg}`}>
     <div>
       <div class="event-day">{den(t.DATUM_OD)}{t.DATUM_DO && `–${den(t.DATUM_DO)}`}</div>
       <div class="event-month">{mesicKratky(t.DATUM_OD)}</div>
     </div>
-    <span class="pill">{t.tour.kod}</span>
+    <a class="pill tour-link" href={t.tour.url} title={t.tour.NAZEV}>{t.tour.kod}</a>
   </div>
   <div class="event-body">
     <div class="event-title"><HristeLogo h={t.hriste} size={48} /><h3>{t.hriste?.NAZEV ?? t.NAZEV}</h3></div>
@@ -20,4 +21,4 @@ const { t } = Astro.props;
       <span class="btn btn-dark" style="padding:8px 16px;font-size:14px">Detail</span>
     </div>
   </div>
-</a>
+</div>

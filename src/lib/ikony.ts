@@ -1,0 +1,47 @@
+// Jednoduché inline SVG ikony a vlajky států (bez externích obrázků, fungují i na Windows, kde emoji vlajky nejsou)
+const svg = (d: string, vb = '0 0 24 24') => `<svg class="ico" viewBox="${vb}" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
+export const IKONY = {
+  // golfová jamka s praporkem
+  jamka: svg('<path d="M12 18V3l7 3.5-7 3.5"/><ellipse cx="12" cy="19" rx="8" ry="2.5"/><ellipse cx="12" cy="19" rx="2" ry=".7" fill="currentColor"/>'),
+  spendlik: svg('<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'),
+  kalendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  hory: svg('<path d="M2 20l7-12 4 7 3-4 6 9z"/>'),
+  web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
+  telefon: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
+};
+
+// Vlajky 3:2 (zjednodušené)
+const pruhy = (barvy: string[], svisle = false) => {
+  const n = barvy.length;
+  return barvy.map((c, i) => svisle
+    ? `<rect x="${(i * 30) / n}" y="0" width="${30 / n + 0.1}" height="20" fill="${c}"/>`
+    : `<rect x="0" y="${(i * 20) / n}" width="30" height="${20 / n + 0.1}" fill="${c}"/>`).join('');
+};
+const VLAJKY: Record<string, string> = {
+  Česko: `<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#D7141A"/><path d="M0 0l15 10L0 20z" fill="#11457E"/>`,
+  Slovensko: `${pruhy(['#fff', '#0B4EA2', '#EE1C25'])}<path d="M7 4.5h7v6.5c0 2.7-1.8 4-3.5 4.8C8.8 15 7 13.7 7 11z" fill="#EE1C25" stroke="#fff" stroke-width=".8"/><path d="M10.5 6v7.5M8.8 8h3.4M9.3 10h2.4" stroke="#fff" stroke-width=".9"/><path d="M7.6 13.4c.8-1 1.8-1 2.9 0 1.1-1 2.1-1 2.9 0" fill="#0B4EA2"/>`,
+  Rakousko: pruhy(['#ED2939', '#fff', '#ED2939']),
+  Německo: pruhy(['#000', '#DD0000', '#FFCE00']),
+  Polsko: pruhy(['#fff', '#DC143C']),
+  Maďarsko: pruhy(['#CE2939', '#fff', '#477050']),
+  Itálie: pruhy(['#009246', '#fff', '#CE2B37'], true),
+  Francie: pruhy(['#0055A4', '#fff', '#EF4135'], true),
+  Irsko: pruhy(['#169B62', '#fff', '#FF883E'], true),
+  Slovinsko: pruhy(['#fff', '#0000FF', '#FF0000']),
+  Chorvatsko: pruhy(['#FF0000', '#fff', '#171796']),
+  Španělsko: `<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+};
+export function vlajka(stat: string, w = 30): string {
+  const v = VLAJKY[stat];
+  if (!v) return '';
+  return `<svg class="vlajka" viewBox="0 0 30 20" width="${w}" height="${(w * 2) / 3}" role="img" aria-label="${stat}"><title>${stat}</title>${v}</svg>`;
+}
+
+// Více e-mailů / telefonů v jednom poli (oddělené čárkou, středníkem, lomítkem nebo svislítkem)
+export const rozdel = (v: unknown, tel = false) =>
+  String(v ?? '').split(tel ? /[;,|]+/ : /[;,|/\s]+/).map((x) => x.trim()).filter(Boolean);
+export const telHref = (t: string) => 'tel:' + t.replace(/[^\d+]/g, '');
+export const webText = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
+export const webHref = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
