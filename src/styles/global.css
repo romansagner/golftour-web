@@ -290,3 +290,9 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .sipka-l:hover{transform:translateX(-3px)}.sipka-r:hover{transform:translateX(3px)}
 .sipka:hover span{background:#A6EBAC}
 .turnaj-h1{font-size:clamp(30px,4vw,48px);line-height:1.1}
+/* Kontakt: dvojblok Epicon (vlevo) + formulář (vpravo) */
+.kontakt-dvojblok{margin-top:48px;align-items:stretch}
+.firma-osoba{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.firma-osoba strong{font:700 20px/1.2 'Space Grotesk',sans-serif}
+.kontakt-dvojblok .form-box{margin-top:0}
+@media (min-width:900px){.kontakt-dvojblok{grid-template-columns:minmax(320px,1fr) minmax(0,1.5fr)}}

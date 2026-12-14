@@ -47,7 +47,23 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
         ))}
       </div>
     </section>
-    <section class="card box form-box" id="napiste-nam">
+    <div class="kontakt-grid kontakt-dvojblok">
+      <section class="card box firma-box">
+        <h2>Epicon s.r.o.</h2>
+        <div class="firma-osoba">
+          <strong>{f.Osoba}</strong>
+          <span class="muted">{(f.Funkce ?? '').replace(/,?\s*Epicon s\.r\.o\.?/i, '')}</span>
+        </div>
+        {f.Email && <div class="price-row"><span class="muted">E-mail</span><a href={`mailto:${f.Email}`}><strong>{f.Email}</strong></a></div>}
+        {f.Mobil && <div class="price-row"><span class="muted">Mobil</span><a href={telHref(f.Mobil)}><strong>{tel(f.Mobil)}</strong></a></div>}
+        {f.Adresa && <div class="price-row"><span class="muted">Adresa</span><strong style="white-space:normal;text-align:right">{f.Adresa}</strong></div>}
+        {f['IČO'] && <div class="price-row"><span class="muted">IČO</span><strong>{f['IČO']}</strong></div>}
+        {f['DIČ'] && <div class="price-row"><span class="muted">DIČ</span><strong>{f['DIČ']}</strong></div>}
+        <div class="social" aria-label="Sociální sítě">
+          {site.map((x) => <a href={x.href} target="_blank" rel="noopener" aria-label={x.label} title={x.label}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={IKONY[x.label]} fill="currentColor" /></svg></a>)}
+        </div>
+      </section>
+      <section class="card box form-box" id="napiste-nam">
       <h2>Napište nám</h2>
       <p class="muted" style="margin:0">Dotaz k turnaji, registraci nebo partnerství? Ozveme se vám co nejdřív.</p>
       <form id="kontaktForm" action="https://api.web3forms.com/submit" method="POST">
@@ -70,22 +86,6 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
         </div>
       </form>
     </section>
-    <div class="kontakt-grid" style="margin-top:48px">
-      <div class="card box">
-        <h2>{f.Osoba}</h2>
-        <p class="muted" style="margin:0 0 8px">{f.Funkce}</p>
-        {f.Email && <div class="price-row"><span class="muted">E-mail</span><a href={`mailto:${f.Email}`}><strong>{f.Email}</strong></a></div>}
-        {f.Mobil && <div class="price-row"><span class="muted">Mobil</span><a href={telHref(f.Mobil)}><strong>{tel(f.Mobil)}</strong></a></div>}
-      </div>
-      <div class="card box">
-        <h2>Epicon s.r.o.</h2>
-        {f.Adresa && <div class="price-row"><span class="muted">Adresa</span><strong style="white-space:normal;text-align:right">{f.Adresa}</strong></div>}
-        {f['IČO'] && <div class="price-row"><span class="muted">IČO</span><strong>{f['IČO']}</strong></div>}
-        {f['DIČ'] && <div class="price-row"><span class="muted">DIČ</span><strong>{f['DIČ']}</strong></div>}
-        <div class="social" aria-label="Sociální sítě">
-          {site.map((x) => <a href={x.href} target="_blank" rel="noopener" aria-label={x.label} title={x.label}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={IKONY[x.label]} fill="currentColor" /></svg></a>)}
-        </div>
-      </div>
     </div>
   </div>
 </Base>
