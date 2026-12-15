@@ -102,6 +102,15 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .tour-card:hover .tour-card-cover img{transform:scale(1.04)}
 .tour-card-body{padding:18px 24px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
 .tour-card .more{color:var(--ink);margin-top:auto}
+.tour-vitez{display:flex;align-items:center;gap:12px}
+.tour-vitez>span:last-child{display:flex;flex-direction:column;line-height:1.25}
+.tour-vitez>span:last-child>span{font-size:13px}
+.tour-vitez strong{font-family:'Space Grotesk',sans-serif;font-size:18px}
+.tour-vitez-ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--fc,#fff)}
+.tour-vitez-ico .ico{width:22px;height:22px}
+.tour-vitez-hero{margin-top:14px;padding:10px 18px 10px 10px;border-radius:999px;background:rgba(255,255,255,.14);width:fit-content}
+.tour-vitez-hero .tour-vitez-ico{background:var(--fc,#fff);color:var(--c,#0E2A1F)}
+.tour-vitez-hero strong{font-size:22px}
 .tour-card:hover .more{text-decoration:underline}
 .tour-hero,.tour-hero h1,.tour-hero p,.tour-hero .crumbs,.tour-hero .crumbs a{color:var(--fc,#fff)}
 

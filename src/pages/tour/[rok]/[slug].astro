@@ -3,6 +3,7 @@ import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
 import { data, terminTurnaje, kc, type Tour } from '../../../lib/db';
+import { IKONY } from '../../../lib/ikony';
 export async function getStaticPaths() {
   const { tours } = await data();
   return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
@@ -13,11 +14,12 @@ const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
 const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
 ---
 <Base title={tour.NAZEV} description={tour.POPIS ?? undefined}>
-  <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--fc:${tour.fg}`}><HeroSlides images={["tour"]} tint={tour.bg} />
+  <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--c:${tour.bg};--fc:${tour.fg}`}><HeroSlides images={["tour"]} tint={tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour</a> / {tour.ROK}</div>
       <h1>{tour.NAZEV}</h1>
       {tour.POPIS && <p>{tour.POPIS}</p>}
+      {tour.VITEZ && <div class="tour-vitez tour-vitez-hero"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span>Vítěz tour {tour.ROK}</span><strong>{tour.VITEZ}</strong></span></div>}
       {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
     </div>
   </section>
