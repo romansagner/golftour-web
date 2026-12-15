@@ -2,7 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
-import { data, terminTurnaje, kc, type Tour } from '../../../lib/db';
+import { data, den, mesicZkratka, rokDatumu, nazevTurnaje, type Tour } from '../../../lib/db';
 import { IKONY } from '../../../lib/ikony';
 export async function getStaticPaths() {
   const { tours } = await data();
@@ -11,12 +11,14 @@ export async function getStaticPaths() {
 const { tour } = Astro.props as { tour: Tour };
 const { turnaje, tours } = await data();
 const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
+const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
 ---
 <Base title={tour.NAZEV} description={tour.POPIS ?? undefined}>
   <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--c:${tour.bg};--fc:${tour.fg}`}><HeroSlides images={["tour"]} tint={tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour</a> / {tour.ROK}</div>
+      {rocnik && <span class="pill tour-rocnik">{rocnik}. ročník</span>}
       <h1>{tour.NAZEV}</h1>
       {tour.POPIS && <p>{tour.POPIS}</p>}
       {tour.VITEZ && <div class="tour-vitez tour-vitez-hero"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span>Vítěz tour {tour.ROK}</span><strong>{tour.VITEZ}</strong></span></div>}
@@ -25,24 +27,32 @@ const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.
   </section>
   <div class="wrap detail">
     <main>
-      <div class="card box">
+      <div class="card box" style={`--c:${tour.bg}`}>
         <h2>Kalendář turnajů</h2>
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr><th>#</th><th>Termín</th><th colspan="2">Hřiště</th><th>Start</th><th>Cena</th></tr></thead>
-            <tbody>
-              {list.map((t, i) => (
-                <tr><td>{i + 1}</td><td><a href={t.url}><strong>{terminTurnaje(t)}</strong></a></td><td style="width:60px"><HristeLogo h={t.hriste} size={44} /></td><td>{t.hriste ? <a href={`/hriste/${t.hriste.slug}/`}>{t.hriste.NAZEV}</a> : '–'}</td><td>{t.CAS ?? '–'}</td><td>{kc(t.PRICE_FULL)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ol class="tour-kal">
+          {list.map((t) => (
+            <li class="tour-kal-row">
+              <span class="kal-datum">
+                <span class="kal-den">{den(t.DATUM_OD)}.{t.DATUM_DO && `–${den(t.DATUM_DO)}.`}</span>
+                <span class="kal-mesic">{mesicZkratka(t.DATUM_OD)}</span>
+                <span class="kal-rok">{rokDatumu(t.DATUM_OD)}</span>
+              </span>
+              {t.hriste
+                ? <a class="kal-logo" href={`/hriste/${t.hriste.slug}/`} title={t.hriste.NAZEV}><HristeLogo h={t.hriste} size={56} /></a>
+                : <span class="kal-logo"><HristeLogo h={null} size={56} /></span>}
+              <a class="kal-nazev" href={t.url}>{nazevTurnaje(t)}</a>
+              <span class="kal-sipka" aria-hidden="true">→</span>
+            </li>
+          ))}
+          {list.length === 0 && <li class="muted">Turnaje zatím nejsou vypsané.</li>}
+        </ol>
       </div>
     </main>
     <aside>
       <div class="card box">
         <h2>O tour</h2>
-        <div class="price-row"><span class="muted">Ročník</span><strong>{tour.ROK}</strong></div>
+        <div class="price-row"><span class="muted">Rok</span><strong>{tour.ROK}</strong></div>
+        {rocnik && <div class="price-row"><span class="muted">Ročník</span><strong>{rocnik}.</strong></div>}
         <div class="price-row"><span class="muted">Turnajů</span><strong>{list.length}</strong></div>
         {tour.VITEZ && <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ}</strong></div>}
         {tour.LETAK && <a class="btn btn-dark" href={tour.LETAK}>Leták tour</a>}

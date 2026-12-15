@@ -324,3 +324,19 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
   .turnaj-hero .hero-actions{grid-column:2;grid-row:1 / span 4;align-self:end;flex-direction:column;align-items:flex-end;margin:0}
 }
 .turnaj-hero .tour-link-hero{justify-self:start}.turnaj-hero .turnaj-h1{font-size:clamp(28px,3.2vw,40px)}
+
+/* detail tour: ročník a kalendář turnajů */
+.tour-rocnik{background:rgba(255,255,255,.18);color:inherit;margin-bottom:10px;display:inline-block}
+.tour-kal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.tour-kal-row{position:relative;display:flex;align-items:center;gap:18px;padding:10px 14px 10px 10px;border-radius:14px;transition:background .15s}
+.tour-kal-row:hover{background:color-mix(in srgb,var(--c,#C6F432) 14%,#fff)}
+.kal-datum{flex:none;width:76px;padding:8px 4px 7px;border-radius:12px;background:#0E2A1F;color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1}
+.kal-den{font:700 26px 'Space Grotesk',sans-serif;white-space:nowrap}
+.kal-mesic{font:700 15px 'Space Grotesk',sans-serif;letter-spacing:.06em;color:#C6F432;margin-top:4px}
+.kal-rok{font-size:11px;opacity:.7;margin-top:5px}
+.kal-logo{flex:none;position:relative;z-index:2;display:block}
+.kal-nazev{flex:1;min-width:0;font-weight:600;font-size:17px;color:var(--ink);text-decoration:none}
+.kal-nazev::after{content:'';position:absolute;inset:0;border-radius:14px}
+.kal-sipka{flex:none;font-weight:700;color:var(--muted);transition:transform .15s}
+.tour-kal-row:hover .kal-sipka{transform:translateX(4px);color:var(--ink)}
+@media (max-width:640px){.tour-kal-row{gap:12px}.kal-datum{width:64px}.kal-den{font-size:22px}.kal-nazev{font-size:15px}}
