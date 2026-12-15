@@ -294,7 +294,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hriste-blok:hover h2{color:var(--green)}
 /* Předešlý / následující turnaj jako šipky */
 .sipky{display:flex;flex-direction:column;gap:10px}
-.sipka{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--c);color:var(--fc,#fff);text-decoration:none;transition:transform .15s,box-shadow .15s}
+.sipka{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--cd,var(--c));color:var(--fc,#fff);text-decoration:none;transition:transform .15s,box-shadow .15s}
 .sipka:hover{color:var(--fc,#fff);box-shadow:0 6px 18px rgba(14,42,31,.18)}
 .sipka-l:hover{transform:translateX(-3px)}.sipka-r:hover{transform:translateX(3px)}
 .sipka-r{justify-content:flex-end;text-align:right}
@@ -331,9 +331,9 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .tour-kal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .tour-kal-row{position:relative;display:flex;align-items:center;gap:18px;padding:10px 14px 10px 10px;border-radius:14px;transition:background .15s}
 .tour-kal-row:hover{background:color-mix(in srgb,var(--c,#C6F432) 14%,#fff)}
-.kal-datum{flex:none;width:76px;padding:8px 4px 7px;border-radius:12px;background:#0E2A1F;color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1}
+.kal-datum{flex:none;width:76px;padding:8px 4px 7px;border-radius:12px;background:var(--cd,#0E2A1F);color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1}
 .kal-den{font:700 26px 'Space Grotesk',sans-serif;white-space:nowrap}
-.kal-mesic{font:700 15px 'Space Grotesk',sans-serif;letter-spacing:.06em;color:#C6F432;margin-top:4px}
+.kal-mesic{font:700 15px 'Space Grotesk',sans-serif;letter-spacing:.06em;color:var(--fc,#C6F432);margin-top:4px}
 .kal-rok{font-size:11px;opacity:.7;margin-top:5px}
 .kal-logo{flex:none;position:relative;z-index:2;display:block}
 .kal-nazev{flex:1;min-width:0;font-weight:600;font-size:17px;color:var(--ink);text-decoration:none}
@@ -341,3 +341,10 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .kal-sipka{flex:none;font-weight:700;color:var(--muted);transition:transform .15s}
 .tour-kal-row:hover .kal-sipka{transform:translateX(4px);color:var(--ink)}
 @media (max-width:640px){.tour-kal-row{gap:12px}.kal-datum{width:64px}.kal-den{font-size:22px}.kal-nazev{font-size:15px}}
+
+/* barvy tour na detailu tour a turnaje: plochy v barvě tour, o kousek tmavší */
+.tour-barvy{--cd:color-mix(in srgb,var(--c) 85%,#000)}
+.tour-barvy .weather{background:var(--cd)}
+.tour-barvy .cena-box{border-top:6px solid var(--cd)}
+.btn-tour{border-radius:12px;background:var(--cd,var(--ink));color:var(--fc,#fff)}
+.btn-tour:hover{color:var(--fc,#fff);background:var(--c,var(--green));box-shadow:0 6px 18px rgba(14,42,31,.18)}
