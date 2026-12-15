@@ -96,6 +96,10 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .tour-card-head{background:var(--c);color:var(--fc,#fff);padding:20px 24px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .tour-card-head .pill{background:rgba(255,255,255,.18);color:inherit}
 .tour-card-head strong{color:inherit}
+.tour-card-cover{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--c)}
+.tour-card-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+.tour-card-cover-text{display:flex;height:100%;align-items:center;justify-content:center;font:700 44px 'Space Grotesk',sans-serif;letter-spacing:.04em;color:var(--fc,#fff);opacity:.35;border-bottom:1px solid rgba(255,255,255,.15)}
+.tour-card:hover .tour-card-cover img{transform:scale(1.04)}
 .tour-card-body{padding:18px 24px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
 .tour-card .more{color:var(--ink);margin-top:auto}
 .tour-card:hover .more{text-decoration:underline}

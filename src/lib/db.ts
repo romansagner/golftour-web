@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; kod: string; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -37,6 +37,18 @@ function logoHriste(v: unknown): string | null {
   if (!/\.[a-z0-9]{3,4}$/i.test(f)) f += '.jpg';
   for (const x of [f, f.toLowerCase()]) if (existsSync(join(process.cwd(), 'public/img/hriste', x))) return `/img/hriste/${x}`;
   console.warn(`[hřiště] logo nenalezeno: ${v}`);
+  return null;
+}
+
+// Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
+// soubory jsou v public/img/tour/
+function coverTour(v: unknown, rok: number, kod: string): string | null {
+  const kandidati: string[] = [];
+  let f = String(v ?? '').trim().split(/[\\/]/).pop() ?? '';
+  if (f) kandidati.push(/\.[a-z0-9]{3,4}$/i.test(f) ? f : `${f}.jpg`);
+  kandidati.push(`${rok}_${slugify(kod).replace(/-/g, '_')}.jpg`);
+  for (const k of kandidati) for (const x of [k, k.toLowerCase()]) if (existsSync(join(process.cwd(), 'public/img/tour', x))) return `/img/tour/${x}`;
+  console.warn(`[tour] cover fotka nenalezena: ${kandidati.join(' / ')}`);
   return null;
 }
 
@@ -79,7 +91,7 @@ async function load() {
       const slug = slugify(kod);
       const bg = barva(r.BG_COLOR) ?? BARVY[slug] ?? '#1E5A3F';
       const fg = barva(r.COLOR) ?? '#FFFFFF';
-      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod };
+      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
     });
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));

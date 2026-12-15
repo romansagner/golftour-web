@@ -6,6 +6,9 @@ const list = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
 const loga = [...new Map(list.filter((z) => z.hriste?.logo).map((z) => [z.hriste!.HRISTE_ID, z.hriste!])).values()];
 ---
 <a class="card tour-card" href={t.url} style={`--c:${t.bg};--fc:${t.fg}`} data-rok={t.ROK} data-group={t.skupina}>
+  <span class="tour-card-cover">
+    {t.cover ? <img src={t.cover} alt={t.NAZEV} loading="lazy" decoding="async" /> : <span class="tour-card-cover-text" aria-hidden="true">{t.kod}</span>}
+  </span>
   <span class="tour-card-head">
     <span class="pill">{t.ROK}</span>
     <strong>{nadpis === 'kod' ? t.kod : t.NAZEV}</strong>
