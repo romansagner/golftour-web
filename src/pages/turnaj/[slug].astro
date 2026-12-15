@@ -42,7 +42,7 @@ const h = t.hriste;
       </div>
     </div>
   </section>
-  <div class="wrap detail">
+  <div class="wrap detail tour-barvy" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
     <main>
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
@@ -62,12 +62,12 @@ const h = t.hriste;
       )}
     </main>
     <aside>
-      <div class="card box" style="border-top:6px solid var(--lime)">
+      <div class="card box cena-box">
         <h2>Cena</h2>
         {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
         {t.PRICE_START && <div class="price-row"><span class="muted">Jen startovné (členové)</span><strong>{kc(t.PRICE_START)}</strong></div>}
         {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Z kreditu partnera</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
-        {t.CGF_LINK ? <a class="btn btn-dark" href={t.CGF_LINK} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF</a>
+        {t.CGF_LINK ? <a class="btn btn-tour" href={t.CGF_LINK} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>
                     : <span class="muted" style="font-size:14px">Registrace bude brzy otevřena.</span>}
       </div>
       {h && (
@@ -80,7 +80,7 @@ const h = t.hriste;
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (
-          <nav class="sipky" aria-label="Předchozí a následující turnaj" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
+          <nav class="sipky" aria-label="Předchozí a následující turnaj">
             {pred && <a class="sipka sipka-l" href={pred.url}><span class="sipka-ico"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><span class="sipka-txt"><small>Předchozí turnaj</small><strong>{pred.hriste?.kratce ?? pred.NAZEV}</strong><span>{terminTurnaje(pred)}</span></span></a>}
             {po && <a class="sipka sipka-r" href={po.url}><span class="sipka-txt"><small>Následující turnaj</small><strong>{po.hriste?.kratce ?? po.NAZEV}</strong><span>{terminTurnaje(po)}</span></span><span class="sipka-ico"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>}
           </nav>

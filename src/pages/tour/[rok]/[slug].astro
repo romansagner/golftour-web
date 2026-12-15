@@ -25,9 +25,9 @@ const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.
       {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
     </div>
   </section>
-  <div class="wrap detail">
+  <div class="wrap detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
     <main>
-      <div class="card box" style={`--c:${tour.bg}`}>
+      <div class="card box">
         <h2>Kalendář turnajů</h2>
         <ol class="tour-kal">
           {list.map((t) => (
