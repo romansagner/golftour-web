@@ -80,9 +80,9 @@ const h = t.hriste;
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (
-          <nav class="sipky" aria-label="Předešlý a následující turnaj">
-            {pred && <a class="sipka sipka-l" href={pred.url} title="Předešlý turnaj"><span>{pred.hriste?.NAZEV ?? pred.NAZEV} ({terminTurnaje(pred).replace(/ /g, '\u00a0')})</span></a>}
-            {po && <a class="sipka sipka-r" href={po.url} title="Následující turnaj"><span>{po.hriste?.NAZEV ?? po.NAZEV} ({terminTurnaje(po).replace(/ /g, '\u00a0')})</span></a>}
+          <nav class="sipky" aria-label="Předchozí a následující turnaj" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
+            {pred && <a class="sipka sipka-l" href={pred.url}><span class="sipka-ico"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><span class="sipka-txt"><small>Předchozí turnaj</small><strong>{pred.hriste?.kratce ?? pred.NAZEV}</strong><span>{terminTurnaje(pred)}</span></span></a>}
+            {po && <a class="sipka sipka-r" href={po.url}><span class="sipka-txt"><small>Následující turnaj</small><strong>{po.hriste?.kratce ?? po.NAZEV}</strong><span>{terminTurnaje(po)}</span></span><span class="sipka-ico"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>}
           </nav>
         )}
         <a href={t.tour.url} style="font-weight:600">Všechny turnaje tour</a>

@@ -294,14 +294,15 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hriste-blok:hover h2{color:var(--green)}
 /* Předešlý / následující turnaj jako šipky */
 .sipky{display:flex;flex-direction:column;gap:10px}
-.sipka{--hrot:22px;display:block;background:var(--ink);padding:2px;text-decoration:none;transition:transform .15s}
-.sipka span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px 14px;background:#86E08F;color:var(--ink);font-weight:600;font-size:15px;line-height:1.25}
-.sipka-l{margin-right:22px;clip-path:polygon(var(--hrot) 0,100% 0,100% 100%,var(--hrot) 100%,0 50%)}
-.sipka-l span{padding-left:calc(var(--hrot) + 6px);clip-path:polygon(calc(var(--hrot) - 1px) 0,100% 0,100% 100%,calc(var(--hrot) - 1px) 100%,1.5px 50%)}
-.sipka-r{margin-left:22px;clip-path:polygon(0 0,calc(100% - var(--hrot)) 0,100% 50%,calc(100% - var(--hrot)) 100%,0 100%)}
-.sipka-r span{padding-right:calc(var(--hrot) + 6px);clip-path:polygon(0 0,calc(100% - var(--hrot) + 1px) 0,calc(100% - 1.5px) 50%,calc(100% - var(--hrot) + 1px) 100%,0 100%)}
+.sipka{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--c);color:var(--fc,#fff);text-decoration:none;transition:transform .15s,box-shadow .15s}
+.sipka:hover{color:var(--fc,#fff);box-shadow:0 6px 18px rgba(14,42,31,.18)}
 .sipka-l:hover{transform:translateX(-3px)}.sipka-r:hover{transform:translateX(3px)}
-.sipka:hover span{background:#A6EBAC}
+.sipka-r{justify-content:flex-end;text-align:right}
+.sipka-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16)}
+.sipka-txt{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.25}
+.sipka-txt small{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+.sipka-txt strong{font:700 17px 'Space Grotesk',sans-serif}
+.sipka-txt span{font-size:14px;opacity:.85}
 .turnaj-h1{font-size:clamp(30px,4vw,48px);line-height:1.1}
 /* Kontakt: dvojblok Epicon (vlevo) + formulář (vpravo) */
 .kontakt-dvojblok{margin-top:48px;align-items:stretch}
