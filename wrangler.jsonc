@@ -3,5 +3,7 @@
   "name": "golftour-web",
   "compatibility_date": "2026-12-08",
   "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  // náhledy větví / PR (wrangler preview v Cloudflare Workers Builds)
+  "previews": {}
 }
