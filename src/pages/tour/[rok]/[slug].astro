@@ -20,6 +20,13 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
 const propozice = (tour.PROPOZICE ?? '').trim();
 const propoziceHtml = /<[a-z][\s\S]*>/i.test(propozice);
 const odstavce = propoziceHtml ? [] : propozice.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean);
+// Záložky: každý <h4> je nadpis záložky, obsah záložky je vše až do dalšího <h4>; text před prvním <h4> zůstává nad záložkami.
+const casti = propoziceHtml ? propozice.split(/(?=<h4[\s>])/i) : [];
+const uvodPropozic = casti.length && !/^<h4[\s>]/i.test(casti[0]) ? casti.shift()!.trim() : '';
+const zalozky = casti.map((c) => {
+  const m = c.match(/^<h4[^>]*>([\s\S]*?)<\/h4>/i);
+  return { nadpis: (m?.[1] ?? '').replace(/<[^>]+>/g, '').trim(), obsah: m ? c.slice(m[0].length).trim() : c };
+});
 
 // Finalisté: počet hráčů, kteří postupují na finále sezony
 const finRaw = String(tour.FINALISTE ?? '').trim();
@@ -75,9 +82,17 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       {propozice && (
         <div class="card box propozice">
           <h2>Propozice</h2>
-          {propoziceHtml
-            ? <div class="propozice-text" set:html={propozice} />
-            : <div class="propozice-text">{odstavce.map((p) => <p>{p}</p>)}</div>}
+          {!propoziceHtml && <div class="propozice-text">{odstavce.map((p) => <p>{p}</p>)}</div>}
+          {propoziceHtml && zalozky.length === 0 && <div class="propozice-text" set:html={propozice} />}
+          {uvodPropozic && zalozky.length > 0 && <div class="propozice-text" set:html={uvodPropozic} />}
+          {zalozky.length > 0 && (
+            <div class="zalozky">
+              <div class="zalozky-hlavicka" role="tablist" aria-label="Propozice">
+                {zalozky.map((z, i) => <button type="button" role="tab" id={`prop-tab-${i}`} aria-controls={`prop-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} set:html={z.nadpis || `Část ${i + 1}`} />)}
+              </div>
+              {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`prop-panel-${i}`} aria-labelledby={`prop-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
+            </div>
+          )}
         </div>
       )}
 
@@ -108,6 +123,21 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
   </div>
 </Base>
 <script>
+  // záložky propozic
+  document.querySelectorAll<HTMLElement>('.zalozky').forEach((box) => {
+    const tabs = [...box.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const vyber = (i: number) => tabs.forEach((t, j) => {
+      t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = i !== j;
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => vyber(i));
+      t.addEventListener('keydown', (e) => {
+        const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (k) { const n = (i + k + tabs.length) % tabs.length; vyber(n); tabs[n].focus(); }
+      });
+    });
+  });
   import { vytvorMapu, type BodHriste } from '../../../lib/mapaHrist';
   const box = document.getElementById('mapaTour');
   if (box) {

@@ -365,3 +365,10 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .finale-ico svg{width:34px;height:34px}
 .mapa-tour-box{border-radius:12px}
 @media (max-width:640px){.tour-kal .kal-den{font-size:18px}.kal-datum{min-width:70px}.finale-box{flex-direction:column;align-items:flex-start}}
+/* záložky propozic */
+.zalozky-hlavicka{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);margin-bottom:18px}
+.zalozky-hlavicka button{font:600 15px Inter,sans-serif;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;cursor:pointer;border-radius:10px 10px 0 0}
+.zalozky-hlavicka button:hover{color:var(--ink);background:color-mix(in srgb,var(--c,#C6F432) 10%,#fff)}
+.zalozky-hlavicka button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cd,#0E2A1F)}
+.zalozka-panel[hidden]{display:none}
+@media (max-width:640px){.zalozky-hlavicka{flex-wrap:nowrap;overflow-x:auto}.zalozky-hlavicka button{white-space:nowrap}}
