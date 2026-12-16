@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -120,6 +120,12 @@ export const datumKratke = (s: string) => { const x = d(s); return `${x.getUTCDa
 export const terminTurnaje = (t: Turnaj) => (t.DATUM_DO ? `${d(t.DATUM_OD).getUTCDate()}.–${datumKratke(t.DATUM_DO)}` : datumKratke(t.DATUM_OD));
 export const den = (s: string) => d(s).getUTCDate();
 export const mesicZkratka = (s: string) => MES_KRATKE[d(s).getUTCMonth()];
+export const denMesic = (s: string) => { const x = d(s); return `${x.getUTCDate()}.${x.getUTCMonth() + 1}.`; };
+/** Termín bez roku: "6.8.", vícedenní "6.–7.8." nebo "30.8.–1.9." */
+export const terminBezRoku = (od: string, doo: string | null) => {
+  if (!doo || doo === od) return denMesic(od);
+  return d(od).getUTCMonth() === d(doo).getUTCMonth() ? `${den(od)}.–${denMesic(doo)}` : `${denMesic(od)}–${denMesic(doo)}`;
+};
 export const rokDatumu = (s: string) => d(s).getUTCFullYear();
 export const mesicKratky = (s: string) => `${MES_KRATKE[d(s).getUTCMonth()]} ${d(s).getUTCFullYear()}`;
 export const mesicRok = (s: string) => { const x = d(s); return `${['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'][x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
