@@ -2,8 +2,9 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
-import { data, den, mesicZkratka, rokDatumu, nazevTurnaje, type Tour } from '../../../lib/db';
+import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, type Tour, type Hriste } from '../../../lib/db';
 import { IKONY } from '../../../lib/ikony';
+import { pinSvg } from '../../../lib/mapaHrist';
 export async function getStaticPaths() {
   const { tours } = await data();
   return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
@@ -13,6 +14,29 @@ const { turnaje, tours } = await data();
 const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
+const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
+
+// Propozice: HTML z DB vložíme tak, jak je; prostý text rozdělíme na odstavce podle prázdných řádků.
+const propozice = (tour.PROPOZICE ?? '').trim();
+const propoziceHtml = /<[a-z][\s\S]*>/i.test(propozice);
+const odstavce = propoziceHtml ? [] : propozice.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean);
+
+// Finalisté: počet hráčů, kteří postupují na finále sezony
+const finRaw = String(tour.FINALISTE ?? '').trim();
+const finaliste = finRaw && finRaw !== '0' ? finRaw : null;
+const finCislo = /^\d+$/.test(finRaw) ? Number(finRaw) : null;
+const tvarHrac = (n: number) => (n === 1 ? 'nejlepší hráč' : n >= 2 && n <= 4 ? 'nejlepší hráči' : 'nejlepších hráčů');
+
+// Mapa: hřiště, na kterých se v této tour hraje (každé jednou, s termíny turnajů)
+const hristeTour = new Map<number, { h: Hriste; terminy: string[] }>();
+for (const t of list) {
+  if (!t.hriste || t.hriste.lat == null || t.hriste.lng == null) continue;
+  const x = hristeTour.get(t.hriste.HRISTE_ID) ?? { h: t.hriste, terminy: [] };
+  x.terminy.push(datumKratke(t.DATUM_OD));
+  hristeTour.set(t.hriste.HRISTE_ID, x);
+}
+const body = [...hristeTour.values()].map(({ h, terminy }) => ({ id: h.HRISTE_ID, n: h.NAZEV, u: `/hriste/${h.slug}/`, l: h.logo, a: terminy.join(', '), la: h.lat, ln: h.lng, j: h.JAMEK }));
+const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm')));
 ---
 <Base title={tour.NAZEV} description={tour.POPIS ?? undefined}>
   <section class="hero hero-sm tour-hero" style={`background:${tour.bg};--c:${tour.bg};--fc:${tour.fg}`}><HeroSlides images={["tour"]} tint={tour.bg} />
@@ -22,19 +46,19 @@ const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.
       <h1>{tour.NAZEV}</h1>
       {tour.POPIS && <p>{tour.POPIS}</p>}
       {tour.VITEZ && <div class="tour-vitez tour-vitez-hero"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span>Vítěz tour {tour.ROK}</span><strong>{tour.VITEZ}</strong></span></div>}
+      {tour.LETAK && <a class="btn btn-lime" href={tour.LETAK} style="width:fit-content">Leták tour</a>}
       {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
     </div>
   </section>
   <div class="wrap detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
     <main>
       <div class="card box">
-        <h2>Kalendář turnajů</h2>
+        <h2>Kalendář turnajů <span class="kal-pocet">({list.length} {tvar(list.length)})</span></h2>
         <ol class="tour-kal">
           {list.map((t) => (
             <li class="tour-kal-row">
               <span class="kal-datum">
-                <span class="kal-den">{den(t.DATUM_OD)}.{t.DATUM_DO && `–${den(t.DATUM_DO)}.`}</span>
-                <span class="kal-mesic">{mesicZkratka(t.DATUM_OD)}</span>
+                <span class="kal-den">{terminBezRoku(t.DATUM_OD, t.DATUM_DO)}</span>
                 <span class="kal-rok">{rokDatumu(t.DATUM_OD)}</span>
               </span>
               {t.hriste
@@ -47,16 +71,49 @@ const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.
           {list.length === 0 && <li class="muted">Turnaje zatím nejsou vypsané.</li>}
         </ol>
       </div>
+
+      {propozice && (
+        <div class="card box propozice">
+          <h2>Propozice</h2>
+          {propoziceHtml
+            ? <div class="propozice-text" set:html={propozice} />
+            : <div class="propozice-text">{odstavce.map((p) => <p>{p}</p>)}</div>}
+        </div>
+      )}
+
+      {finaliste && (
+        <div class="card box finale-box">
+          <span class="finale-ico" set:html={IKONY.pohar} />
+          <div>
+            <h2>Finále sezony</h2>
+            {finCislo != null
+              ? <p>Na finále na závěr sezony postupuje <strong>{finCislo} {tvarHrac(finCislo)}</strong> této tour.</p>
+              : <p>Na finále na závěr sezony postupuje: <strong>{finaliste}</strong></p>}
+          </div>
+        </div>
+      )}
+
+      {body.length > 0 && (
+        <section class="card box">
+          <h2>Kde se hraje</h2>
+          <div id="mapaTour" class="mapa-hrist-box mapa-tour-box" data-body={JSON.stringify(body)}></div>
+          <ul class="map-legend" aria-label="Legenda mapy">
+            {jamky.has('v') && <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>}
+            {jamky.has('s') && <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>}
+            {jamky.has('m') && <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek</li>}
+          </ul>
+        </section>
+      )}
     </main>
-    <aside>
-      <div class="card box">
-        <h2>O tour</h2>
-        <div class="price-row"><span class="muted">Rok</span><strong>{tour.ROK}</strong></div>
-        {rocnik && <div class="price-row"><span class="muted">Ročník</span><strong>{rocnik}.</strong></div>}
-        <div class="price-row"><span class="muted">Turnajů</span><strong>{list.length}</strong></div>
-        {tour.VITEZ && <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ}</strong></div>}
-        {tour.LETAK && <a class="btn btn-dark" href={tour.LETAK}>Leták tour</a>}
-      </div>
-    </aside>
   </div>
 </Base>
+<script>
+  import { vytvorMapu, type BodHriste } from '../../../lib/mapaHrist';
+  const box = document.getElementById('mapaTour');
+  if (box) {
+    const body: BodHriste[] = JSON.parse(box.dataset.body!);
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const popup = (h: BodHriste) => `<a class="map-pop" href="${h.u}">${h.l ? `<img src="${h.l}" alt="">` : ''}<span><strong>${esc(h.n)}</strong>${h.a ? `<small>${esc(h.a)}</small>` : ''}<b>Detail hřiště →</b></span></a>`;
+    vytvorMapu(box, body, popup).then((m) => m.ukaz(new Set(body.map((b) => String(b.id)))));
+  }
+</script>

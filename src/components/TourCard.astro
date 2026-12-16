@@ -14,7 +14,6 @@ const list = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
     <strong>{nadpis === 'kod' ? t.kod : t.NAZEV}</strong>
   </span>
   <span class="tour-card-body">
-    {t.POPIS && <span class="muted">{t.POPIS}</span>}
     {t.VITEZ && <span class="tour-vitez"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span class="muted">Vítěz tour</span><strong>{t.VITEZ}</strong></span></span>}
     <span class="more">{list.length} turnajů · detail →</span>
   </span>
