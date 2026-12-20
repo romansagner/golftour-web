@@ -208,7 +208,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 /* přehled hřišť */
 .hriste-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .hriste-card{display:flex;gap:18px;align-items:center;padding:18px 20px;text-decoration:none;color:inherit;border-top:6px solid var(--green);transition:transform .15s,box-shadow .15s}
-.hriste-card[hidden]{display:none}
+.hriste-card[hidden],.tour-card[hidden],.rocnik[hidden]{display:none}
 .hriste-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(14,42,31,.12)}
 .hriste-card-text{display:flex;flex-direction:column;gap:6px;min-width:0}
 .hriste-card strong{font:700 20px/1.2 'Space Grotesk',sans-serif}
