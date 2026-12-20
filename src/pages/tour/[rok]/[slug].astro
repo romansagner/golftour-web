@@ -16,17 +16,21 @@ const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
 const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 
-// Propozice: HTML z DB vložíme tak, jak je; prostý text rozdělíme na odstavce podle prázdných řádků.
-const propozice = (tour.PROPOZICE ?? '').trim();
-const propoziceHtml = /<[a-z][\s\S]*>/i.test(propozice);
-const odstavce = propoziceHtml ? [] : propozice.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean);
-// Záložky: každý <h4> je nadpis záložky, obsah záložky je vše až do dalšího <h4>; text před prvním <h4> zůstává nad záložkami.
-const casti = propoziceHtml ? propozice.split(/(?=<h4[\s>])/i) : [];
-const uvodPropozic = casti.length && !/^<h4[\s>]/i.test(casti[0]) ? casti.shift()!.trim() : '';
-const zalozky = casti.map((c) => {
-  const m = c.match(/^<h4[^>]*>([\s\S]*?)<\/h4>/i);
-  return { nadpis: (m?.[1] ?? '').replace(/<[^>]+>/g, '').trim(), obsah: m ? c.slice(m[0].length).trim() : c };
-});
+// Propozice: tři záložky TOUR / SYSTÉM / DALŠÍ ze sloupců PROP_TOUR, PROP_SYSTEM, PROP_DALSI (HTML).
+// Prázdná záložka se nezobrazí; když jsou prázdné všechny, celý blok Propozice se skryje.
+// Prostý text (bez HTML značek) se rozdělí na odstavce podle prázdných řádků.
+const naHtml = (v: unknown) => {
+  const x = String(v ?? '').trim();
+  if (!x) return '';
+  if (/<[a-z][\s\S]*>/i.test(x)) return x;
+  const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
+};
+const zalozky = [
+  { nadpis: 'TOUR', obsah: naHtml(tour.PROP_TOUR) },
+  { nadpis: 'SYSTÉM', obsah: naHtml(tour.PROP_SYSTEM) },
+  { nadpis: 'DALŠÍ', obsah: naHtml(tour.PROP_DALSI) },
+].filter((z) => z.obsah);
 
 // Finalisté: počet hráčů, kteří postupují na finále sezony
 const finRaw = String(tour.FINALISTE ?? '').trim();
@@ -78,20 +82,15 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </ol>
       </div>
 
-      {propozice && (
+      {zalozky.length > 0 && (
         <div class="card box propozice">
           <h2>Propozice</h2>
-          {!propoziceHtml && <div class="propozice-text">{odstavce.map((p) => <p>{p}</p>)}</div>}
-          {propoziceHtml && zalozky.length === 0 && <div class="propozice-text" set:html={propozice} />}
-          {uvodPropozic && zalozky.length > 0 && <div class="propozice-text" set:html={uvodPropozic} />}
-          {zalozky.length > 0 && (
-            <div class="zalozky">
-              <div class="zalozky-hlavicka" role="tablist" aria-label="Propozice">
-                {zalozky.map((z, i) => <button type="button" role="tab" id={`prop-tab-${i}`} aria-controls={`prop-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} set:html={z.nadpis || `Část ${i + 1}`} />)}
-              </div>
-              {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`prop-panel-${i}`} aria-labelledby={`prop-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
+          <div class="zalozky">
+            <div class="zalozky-hlavicka" role="tablist" aria-label="Propozice">
+              {zalozky.map((z, i) => <button type="button" role="tab" id={`prop-tab-${i}`} aria-controls={`prop-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.nadpis}</button>)}
             </div>
-          )}
+            {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`prop-panel-${i}`} aria-labelledby={`prop-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
+          </div>
         </div>
       )}
 
