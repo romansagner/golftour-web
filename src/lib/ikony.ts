@@ -33,7 +33,14 @@ const VLAJKY: Record<string, string> = {
   Slovinsko: pruhy(['#fff', '#0000FF', '#FF0000']),
   Chorvatsko: pruhy(['#FF0000', '#fff', '#171796']),
   Španělsko: `<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+  Turecko: `<rect width="30" height="20" fill="#E30A17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#E30A17"/><path d="M15.6 10l3.9-1.3-2.4 3.3V8l2.4 3.3z" fill="#fff"/>`,
+  Maroko: `<rect width="30" height="20" fill="#C1272D"/><path d="M15 5.2l1.4 4.3h4.5l-3.6 2.7 1.4 4.3-3.7-2.7-3.7 2.7 1.4-4.3-3.6-2.7h4.5z" fill="none" stroke="#006233" stroke-width="1"/>`,
+  Skotsko: `<rect width="30" height="20" fill="#005EB8"/><path d="M0 0l30 20M30 0L0 20" stroke="#fff" stroke-width="3.2"/>`,
+  Thajsko: pruhy(['#A51931', '#F4F5F8', '#2D2A4A', '#2D2A4A', '#F4F5F8', '#A51931']),
+  Vietnam: `<rect width="30" height="20" fill="#DA251D"/><path d="M15 4.5l1.6 4.9h5.2l-4.2 3 1.6 4.9-4.2-3-4.2 3 1.6-4.9-4.2-3h5.2z" fill="#FFFF00"/>`,
+  UAE: `${pruhy(['#00732F', '#fff', '#000'])}<rect width="8" height="20" fill="#FF0000"/>`,
 };
+VLAJKY.SAE = VLAJKY.UAE;
 export function vlajka(stat: string, w = 30): string {
   const v = VLAJKY[stat];
   if (!v) return '';
