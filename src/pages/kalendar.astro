@@ -2,7 +2,7 @@
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import HristeLogo from '../components/HristeLogo.astro';
-import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes } from '../lib/db';
+import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
 const { turnaje, tours } = await data();
 const today = dnes();
 const roky = [...new Set(tours.map((t) => t.ROK))].sort((a, b) => b - a);
@@ -53,7 +53,7 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
                 <span class="date">{terminTurnaje(t)}</span>
                 <span class="cal-main">
                   <strong>{nazevTurnaje(t)}</strong>
-                  <span class="cal-meta"><span class="pill tour-pill">{t.tour.kod}</span>{t.hriste?.NAZEV}{t.CAS && ` · start ${t.CAS}`}</span>
+                  <span class="cal-meta"><span class="pill tour-pill">{t.tour.kod}</span>{[t.hriste?.NAZEV, casTurnaje(t)].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span class="cal-price">{kc(t.PRICE_FULL)}</span>
               </a>

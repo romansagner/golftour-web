@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
-export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
+export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -78,7 +78,23 @@ function bezPrefixu(prefix: string) {
   };
 }
 const jeY = (r: any) => String(r.FLAG ?? 'Y').trim().toUpperCase() === 'Y';
-const datum = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? v : String(v));
+// Datum z DB jako "YYYY-MM-DD"; prázdné a nulové datum ("0000-00-00", staré turnaje bez DATUM_DO) = null
+const datum = (v: unknown): string | null => {
+  const x = v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? '').trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(x) && !x.startsWith('0000') && !x.endsWith('-00') ? x : null;
+};
+// Vícedenní akce mají často konec jen v názvu: "Valdobbiadene (Golf Itálie / 15.10.2027 - 21.10.2027)"
+const konecZNazvu = (nazev: unknown): string | null => {
+  const m = String(nazev ?? '').match(/\d{1,2}\.\s*\d{1,2}\.\s*\d{4}\s*[-–]\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+};
+// Cena 0 = neuvedena
+const cena = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
+// CAS je v DB text, např. "9:00 - 18:00" (časové okno) nebo "8:30"; START = první čas jako "09:00" (odpočet)
+const casText = (v: unknown) => String(v ?? '').trim().replace(/\s*[-–]\s*/g, '–') || null;
+const casStart = (v: unknown) => { const m = String(v ?? '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null; };
+// Soubory ze starého webu ("files/startovka/…") se zatím nepřenesly; odkaz jen na plnou URL nebo soubor na novém webu
+const soubor = (v: unknown) => { const x = String(v ?? '').trim(); return /^(https?:\/\/|\/)/i.test(x) ? x : null; };
 
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
@@ -104,7 +120,18 @@ async function load() {
     const [t] = await conn.query('SELECT * FROM ccgt_TOUR');
     const [z0] = await conn.query('SELECT * FROM ccgt_TURNAJ');
     const z = (z0 as any[]).map(bezPrefixu('TURNAJ')).filter(jeY)
-      .map((r) => ({ ...r, DATUM_OD: datum(r.DATUM_OD), DATUM_DO: datum(r.DATUM_DO) }))
+      .map((r) => {
+        const od = datum(r.DATUM_OD);
+        const doo = datum(r.DATUM_DO) ?? konecZNazvu(r.NAZEV);
+        return {
+          ...r, DATUM_OD: od, DATUM_DO: doo && od && doo > od ? doo : null,
+          TOUR_ID: Number(r.TOUR_ID) || null, HRISTE_ID: Number(r.HRISTE_ID) || null,
+          CAS: casText(r.CAS), START: casStart(r.CAS),
+          PRICE_FULL: cena(r.PRICE_FULL), PRICE_START: cena(r.PRICE_START), PRICE_KREDIT: cena(r.PRICE_KREDIT),
+          STARTOVKA_FILE: soubor(r.STARTOVKA_FILE),
+        };
+      })
+      .filter((r) => r.DATUM_OD)
       .sort((a, b) => String(a.DATUM_OD).localeCompare(String(b.DATUM_OD)));
 
     const hriste = (h as any[]).map((r): Hriste => {
@@ -129,12 +156,12 @@ async function load() {
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
     const turnaje = (z as any[])
-      .filter((r) => tById.has(r.TOUR_ID))
+      .filter((r) => { if (!tById.has(r.TOUR_ID)) console.warn(`[turnaj ${r.TURNAJ_ID}] tour ${r.TOUR_ID} chybí nebo má FLAG N – turnaj se nezobrazí`); return tById.has(r.TOUR_ID); })
       .map((r): Turnaj => {
         const tour = tById.get(r.TOUR_ID)!;
         const hr = r.HRISTE_ID ? hById.get(r.HRISTE_ID) ?? null : null;
-        const cas = r.CAS ? String(r.CAS).slice(0, 5) : null;
-        return { ...r, CAS: cas, tour, hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
+        if (r.HRISTE_ID && !hr) console.warn(`[turnaj ${r.TURNAJ_ID}] hřiště ${r.HRISTE_ID} není v ccgt_HRISTE`);
+        return { ...r, tour, hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     return { hriste, tours, turnaje };
   } finally {
@@ -150,7 +177,14 @@ const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
 export const datumDlouhe = (s: string) => { const x = d(s); return `${DNY[x.getUTCDay()]} ${x.getUTCDate()}. ${MES[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
 export const datumKratke = (s: string) => { const x = d(s); return `${x.getUTCDate()}. ${x.getUTCMonth() + 1}. ${x.getUTCFullYear()}`; };
-export const terminTurnaje = (t: Turnaj) => (t.DATUM_DO ? `${d(t.DATUM_OD).getUTCDate()}.–${datumKratke(t.DATUM_DO)}` : datumKratke(t.DATUM_OD));
+/** Termín s rokem: "15. 5. 2027", "6.–7. 8. 2027", "29. 1.–5. 2. 2027", přes rok "30. 12. 2026–2. 1. 2027" */
+export const terminTurnaje = (t: Turnaj) => {
+  if (!t.DATUM_DO) return datumKratke(t.DATUM_OD);
+  const a = d(t.DATUM_OD), b = d(t.DATUM_DO);
+  if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${datumKratke(t.DATUM_OD)}–${datumKratke(t.DATUM_DO)}`;
+  if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()}. ${a.getUTCMonth() + 1}.–${datumKratke(t.DATUM_DO)}`;
+  return `${a.getUTCDate()}.–${datumKratke(t.DATUM_DO)}`;
+};
 export const den = (s: string) => d(s).getUTCDate();
 export const mesicZkratka = (s: string) => MES_KRATKE[d(s).getUTCMonth()];
 export const denMesic = (s: string) => { const x = d(s); return `${x.getUTCDate()}.${x.getUTCMonth() + 1}.`; };
@@ -162,6 +196,10 @@ export const terminBezRoku = (od: string, doo: string | null) => {
 export const rokDatumu = (s: string) => d(s).getUTCFullYear();
 export const mesicKratky = (s: string) => `${MES_KRATKE[d(s).getUTCMonth()]} ${d(s).getUTCFullYear()}`;
 export const mesicRok = (s: string) => { const x = d(s); return `${['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'][x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+/** Čas turnaje k zobrazení: "start 8:30" nebo časové okno "9:00–18:00". */
+export const casTurnaje = (t: Turnaj) => (!t.CAS ? null : t.CAS.includes('–') ? t.CAS : `start ${t.CAS}`);
+/** Prostý text z HTML (popisky, meta description). */
+export const bezHtml = (s: string | null) => (s ? s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() || null : null);
 export const kc = (n: number | null) => (n == null ? null : `${n.toLocaleString('cs-CZ')} Kč`);
 export const dnes = () => (process.env.GT_TODAY ?? new Date().toISOString().slice(0, 10));
 
