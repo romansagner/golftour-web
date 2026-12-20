@@ -391,3 +391,21 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hriste-tabs{margin-top:0}
 .hriste-tabs button{font-size:18px}
 .hriste-tabs .count,.hriste-tabs button[aria-selected=true] .count{background:none;padding:0;min-width:0;margin-left:2px;font-size:inherit;font-weight:500}
+/* detail turnaje: odrážky v záložkách (barevná kolečka v barvě tour), registrační formulář */
+.odrazky ul,ul.odrazky{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.odrazky li{position:relative;padding-left:24px;line-height:1.55}
+.odrazky li::before{content:"";position:absolute;left:2px;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--c,var(--green))}
+.reg-hraci{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.reg-hlavicka,.reg-radek{display:grid;grid-template-columns:32px 1fr 1fr 90px 1fr;gap:10px;align-items:center}
+.reg-hlavicka span{font-size:13px;font-weight:600;color:var(--muted)}
+.reg-cislo{width:32px;height:32px;border-radius:50%;background:var(--cd,var(--ink));color:var(--fc,#fff);display:grid;place-items:center;font-weight:700;font-size:14px}
+.reg-radek label{display:block;min-width:0}
+.reg-radek input{width:100%;box-sizing:border-box;font:500 16px Inter,sans-serif;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.reg-radek input:focus{outline:2px solid var(--lime);border-color:var(--green)}
+.reg-popis{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:720px){
+  .reg-hlavicka{display:none}
+  .reg-radek{grid-template-columns:1fr 1fr;padding:12px;border:1px solid var(--line);border-radius:12px}
+  .reg-cislo{grid-column:1 / -1}
+  .reg-popis{position:static;width:auto;height:auto;clip:auto;display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+}
