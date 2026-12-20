@@ -6,7 +6,7 @@ import { IKONY } from '../../lib/ikony';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
 import RegistraceForm from '../../components/RegistraceForm.astro';
-import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, type Turnaj } from '../../lib/db';
+import { data, dnes, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
   const { turnaje } = await data();
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
@@ -17,6 +17,9 @@ const vTour = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
 const i = vTour.findIndex((z) => z.TURNAJ_ID === t.TURNAJ_ID);
 const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
+// registrace jen u budoucích turnajů (po skončení turnaje se formulář skryje i bez nového sestavení webu)
+const konec = t.DATUM_DO ?? t.DATUM_OD;
+const registrace = !!konec && konec >= dnes();
 
 // Záložky pod horním obrázkem: Program / Propozice / Další (HTML z TURNAJ_PROGRAM, TURNAJ_PROPOZICE, TURNAJ_OTHER),
 // Startovka (TURNAJ_STARTOVKA_FILE ke stažení + TURNAJ_STARTOVKA_IMG k zobrazení), Catering (TURNAJ_OBED_TXT + TURNAJ_OBED_IMG)
@@ -64,7 +67,7 @@ const zalozky = [
   <div class="wrap detail tour-barvy" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
     <main>
       <Zalozky id="turnaj" zalozky={zalozky} />
-      <RegistraceForm turnaj={nazevTurnaje(t)} url={t.url} />
+      {registrace && <RegistraceForm turnaj={nazevTurnaje(t)} url={t.url} konec={konec!} />}
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>

@@ -97,7 +97,7 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
     const btn = form.querySelector('button')!;
     btn.disabled = true; msg.className = 'form-msg'; msg.textContent = 'Odesílám…';
     try {
-      const r = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
+      const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
       const j = await r.json();
       if (!r.ok || !j.success) throw new Error(j.message);
       form.reset(); msg.className = 'form-msg ok'; msg.textContent = 'Děkujeme, zpráva odešla. Brzy se vám ozveme.';

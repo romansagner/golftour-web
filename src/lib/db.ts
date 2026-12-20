@@ -115,7 +115,14 @@ export const naOdrazky = (v: unknown) => {
   const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
   const radky = (html ? x.replace(/<\/?(ul|ol)[^>]*>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/li>|<\/div>/gi, '\n').replace(/<(p|li|div)(\s[^>]*)?>/gi, '') : esc(x))
     .split(/\r?\n/).map((r) => r.replace(/^\s*(?:[-–•*·]|&nbsp;)\s*/, '').trim()).filter((r) => r && r !== '&nbsp;');
-  return `<ul class="odrazky">${radky.map((r) => `<li>${r}</li>`).join('')}</ul>`;
+  // řádek tvořený jen tučným textem (např. <strong>Polévka:</strong>) je mezinadpis, ne odrážka
+  const nadpis = /^<(strong|b)>[\s\S]*<\/\1>\s*:?$/i;
+  let out = '', ul = false;
+  for (const r of radky) {
+    if (nadpis.test(r)) { if (ul) { out += '</ul>'; ul = false; } out += `<p class="odrazky-nadpis">${r}</p>`; }
+    else { if (!ul) { out += '<ul class="odrazky">'; ul = true; } out += `<li>${r}</li>`; }
+  }
+  return ul ? out + '</ul>' : out;
 };
 /** Text z DB jako HTML: HTML se použije beze změny, prostý text se rozdělí na odstavce podle prázdných řádků. */
 export const naHtml = (v: unknown) => {
