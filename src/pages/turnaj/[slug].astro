@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, type Turnaj } from '../../lib/db';
+import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
   const { turnaje } = await data();
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
@@ -16,19 +16,19 @@ const i = vTour.findIndex((z) => z.TURNAJ_ID === t.TURNAJ_ID);
 const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
 ---
-<Base title={nazevTurnaje(t)} description={t.INTRO_POPIS ?? undefined}>
+<Base title={nazevTurnaje(t)} description={bezHtml(t.INTRO_POPIS) ?? undefined}>
   <section class="hero hero-sm turnaj-hero"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
       <a class="pill tour-link-hero" href={t.tour.url} title={`Přejít na ${t.tour.NAZEV}`} style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</a>
       <div class="turnaj-titul">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
       <div class="facts">
-        <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · start ${t.CAS}`}</span>
+        <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · ${casTurnaje(t)}`}</span>
         {h && <span>{h.JAMEK} jamek</span>}
         {t.PRICE_FULL && <span>od <strong>{kc(t.PRICE_START ?? t.PRICE_FULL)}</strong></span>}
       </div>
       <div class="hero-actions">
-        <div class="countdown" data-start={`${t.DATUM_OD}T${t.CAS ?? '08:00'}:00`} data-end={`${t.DATUM_DO ?? t.DATUM_OD}T23:59:59`} hidden>
+        <div class="countdown" data-start={`${t.DATUM_OD}T${t.START ?? '08:00'}:00`} data-end={`${t.DATUM_DO ?? t.DATUM_OD}T23:59:59`} hidden>
           <span class="cd-label">Do startu zbývá</span>
           <span class="cd-units">
             <span><b data-u="d">–</b><small>dní</small></span>
@@ -47,11 +47,11 @@ const h = t.hriste;
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>
-          {t.INTRO_POPIS && <p style="margin:0;font-size:18px;font-weight:500">{t.INTRO_POPIS}</p>}
-          {t.POPIS && <p style="margin:0" class="muted">{t.POPIS}</p>}
+          {t.INTRO_POPIS && <div class="html-text" style="font-size:18px;font-weight:500" set:html={t.INTRO_POPIS} />}
+          {t.POPIS && <div class="html-text muted" set:html={t.POPIS} />}
         </div>
       )}
-      {t.OBED_TXT && <div class="card box"><h2>Catering</h2><p style="margin:0">{t.OBED_TXT}</p></div>}
+      {t.OBED_TXT && <div class="card box"><h2>Catering</h2><div class="html-text" set:html={t.OBED_TXT} /></div>}
       {t.VITEZ && <div class="card box"><h2>Vítěz</h2><p style="margin:0;font-size:20px;font-weight:600">{t.VITEZ}</p></div>}
       {t.STARTOVKA_FILE && <div class="card box"><h2>Startovní listina</h2><a href={t.STARTOVKA_FILE}>Stáhnout startovku</a></div>}
       {h?.lat != null && h?.lng != null && (
