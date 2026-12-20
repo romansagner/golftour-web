@@ -13,7 +13,24 @@ const MAP_ID = (import.meta.env.PUBLIC_GOOGLE_MAPS_MAP_ID as string | undefined)
 
 export async function vytvorMapu(box: HTMLElement, body: BodHriste[], popup: (h: BodHriste) => string): Promise<Mapa> {
   if (KEY) {
-    try { return await googleMapa(box, body, popup); } catch (e) { console.warn('Google mapa se nenačetla, používám OpenStreetMap', e); box.innerHTML = ''; }
+    try {
+      const g = await googleMapa(box, body, popup);
+      // Google může klíč odmítnout až po vykreslení (např. doména náhledu není v omezeních klíče):
+      // pak mapu vyměníme za OpenStreetMap a zachováme aktuální výběr hřišť.
+      let aktivni: Mapa = g;
+      let posledni: Set<string> | undefined;
+      (window as any).gm_authFailure = async () => {
+        console.warn('Google Maps odmítly klíč, používám OpenStreetMap');
+        // nový prázdný kontejner místo původního, do kterého Google dál vykresluje chybové hlášení
+        const novy = box.cloneNode(false) as HTMLElement;
+        novy.removeAttribute('style');
+        box.replaceWith(novy);
+        const l = await leafletMapa(novy, body, popup);
+        aktivni = l;
+        if (posledni) l.ukaz(posledni);
+      };
+      return { ukaz(ids) { posledni = ids; aktivni.ukaz(ids); } };
+    } catch (e) { console.warn('Google mapa se nenačetla, používám OpenStreetMap', e); box.innerHTML = ''; }
   }
   return leafletMapa(box, body, popup);
 }
