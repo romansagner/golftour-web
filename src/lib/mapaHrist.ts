@@ -82,8 +82,9 @@ async function leafletMapa(box: HTMLElement, body: BodHriste[], popup: (h: BodHr
   const L = (await import('leaflet')).default;
   await import('leaflet/dist/leaflet.css');
   const map = L.map(box, { scrollWheelZoom: false }).setView([49.8, 15.5], 7);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', maxZoom: 18,
+  // CARTO dlaždice už bez klíče nefungují („API KEY REQUIRED“), proto standardní OpenStreetMap
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 18,
   }).addTo(map);
   const ikona = (h: BodHriste) => L.divIcon({ className: 'golf-pin', iconSize: [40, 48], iconAnchor: [14, 46], popupAnchor: [6, -40], html: pinSvg(barvaJamky(h.j)) });
   const markery = new Map<string, any>();
