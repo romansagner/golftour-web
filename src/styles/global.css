@@ -348,6 +348,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .tour-barvy .weather{background:var(--cd)}
 .tour-barvy .cena-box{border-top:6px solid var(--cd)}
 .btn-tour{border-radius:12px;background:var(--cd,var(--ink));color:var(--fc,#fff)}
+.btn-cgf{display:flex;justify-content:center;align-items:center;width:100%;padding:16px 24px;border-radius:999px;font-size:17px;text-align:center;box-shadow:0 4px 14px rgba(14,42,31,.15)}
 .btn-tour:hover{color:var(--fc,#fff);background:var(--c,var(--green));box-shadow:0 6px 18px rgba(14,42,31,.18)}
 
 /* detail tour: kalendář přes celou šířku, propozice, finále, mapa */
