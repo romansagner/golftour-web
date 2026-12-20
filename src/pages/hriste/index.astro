@@ -9,11 +9,10 @@ const today = dnes();
 const list = hriste.filter((h) => h.FLAG === 'Y');
 // konce turnajů na hřišti (budoucí se dopočítají v prohlížeči podle dnešního data)
 const konce = (id: number) => turnaje.filter((t) => t.HRISTE_ID === id).map((t) => t.DATUM_DO ?? t.DATUM_OD);
-const staty = [...new Set(list.map((h) => h.stat))].sort((a, b) => (a === 'Česko' ? -1 : b === 'Česko' ? 1 : a.localeCompare(b, 'cs')));
-// rozdělení portfolia: česká hřiště a zahraniční (podle STAT)
+// rozdělení portfolia na dvě záložky: ČR (česká hřiště) a SVĚT (zahraniční), podle STAT
 const ceska = list.filter((h) => h.stat === 'Česko');
 const zahranicni = list.filter((h) => h.stat !== 'Česko');
-const skupiny = [{ id: 'ceska', nadpis: 'Česká hřiště', hriste: ceska }, { id: 'zahranicni', nadpis: 'Zahraniční hřiště', hriste: zahranicni }].filter((g) => g.hriste.length);
+const skupiny = [{ id: 'cr', nadpis: 'Česká hřiště', hriste: ceska }, { id: 'svet', nadpis: 'Zahraniční hřiště', hriste: zahranicni }].filter((g) => g.hriste.length);
 // zástupná „hřiště“ za celou zemi (Golf Itálie…; adresa = stát) nemají konkrétní místo, na mapu nepatří
 const bezMista = (h: (typeof list)[number]) => !!h.ADRESA && h.ADRESA.trim() === String(h.STAT ?? '').trim();
 const body = list.filter((h) => h.lat != null && h.lng != null && !bezMista(h)).map((h) => ({ id: h.HRISTE_ID, n: h.NAZEV, u: `/hriste/${h.slug}/`, l: h.logo, a: h.ADRESA, la: h.lat, ln: h.lng, j: h.JAMEK }));
@@ -22,25 +21,23 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
 <Base title="Golfová hřiště">
   <section class="hero hero-sm"><HeroSlides images={["hriste"]} /><div class="wrap"><h1>Golfová hřiště</h1><p>Hřiště, na kterých hrajeme turnaje Golf Tour.</p></div></section>
   <div class="wrap section">
+    <div class="tabs hriste-tabs" role="tablist">
+      {skupiny.map((g, i) => <button type="button" role="tab" id={`tab-${g.id}`} aria-controls={`panel-${g.id}`} aria-selected={i === 0 ? 'true' : 'false'} data-tab={g.id}>{g.nadpis} <span class="count">({g.hriste.length})</span></button>)}
+    </div>
     <form class="filterbar" id="filtry" onsubmit="return false" style="margin-bottom:28px">
       <fieldset class="chips"><legend>Hřiště</legend>
         <label><input type="radio" name="f" value="" checked /><span>Vše <i class="cnt"></i></span></label>
         <label><input type="radio" name="f" value="budouci" /><span>Kde se bude hrát <i class="cnt"></i></span></label>
       </fieldset>
-      <fieldset class="chips"><legend>Stát</legend>
-        <label><input type="radio" name="stat" value="" checked /><span>Všechny <i class="cnt"></i></span></label>
-        {staty.map((k) => <label><input type="radio" name="stat" value={k} /><span>{k} <i class="cnt"></i></span></label>)}
-      </fieldset>
     </form>
-    {skupiny.map((g) => (
-      <section class="hriste-skupina" data-skupina={g.id}>
-        <h2 class="hriste-skupina-nadpis">{g.nadpis} <span class="muted">(<span class="skupina-pocet">{g.hriste.length}</span>)</span></h2>
+    {skupiny.map((g, i) => (
+      <section class="hriste-skupina" id={`panel-${g.id}`} role="tabpanel" aria-labelledby={`tab-${g.id}`} data-skupina={g.id} hidden={i === 0 ? undefined : true}>
         <div class="grid hriste-grid">
           {g.hriste.map((h) => {
             const k = konce(h.HRISTE_ID);
             const n = k.filter((d) => d >= today).length;
             return (
-              <a class="card hriste-card" href={`/hriste/${h.slug}/`} data-konce={k.join(',')} data-stat={h.stat} data-id={h.HRISTE_ID}>
+              <a class="card hriste-card" href={`/hriste/${h.slug}/`} data-konce={k.join(',')} data-skupina={g.id} data-id={h.HRISTE_ID}>
                 <HristeLogo h={h} size={84} />
                 <span class="hriste-card-text">
                   <strong>{h.NAZEV}</strong>
@@ -79,12 +76,15 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
   // každá skupina filtrů = jeden test; počet u bubliny = kolik hřišť projde s touto volbou a aktuálním výběrem v ostatních skupinách
   const TESTY: Record<string, (c: HTMLElement, v: string) => boolean> = {
     f: (c, v) => !v || c.dataset.budouci !== '0',
-    stat: (c, v) => !v || c.dataset.stat === v,
   };
+  // záložky ČR / SVĚT: karta patří do aktivní záložky; počet v názvu záložky = hřiště po filtru
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.hriste-tabs [role=tab]')];
+  let tab = location.hash === '#svet' && tabs.some((b) => b.dataset.tab === 'svet') ? 'svet' : tabs[0]?.dataset.tab ?? 'cr';
   const render = () => {
     const f = new FormData(form);
     const vyber: Record<string, string> = Object.fromEntries(Object.keys(TESTY).map((k) => [k, String(f.get(k) ?? '')]));
-    const projde = (c: HTMLElement, sel: Record<string, string>) => Object.entries(TESTY).every(([k, t]) => t(c, sel[k]));
+    const projdeFiltr = (c: HTMLElement, sel: Record<string, string>) => Object.entries(TESTY).every(([k, t]) => t(c, sel[k]));
+    const projde = (c: HTMLElement, sel: Record<string, string>) => c.dataset.skupina === tab && projdeFiltr(c, sel);
     const vidno = new Set<string>();
     for (const c of cards) {
       const ok = projde(c, vyber);
@@ -97,16 +97,21 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
       cnt.textContent = `(${n})`;
       inp.parentElement!.classList.toggle('chip-empty', n === 0);
     });
-    // nadpis skupiny (Česká / Zahraniční hřiště) jen když v ní po filtru něco zbylo
-    document.querySelectorAll<HTMLElement>('.hriste-skupina').forEach((sk) => {
-      const n = [...sk.querySelectorAll<HTMLElement>('.hriste-card')].filter((c) => !c.hidden).length;
-      sk.hidden = n === 0;
-      sk.querySelector('.skupina-pocet')!.textContent = String(n);
+    document.querySelectorAll<HTMLElement>('.hriste-skupina').forEach((sk) => { sk.hidden = sk.dataset.skupina !== tab; });
+    tabs.forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+      const n = cards.filter((c) => c.dataset.skupina === b.dataset.tab && projdeFiltr(c, vyber)).length;
+      b.querySelector('.count')!.textContent = `(${n})`;
     });
     document.getElementById('empty')!.hidden = vidno.size > 0;
     ukazNaMape(vidno);
   };
   form.addEventListener('change', render);
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tab = b.dataset.tab!;
+    history.replaceState(null, '', tab === 'svet' ? '#svet' : location.pathname);
+    render();
+  }));
 
   // ---- mapa hřišť (Google Maps, záložně OpenStreetMap) ----
   const box = document.getElementById('mapaHrist')!;
