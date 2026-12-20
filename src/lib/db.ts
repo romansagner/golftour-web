@@ -106,6 +106,17 @@ function soubor(v: unknown, slozka: string): string | null {
   return null;
 }
 const chybiSoubory: string[] = [];
+/** Text z DB jako odrážky (záložky turnaje): každý neprázdný řádek = jedna odrážka. Řádky z HTML se dělí i podle <br>,
+ *  <p> a <li>; úvodní "-", "•" nebo "*" se odstraní. Tučné/odkazy uvnitř řádku zůstanou. */
+export const naOdrazky = (v: unknown) => {
+  const x = String(v ?? '').trim();
+  if (!x) return '';
+  const html = /<[a-z][\s\S]*>/i.test(x);
+  const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  const radky = (html ? x.replace(/<\/?(ul|ol)[^>]*>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/li>|<\/div>/gi, '\n').replace(/<(p|li|div)(\s[^>]*)?>/gi, '') : esc(x))
+    .split(/\r?\n/).map((r) => r.replace(/^\s*(?:[-–•*·]|&nbsp;)\s*/, '').trim()).filter((r) => r && r !== '&nbsp;');
+  return `<ul class="odrazky">${radky.map((r) => `<li>${r}</li>`).join('')}</ul>`;
+};
 /** Text z DB jako HTML: HTML se použije beze změny, prostý text se rozdělí na odstavce podle prázdných řádků. */
 export const naHtml = (v: unknown) => {
   const x = String(v ?? '').trim();

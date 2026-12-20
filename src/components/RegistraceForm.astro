@@ -1,0 +1,61 @@
+---
+// Registrace až 4 hráčů do turnaje. Odesílá se přes Web3Forms (stejně jako formulář na stránce Kontakt),
+// předmět e-mailu: "[REGISTRACE] Název turnaje".
+import { WEB3FORMS_KEY } from '../lib/formular';
+interface Props { turnaj: string; url: string; }
+const { turnaj, url } = Astro.props;
+const hraci = [1, 2, 3, 4];
+---
+<section class="card box registrace-box" id="registrace">
+  <h2>Registrace do turnaje</h2>
+  <p class="muted" style="margin:0">Přihlaste až 4 hráče. Vyplňte jméno, příjmení, HCP a registrační číslo ČGF.</p>
+  <form id="registraceForm" action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+    <input type="hidden" name="subject" value={`[REGISTRACE] ${turnaj}`} />
+    <input type="hidden" name="from_name" value="GolfTour.cz – registrace" />
+    <input type="hidden" name="Turnaj" value={turnaj} />
+    <input type="hidden" name="Stránka turnaje" value={`https://www.golftour.cz${url}`} />
+    <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" />
+    <div class="reg-hraci">
+      <div class="reg-hlavicka" aria-hidden="true"><span></span><span>Jméno</span><span>Příjmení</span><span>HCP</span><span>Registrační číslo</span></div>
+      {hraci.map((n) => (
+        <div class="reg-radek" role="group" aria-label={`${n}. hráč`}>
+          <span class="reg-cislo" aria-hidden="true">{n}</span>
+          <label><span class="reg-popis">Jméno</span><input type="text" name={`Hráč ${n} – jméno`} autocomplete={n === 1 ? 'given-name' : 'off'} required={n === 1} /></label>
+          <label><span class="reg-popis">Příjmení</span><input type="text" name={`Hráč ${n} – příjmení`} autocomplete={n === 1 ? 'family-name' : 'off'} required={n === 1} /></label>
+          <label><span class="reg-popis">HCP</span><input type="text" inputmode="decimal" name={`Hráč ${n} – HCP`} placeholder="18,4" required={n === 1} /></label>
+          <label><span class="reg-popis">Registrační číslo</span><input type="text" name={`Hráč ${n} – reg. číslo`} placeholder="např. 1234567" required={n === 1} /></label>
+        </div>
+      ))}
+    </div>
+    <div class="form-grid" style="margin-top:14px">
+      <label>Kontaktní e-mail<input type="email" name="email" required autocomplete="email" /></label>
+      <label>Telefon<input type="tel" name="Telefon" autocomplete="tel" /></label>
+      <label class="full">Poznámka<textarea name="Poznámka" rows="4" placeholder="Zde uveďte preferovaný startovní čas nebo další poznámky k registraci"></textarea></label>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:16px">
+      <button class="btn btn-tour" type="submit">Odeslat registraci</button>
+      <p class="form-msg" id="regMsg" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+</section>
+<script>
+  const form = document.getElementById('registraceForm') as HTMLFormElement | null;
+  const msg = document.getElementById('regMsg');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button')!;
+    btn.disabled = true; msg!.className = 'form-msg'; msg!.textContent = 'Odesílám…';
+    // prázdné řádky hráčů 2–4 se do e-mailu neposílají
+    const data = new FormData(form);
+    for (const [k, v] of [...data.entries()]) if (typeof v === 'string' && !v.trim()) data.delete(k);
+    try {
+      const r = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
+      const j = await r.json();
+      if (!r.ok || !j.success) throw new Error(j.message);
+      form.reset(); msg!.className = 'form-msg ok'; msg!.textContent = 'Děkujeme, registrace odešla. Potvrzení vám pošleme e-mailem.';
+    } catch {
+      msg!.className = 'form-msg err'; msg!.textContent = 'Registraci se nepodařilo odeslat. Zkuste to prosím znovu nebo napište na sagner@golftour.cz.';
+    } finally { btn.disabled = false; }
+  });
+</script>

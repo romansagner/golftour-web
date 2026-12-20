@@ -5,7 +5,8 @@ import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
-import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, type Turnaj } from '../../lib/db';
+import RegistraceForm from '../../components/RegistraceForm.astro';
+import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
   const { turnaje } = await data();
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
@@ -27,9 +28,9 @@ const startovka = [
 ].join('');
 const catering = [naHtml(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('');
 const zalozky = [
-  { nadpis: 'Program', obsah: naHtml(t.PROGRAM) },
-  { nadpis: 'Propozice', obsah: naHtml(t.PROPOZICE) },
-  { nadpis: 'Další', obsah: naHtml(t.OTHER) },
+  { nadpis: 'Program', obsah: naOdrazky(t.PROGRAM) },
+  { nadpis: 'Propozice', obsah: naOdrazky(t.PROPOZICE) },
+  { nadpis: 'Další', obsah: naOdrazky(t.OTHER) },
   { nadpis: 'Startovka', obsah: startovka },
   { nadpis: 'Catering', obsah: catering },
 ];
@@ -63,6 +64,7 @@ const zalozky = [
   <div class="wrap detail tour-barvy" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
     <main>
       <Zalozky id="turnaj" zalozky={zalozky} />
+      <RegistraceForm turnaj={nazevTurnaje(t)} url={t.url} />
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>
@@ -79,7 +81,6 @@ const zalozky = [
       )}
     </main>
     <aside>
-      {t.CGF_LINK && <a class="btn btn-tour btn-cgf" href={t.CGF_LINK} target="_blank" rel="noopener">Turnaj na ČGF serveru ↗</a>}
       <div class="card box cena-box">
         <h2>Cena</h2>
         {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
