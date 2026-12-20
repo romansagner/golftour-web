@@ -392,9 +392,14 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hriste-tabs button{font-size:18px}
 .hriste-tabs .count,.hriste-tabs button[aria-selected=true] .count{background:none;padding:0;min-width:0;margin-left:2px;font-size:inherit;font-weight:500}
 /* detail turnaje: odrážky v záložkách (barevná kolečka v barvě tour), registrační formulář */
-.odrazky ul,ul.odrazky{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.odrazky li{position:relative;padding-left:24px;line-height:1.55}
-.odrazky li::before{content:"";position:absolute;left:2px;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--c,var(--green))}
+/* odrážky = šipky doprava v barvě tour (záložky turnaje i propozice tour) */
+.propozice-text ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.propozice-text li{position:relative;padding-left:26px;line-height:1.55}
+.propozice-text li::before{content:"";position:absolute;left:0;top:.3em;width:16px;height:16px;background:var(--cd,var(--c,var(--green)));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.zalozky-hlavicka button{display:inline-flex;align-items:center;gap:8px}
+.zalozky-hlavicka button .ico{width:18px;height:18px;flex:none}
+.map-aside{height:220px}
+.btn-navigace{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .reg-hraci{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .reg-hlavicka,.reg-radek{display:grid;grid-template-columns:32px 1fr 1fr 90px 1fr;gap:10px;align-items:center}
 .reg-hlavicka span{font-size:13px;font-weight:600;color:var(--muted)}
@@ -409,3 +414,4 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
   .reg-cislo{grid-column:1 / -1}
   .reg-popis{position:static;width:auto;height:auto;clip:auto;display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
 }
+.propozice-text ul+a,.propozice-text ul+p{display:block;margin-top:18px}

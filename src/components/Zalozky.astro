@@ -1,7 +1,7 @@
 ---
 // Blok se záložkami (stejný vzhled jako propozice na detailu tour). Prázdné záložky se nezobrazí,
 // bez obsahu se nezobrazí celý blok.
-interface Props { zalozky: { nadpis: string; obsah: string }[]; id: string; nadpis?: string; }
+interface Props { zalozky: { nadpis: string; obsah: string; ikona?: string }[]; id: string; nadpis?: string; }
 const { id, nadpis } = Astro.props;
 const zalozky = Astro.props.zalozky.filter((z) => z.obsah);
 ---
@@ -10,7 +10,7 @@ const zalozky = Astro.props.zalozky.filter((z) => z.obsah);
     {nadpis && <h2>{nadpis}</h2>}
     <div class="zalozky">
       <div class="zalozky-hlavicka" role="tablist" aria-label={nadpis ?? 'Informace'}>
-        {zalozky.map((z, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.nadpis}</button>)}
+        {zalozky.map((z, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.ikona && <Fragment set:html={z.ikona} />}{z.nadpis}</button>)}
       </div>
       {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
     </div>
