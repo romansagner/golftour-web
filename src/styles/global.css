@@ -415,3 +415,5 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
   .reg-popis{position:static;width:auto;height:auto;clip:auto;display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
 }
 .propozice-text ul+a,.propozice-text ul+p{display:block;margin-top:18px}
+.propozice-text .odrazky-nadpis{margin:18px 0 8px;font-size:17px;color:var(--cd,var(--c,var(--green)))}
+.propozice-text .odrazky-nadpis:first-child{margin-top:0}

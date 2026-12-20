@@ -2,11 +2,11 @@
 // Registrace až 4 hráčů do turnaje. Odesílá se přes Web3Forms (stejně jako formulář na stránce Kontakt),
 // předmět e-mailu: "[REGISTRACE] Název turnaje".
 import { WEB3FORMS_KEY } from '../lib/formular';
-interface Props { turnaj: string; url: string; }
-const { turnaj, url } = Astro.props;
+interface Props { turnaj: string; url: string; konec: string; }
+const { turnaj, url, konec } = Astro.props;
 const hraci = [1, 2, 3, 4];
 ---
-<section class="card box registrace-box" id="registrace">
+<section class="card box registrace-box" id="registrace" data-konec={`${konec}T23:59:59`}>
   <h2>Registrace do turnaje</h2>
   <p class="muted" style="margin:0">Přihlaste až 4 hráče. Vyplňte jméno, příjmení, HCP a registrační číslo ČGF.</p>
   <form id="registraceForm" action="https://api.web3forms.com/submit" method="POST">
@@ -40,6 +40,9 @@ const hraci = [1, 2, 3, 4];
   </form>
 </section>
 <script>
+  // turnaj už skončil (web se mezitím nesestavil znovu): formulář skryjeme
+  const box = document.getElementById('registrace');
+  if (box?.dataset.konec && Date.now() > new Date(box.dataset.konec).getTime()) box.remove();
   const form = document.getElementById('registraceForm') as HTMLFormElement | null;
   const msg = document.getElementById('regMsg');
   form?.addEventListener('submit', async (e) => {
@@ -47,10 +50,11 @@ const hraci = [1, 2, 3, 4];
     const btn = form.querySelector('button')!;
     btn.disabled = true; msg!.className = 'form-msg'; msg!.textContent = 'Odesílám…';
     // prázdné řádky hráčů 2–4 se do e-mailu neposílají
-    const data = new FormData(form);
-    for (const [k, v] of [...data.entries()]) if (typeof v === 'string' && !v.trim()) data.delete(k);
+    // posíláme JSON v UTF-8, aby se česká jména polí a texty v e-mailu nepoškodila
+    const data: Record<string, string> = {};
+    for (const [k, v] of new FormData(form).entries()) if (typeof v === 'string' && v.trim()) data[k] = v.trim();
     try {
-      const r = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
+      const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json();
       if (!r.ok || !j.success) throw new Error(j.message);
       form.reset(); msg!.className = 'form-msg ok'; msg!.textContent = 'Děkujeme, registrace odešla. Potvrzení vám pošleme e-mailem.';
