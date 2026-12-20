@@ -61,6 +61,19 @@ function nazevStatu(v: unknown): string {
   return STATY[x.toUpperCase()] ?? (/^česk/i.test(x) ? 'Česko' : /^slovensk/i.test(x) ? 'Slovensko' : x);
 }
 
+// Sloupce ccgt_TOUR s prefixem TOUR_ převede na krátké názvy, se kterými pracuje web (TOUR_NAZEV -> NAZEV,
+// TOUR_LETAK_FILE -> LETAK). TOUR_ID zůstává. Funguje i se starými názvy bez prefixu.
+const PREJMENOVAT: Record<string, string> = { LETAK_FILE: 'LETAK' };
+function bezPrefixu(r: Record<string, unknown>): any {
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(r)) {
+    if (k === 'TOUR_ID' || !k.startsWith('TOUR_')) { if (!(k in o)) o[k] = v; continue; }
+    const kr = k.slice(5);
+    o[PREJMENOVAT[kr] ?? kr] = v;
+  }
+  return o;
+}
+
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
 export function data() {
@@ -80,14 +93,17 @@ async function load() {
   });
   try {
     const [h] = await conn.query('SELECT * FROM ccgt_HRISTE ORDER BY NAZEV');
-    const [t] = await conn.query('SELECT * FROM ccgt_TOUR WHERE FLAG = "Y" ORDER BY ROK DESC, SEQ');
+    // ccgt_TOUR: sloupce mají od 20.12.2026 prefix TOUR_ (TOUR_NAZEV, TOUR_ROK, …); filtr a řazení až po sjednocení názvů
+    const [t] = await conn.query('SELECT * FROM ccgt_TOUR');
     const [z] = await conn.query('SELECT * FROM ccgt_TURNAJ WHERE FLAG = "Y" ORDER BY DATUM_OD');
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
       return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
-    const tours = (t as any[]).map((r): Tour => {
+    const tours = (t as any[]).map(bezPrefixu).filter((r) => r.FLAG === 'Y')
+      .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
+      .map((r): Tour => {
       // kód tour z názvu ("MAXX Golf Tour 2026" -> "MAXX"); když název začíná "Golf Tour" (kód by byl prázdný),
       // použije se celý název bez roku, aby URL /tour/{rok}/{slug}/ nikdy neměla prázdný slug
       const nazev = String(r.NAZEV ?? '').trim();
