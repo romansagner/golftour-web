@@ -4,7 +4,8 @@ import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, type Turnaj } from '../../lib/db';
+import Zalozky from '../../components/Zalozky.astro';
+import { data, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
   const { turnaje } = await data();
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
@@ -15,6 +16,23 @@ const vTour = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
 const i = vTour.findIndex((z) => z.TURNAJ_ID === t.TURNAJ_ID);
 const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
+
+// Záložky pod horním obrázkem: Program / Propozice / Další (HTML z TURNAJ_PROGRAM, TURNAJ_PROPOZICE, TURNAJ_OTHER),
+// Startovka (TURNAJ_STARTOVKA_FILE ke stažení + TURNAJ_STARTOVKA_IMG k zobrazení), Catering (TURNAJ_OBED_TXT + TURNAJ_OBED_IMG)
+const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const obrazek = (src: string | null | undefined, alt: string) => (src ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img class="letak-img" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" /></a>` : '');
+const startovka = [
+  t.STARTOVKA_FILE ? `<p><a class="btn btn-dark" href="${esc(t.STARTOVKA_FILE)}" target="_blank" rel="noopener" download>Startovka ke stažení</a></p>` : '',
+  obrazek(t.STARTOVKA_IMG, `Startovní listina – ${nazevTurnaje(t)}`),
+].join('');
+const catering = [naHtml(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('');
+const zalozky = [
+  { nadpis: 'Program', obsah: naHtml(t.PROGRAM) },
+  { nadpis: 'Propozice', obsah: naHtml(t.PROPOZICE) },
+  { nadpis: 'Další', obsah: naHtml(t.OTHER) },
+  { nadpis: 'Startovka', obsah: startovka },
+  { nadpis: 'Catering', obsah: catering },
+];
 ---
 <Base title={nazevTurnaje(t)} description={bezHtml(t.INTRO_POPIS) ?? undefined}>
   <section class="hero hero-sm turnaj-hero"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
@@ -44,6 +62,7 @@ const h = t.hriste;
   </section>
   <div class="wrap detail tour-barvy" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
     <main>
+      <Zalozky id="turnaj" zalozky={zalozky} />
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>
@@ -51,9 +70,7 @@ const h = t.hriste;
           {t.POPIS && <div class="html-text muted" set:html={t.POPIS} />}
         </div>
       )}
-      {t.OBED_TXT && <div class="card box"><h2>Catering</h2><div class="html-text" set:html={t.OBED_TXT} /></div>}
       {t.VITEZ && <div class="card box"><h2>Vítěz</h2><p style="margin:0;font-size:20px;font-weight:600">{t.VITEZ}</p></div>}
-      {t.STARTOVKA_FILE && <div class="card box"><h2>Startovní listina</h2><a href={t.STARTOVKA_FILE}>Stáhnout startovku</a></div>}
       {h?.lat != null && h?.lng != null && (
         <div style="display:flex;flex-wrap:wrap;gap:24px">
           <div style="flex:2 1 360px"><Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} /></div>

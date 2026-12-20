@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
-export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
+export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -93,8 +93,27 @@ const cena = (v: unknown) => { const n = Number(v); return v != null && v !== ''
 // CAS je v DB text, např. "9:00 - 18:00" (časové okno) nebo "8:30"; START = první čas jako "09:00" (odpočet)
 const casText = (v: unknown) => String(v ?? '').trim().replace(/\s*[-–]\s*/g, '–') || null;
 const casStart = (v: unknown) => { const m = String(v ?? '').match(/(\d{1,2})[:.](\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null; };
-// Soubory ze starého webu ("files/startovka/…") se zatím nepřenesly; odkaz jen na plnou URL nebo soubor na novém webu
-const soubor = (v: unknown) => { const x = String(v ?? '').trim(); return /^(https?:\/\/|\/)/i.test(x) ? x : null; };
+// Soubor turnaje (startovka, obrázek obědu): v DB je cesta ze starého webu ("files/startovka/2026/A/x.pdf",
+// "aaa/turnaj/obed/x.jpg") nebo jen název souboru. Na novém webu se hledá podle názvu souboru ve složce public/{slozka}/
+// (soubory se kopírují z _aaa). Plná URL nebo cesta od kořene webu ("/…") se použije beze změny.
+function soubor(v: unknown, slozka: string): string | null {
+  const x = String(v ?? '').trim();
+  if (!x) return null;
+  if (/^(https?:\/\/|\/)/i.test(x)) return x;
+  const f = x.split(/[\\/]/).pop()!;
+  for (const y of [f, f.toLowerCase()]) if (existsSync(join(process.cwd(), 'public', slozka, y))) return `/${slozka}/${encodeURIComponent(y)}`;
+  chybiSoubory.push(`${slozka}/${f}`);
+  return null;
+}
+const chybiSoubory: string[] = [];
+/** Text z DB jako HTML: HTML se použije beze změny, prostý text se rozdělí na odstavce podle prázdných řádků. */
+export const naHtml = (v: unknown) => {
+  const x = String(v ?? '').trim();
+  if (!x) return '';
+  if (/<[a-z][\s\S]*>/i.test(x)) return x;
+  const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
+};
 
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
@@ -128,7 +147,8 @@ async function load() {
           TOUR_ID: Number(r.TOUR_ID) || null, HRISTE_ID: Number(r.HRISTE_ID) || null,
           CAS: casText(r.CAS), START: casStart(r.CAS),
           PRICE_FULL: cena(r.PRICE_FULL), PRICE_START: cena(r.PRICE_START), PRICE_KREDIT: cena(r.PRICE_KREDIT),
-          STARTOVKA_FILE: soubor(r.STARTOVKA_FILE),
+          STARTOVKA_FILE: soubor(r.STARTOVKA_FILE, 'turnaj/startovka'), STARTOVKA_IMG: soubor(r.STARTOVKA_IMG, 'turnaj/startovka'),
+          OBED_IMG: soubor(r.OBED_IMG, 'turnaj/obed'),
         };
       })
       .filter((r) => r.DATUM_OD)
@@ -163,6 +183,7 @@ async function load() {
         if (r.HRISTE_ID && !hr) console.warn(`[turnaj ${r.TURNAJ_ID}] hřiště ${r.HRISTE_ID} není v ccgt_HRISTE`);
         return { ...r, tour, hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
+    if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
     return { hriste, tours, turnaje };
   } finally {
     await conn.end();
