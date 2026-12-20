@@ -2,7 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
-import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, type Tour, type Hriste } from '../../../lib/db';
+import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
 import { IKONY } from '../../../lib/ikony';
 import { pinSvg } from '../../../lib/mapaHrist';
 export async function getStaticPaths() {
@@ -19,13 +19,6 @@ const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' :
 // Propozice: tři záložky TOUR / SYSTÉM / DALŠÍ ze sloupců PROP_TOUR, PROP_SYSTEM, PROP_DALSI (HTML).
 // Prázdná záložka se nezobrazí; když jsou prázdné všechny, celý blok Propozice se skryje.
 // Prostý text (bez HTML značek) se rozdělí na odstavce podle prázdných řádků.
-const naHtml = (v: unknown) => {
-  const x = String(v ?? '').trim();
-  if (!x) return '';
-  if (/<[a-z][\s\S]*>/i.test(x)) return x;
-  const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
-  return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
-};
 // Leták (TOUR_LETAK_FILE): první záložka před propozicemi, jen když je vyplněný.
 // Hodnota = název souboru ve složce public/img/tour/letak/ (např. maxx_2026.pdf nebo maxx_2026.jpg), případně celá URL.
 const letakSoubor = String(tour.LETAK ?? '').trim();
