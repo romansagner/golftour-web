@@ -53,7 +53,6 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       <h1>{tour.NAZEV}</h1>
       {tour.POPIS && <p>{tour.POPIS}</p>}
       {tour.VITEZ && <div class="tour-vitez tour-vitez-hero"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span>Vítěz tour {tour.ROK}</span><strong>{tour.VITEZ}</strong></span></div>}
-      {tour.LETAK && <a class="btn btn-lime" href={tour.LETAK} style="width:fit-content">Leták tour</a>}
       {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
     </div>
   </section>
@@ -71,7 +70,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
               {t.hriste
                 ? <a class="kal-logo" href={`/hriste/${t.hriste.slug}/`} title={t.hriste.NAZEV}><HristeLogo h={t.hriste} size={56} /></a>
                 : <span class="kal-logo"><HristeLogo h={null} size={56} /></span>}
-              <a class="kal-nazev" href={t.url}>{nazevTurnaje(t)}</a>
+              <a class="kal-nazev" href={t.url} aria-label={nazevTurnaje(t)}><span class="kal-nazev-text">{nazevTurnaje(t)}</span></a>
               <span class="kal-sipka" aria-hidden="true">→</span>
             </li>
           ))}
@@ -120,6 +119,17 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </section>
       )}
     </main>
+    <aside class="tour-aside">
+      <div class="card box tour-param">
+        <h2>O tour</h2>
+        <div class="price-row"><span class="muted">Rok</span><strong>{tour.ROK}</strong></div>
+        {rocnik && <div class="price-row"><span class="muted">Ročník</span><strong>{rocnik}.</strong></div>}
+        <div class="price-row"><span class="muted">Počet turnajů</span><strong>{list.length}</strong></div>
+        {finaliste && <div class="price-row"><span class="muted">Počet finalistů</span><strong>{finaliste}</strong></div>}
+        <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ || '–'}</strong></div>
+        {tour.LETAK && <a class="btn btn-dark" href={tour.LETAK}>Leták tour</a>}
+      </div>
+    </aside>
   </div>
 </Base>
 <script>

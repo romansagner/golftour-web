@@ -372,3 +372,10 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .zalozky-hlavicka button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cd,#0E2A1F)}
 .zalozka-panel[hidden]{display:none}
 @media (max-width:640px){.zalozky-hlavicka{flex-wrap:nowrap;overflow-x:auto}.zalozky-hlavicka button{white-space:nowrap}}
+/* detail tour: pravý sloupec s parametry; na mobilu kalendář jen datum + logo */
+.tour-param .price-row strong{white-space:normal;text-align:right}
+@media (max-width:900px){.tour-aside{order:-1}}
+@media (max-width:640px){
+  .tour-kal-row .kal-nazev-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .tour-kal-row .kal-sipka{margin-left:auto}
+}

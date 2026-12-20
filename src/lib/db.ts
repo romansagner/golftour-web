@@ -87,8 +87,11 @@ async function load() {
       return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
     const tours = (t as any[]).map((r): Tour => {
-      const kod = r.NAZEV.replace(/\s*Golf Tour.*$/i, '').trim();
-      const slug = slugify(kod);
+      // kód tour z názvu ("MAXX Golf Tour 2026" -> "MAXX"); když název začíná "Golf Tour" (kód by byl prázdný),
+      // použije se celý název bez roku, aby URL /tour/{rok}/{slug}/ nikdy neměla prázdný slug
+      const nazev = String(r.NAZEV ?? '').trim();
+      const kod = nazev.replace(/\s*Golf Tour.*$/i, '').trim() || nazev.replace(/\s*\b(19|20)\d{2}\b\s*/g, ' ').trim() || `Tour ${r.TOUR_ID}`;
+      const slug = slugify(kod) || `tour-${r.TOUR_ID}`;
       const bg = barva(r.BG_COLOR) ?? BARVY[slug] ?? '#1E5A3F';
       const fg = barva(r.COLOR) ?? '#FFFFFF';
       return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
