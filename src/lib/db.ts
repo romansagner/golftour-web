@@ -61,18 +61,24 @@ function nazevStatu(v: unknown): string {
   return STATY[x.toUpperCase()] ?? (/^česk/i.test(x) ? 'Česko' : /^slovensk/i.test(x) ? 'Slovensko' : x);
 }
 
-// Sloupce ccgt_TOUR s prefixem TOUR_ převede na krátké názvy, se kterými pracuje web (TOUR_NAZEV -> NAZEV,
-// TOUR_LETAK_FILE -> LETAK). TOUR_ID zůstává. Funguje i se starými názvy bez prefixu.
+// Sloupce tabulek ccgt_ mohou mít prefix podle tabulky (ccgt_TOUR: TOUR_NAZEV, ccgt_TURNAJ: TURNAJ_DATUM_OD, …).
+// Web pracuje s krátkými názvy (NAZEV, DATUM_OD), proto se prefix při načtení odstraní; vlastní ID ({prefix}_ID)
+// zůstává, cizí klíče (TURNAJ_TOUR_ID -> TOUR_ID) se zkrátí. Funguje i se starými názvy bez prefixu.
+// SQL dotazy proto nepoužívají názvy sloupců: filtr FLAG a řazení se dělají až v kódu.
 const PREJMENOVAT: Record<string, string> = { LETAK_FILE: 'LETAK' };
-function bezPrefixu(r: Record<string, unknown>): any {
-  const o: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(r)) {
-    if (k === 'TOUR_ID' || !k.startsWith('TOUR_')) { if (!(k in o)) o[k] = v; continue; }
-    const kr = k.slice(5);
-    o[PREJMENOVAT[kr] ?? kr] = v;
-  }
-  return o;
+function bezPrefixu(prefix: string) {
+  return (r: Record<string, unknown>): any => {
+    const o: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) {
+      if (k === `${prefix}_ID` || !k.startsWith(`${prefix}_`)) { if (!(k in o)) o[k] = v; continue; }
+      const kr = k.slice(prefix.length + 1);
+      o[PREJMENOVAT[kr] ?? kr] = v;
+    }
+    return o;
+  };
 }
+const jeY = (r: any) => String(r.FLAG ?? 'Y').trim().toUpperCase() === 'Y';
+const datum = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? v : String(v));
 
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
@@ -92,16 +98,20 @@ async function load() {
     dateStrings: true,
   });
   try {
-    const [h] = await conn.query('SELECT * FROM ccgt_HRISTE ORDER BY NAZEV');
+    const [h0] = await conn.query('SELECT * FROM ccgt_HRISTE');
+    const h = (h0 as any[]).map(bezPrefixu('HRISTE')).sort((a, b) => String(a.NAZEV ?? '').localeCompare(String(b.NAZEV ?? ''), 'cs'));
     // ccgt_TOUR: sloupce mají od 20.12.2026 prefix TOUR_ (TOUR_NAZEV, TOUR_ROK, …); filtr a řazení až po sjednocení názvů
     const [t] = await conn.query('SELECT * FROM ccgt_TOUR');
-    const [z] = await conn.query('SELECT * FROM ccgt_TURNAJ WHERE FLAG = "Y" ORDER BY DATUM_OD');
+    const [z0] = await conn.query('SELECT * FROM ccgt_TURNAJ');
+    const z = (z0 as any[]).map(bezPrefixu('TURNAJ')).filter(jeY)
+      .map((r) => ({ ...r, DATUM_OD: datum(r.DATUM_OD), DATUM_DO: datum(r.DATUM_DO) }))
+      .sort((a, b) => String(a.DATUM_OD).localeCompare(String(b.DATUM_OD)));
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
       return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
-    const tours = (t as any[]).map(bezPrefixu).filter((r) => r.FLAG === 'Y')
+    const tours = (t as any[]).map(bezPrefixu('TOUR')).filter(jeY)
       .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
       .map((r): Tour => {
       // kód tour z názvu ("MAXX Golf Tour 2026" -> "MAXX"); když název začíná "Golf Tour" (kód by byl prázdný),
