@@ -79,6 +79,7 @@ const zalozky = [
       )}
     </main>
     <aside>
+      {t.CGF_LINK && <a class="btn btn-tour btn-cgf" href={t.CGF_LINK} target="_blank" rel="noopener">Turnaj na ČGF serveru ↗</a>}
       <div class="card box cena-box">
         <h2>Cena</h2>
         {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
