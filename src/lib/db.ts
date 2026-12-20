@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; url: string; tour: Tour; hriste: Hriste | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -21,6 +21,7 @@ function barva(v: unknown): string | null {
   const x = String(v ?? '').trim();
   if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(x)) return x.startsWith('#') ? x : `#${x}`;
   if (/^(rgb|hsl)a?\(/i.test(x)) return x;
+  if (/^[a-z]{3,20}$/i.test(x)) return x.toLowerCase(); // pojmenovaná CSS barva: WHITE, black, …
   return null;
 }
 
@@ -60,6 +61,25 @@ function nazevStatu(v: unknown): string {
   return STATY[x.toUpperCase()] ?? (/^česk/i.test(x) ? 'Česko' : /^slovensk/i.test(x) ? 'Slovensko' : x);
 }
 
+// Sloupce tabulek ccgt_ mohou mít prefix podle tabulky (ccgt_TOUR: TOUR_NAZEV, ccgt_TURNAJ: TURNAJ_DATUM_OD, …).
+// Web pracuje s krátkými názvy (NAZEV, DATUM_OD), proto se prefix při načtení odstraní; vlastní ID ({prefix}_ID)
+// zůstává, cizí klíče (TURNAJ_TOUR_ID -> TOUR_ID) se zkrátí. Funguje i se starými názvy bez prefixu.
+// SQL dotazy proto nepoužívají názvy sloupců: filtr FLAG a řazení se dělají až v kódu.
+const PREJMENOVAT: Record<string, string> = { LETAK_FILE: 'LETAK' };
+function bezPrefixu(prefix: string) {
+  return (r: Record<string, unknown>): any => {
+    const o: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) {
+      if (k === `${prefix}_ID` || !k.startsWith(`${prefix}_`)) { if (!(k in o)) o[k] = v; continue; }
+      const kr = k.slice(prefix.length + 1);
+      o[PREJMENOVAT[kr] ?? kr] = v;
+    }
+    return o;
+  };
+}
+const jeY = (r: any) => String(r.FLAG ?? 'Y').trim().toUpperCase() === 'Y';
+const datum = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? v : String(v));
+
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
 
 export function data() {
@@ -78,23 +98,33 @@ async function load() {
     dateStrings: true,
   });
   try {
-    const [h] = await conn.query('SELECT * FROM ccgt_HRISTE ORDER BY NAZEV');
-    const [t] = await conn.query('SELECT * FROM ccgt_TOUR WHERE FLAG = "Y" ORDER BY ROK DESC, SEQ');
-    const [z] = await conn.query('SELECT * FROM ccgt_TURNAJ WHERE FLAG = "Y" ORDER BY DATUM_OD');
+    const [h0] = await conn.query('SELECT * FROM ccgt_HRISTE');
+    const h = (h0 as any[]).map(bezPrefixu('HRISTE')).sort((a, b) => String(a.NAZEV ?? '').localeCompare(String(b.NAZEV ?? ''), 'cs'));
+    // ccgt_TOUR: sloupce mají od 20.12.2026 prefix TOUR_ (TOUR_NAZEV, TOUR_ROK, …); filtr a řazení až po sjednocení názvů
+    const [t] = await conn.query('SELECT * FROM ccgt_TOUR');
+    const [z0] = await conn.query('SELECT * FROM ccgt_TURNAJ');
+    const z = (z0 as any[]).map(bezPrefixu('TURNAJ')).filter(jeY)
+      .map((r) => ({ ...r, DATUM_OD: datum(r.DATUM_OD), DATUM_DO: datum(r.DATUM_DO) }))
+      .sort((a, b) => String(a.DATUM_OD).localeCompare(String(b.DATUM_OD)));
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
       return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
-    const tours = (t as any[]).map((r): Tour => {
+    const tours = (t as any[]).map(bezPrefixu('TOUR')).filter(jeY)
+      .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
+      .map((r): Tour => {
       // kód tour z názvu ("MAXX Golf Tour 2026" -> "MAXX"); když název začíná "Golf Tour" (kód by byl prázdný),
       // použije se celý název bez roku, aby URL /tour/{rok}/{slug}/ nikdy neměla prázdný slug
       const nazev = String(r.NAZEV ?? '').trim();
-      const kod = nazev.replace(/\s*Golf Tour.*$/i, '').trim() || nazev.replace(/\s*\b(19|20)\d{2}\b\s*/g, ' ').trim() || `Tour ${r.TOUR_ID}`;
+      const bezRoku = nazev.replace(/\s*\b(19|20)\d{2}\b\s*/g, ' ').trim();
+      const kod = nazev.replace(/\s*Golf Tour.*$/i, '').trim().replace(/\s*\b(19|20)\d{2}\b\s*/g, ' ').trim() || bezRoku || `Tour ${r.TOUR_ID}`;
       const slug = slugify(kod) || `tour-${r.TOUR_ID}`;
       const bg = barva(r.BG_COLOR) ?? BARVY[slug] ?? '#1E5A3F';
       const fg = barva(r.COLOR) ?? '#FFFFFF';
-      return { ...r, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
+      // vítěz "---" / "-" / "?" = zatím neznámý
+      const vitez = String(r.VITEZ ?? '').trim();
+      return { ...r, VITEZ: /^[-–—?.\s]*$/.test(vitez) ? null : vitez, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
     });
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
