@@ -2,7 +2,7 @@
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
-import Mapa from '../../components/Mapa.astro';
+import { IKONY } from '../../lib/ikony';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
 import RegistraceForm from '../../components/RegistraceForm.astro';
@@ -26,13 +26,13 @@ const startovka = [
   t.STARTOVKA_FILE ? `<p><a class="btn btn-dark" href="${esc(t.STARTOVKA_FILE)}" target="_blank" rel="noopener" download>Startovka ke stažení</a></p>` : '',
   obrazek(t.STARTOVKA_IMG, `Startovní listina – ${nazevTurnaje(t)}`),
 ].join('');
-const catering = [naHtml(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('');
+const catering = [naOdrazky(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('');
 const zalozky = [
-  { nadpis: 'Program', obsah: naOdrazky(t.PROGRAM) },
-  { nadpis: 'Propozice', obsah: naOdrazky(t.PROPOZICE) },
-  { nadpis: 'Další', obsah: naOdrazky(t.OTHER) },
-  { nadpis: 'Startovka', obsah: startovka },
-  { nadpis: 'Catering', obsah: catering },
+  { nadpis: 'Program', ikona: IKONY.kalendar, obsah: naOdrazky(t.PROGRAM) },
+  { nadpis: 'Propozice', ikona: IKONY.pohar, obsah: naOdrazky(t.PROPOZICE) },
+  { nadpis: 'Další', ikona: IKONY.naradi, obsah: naOdrazky(t.OTHER) },
+  { nadpis: 'Startovka', ikona: IKONY.stopky, obsah: startovka },
+  { nadpis: 'Catering', ikona: IKONY.talir, obsah: catering },
 ];
 ---
 <Base title={nazevTurnaje(t)} description={bezHtml(t.INTRO_POPIS) ?? undefined}>
@@ -73,12 +73,6 @@ const zalozky = [
         </div>
       )}
       {t.VITEZ && <div class="card box"><h2>Vítěz</h2><p style="margin:0;font-size:20px;font-weight:600">{t.VITEZ}</p></div>}
-      {h?.lat != null && h?.lng != null && (
-        <div style="display:flex;flex-wrap:wrap;gap:24px">
-          <div style="flex:2 1 360px"><Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} /></div>
-          <div style="flex:1 1 240px"><Pocasi lat={h.lat} lng={h.lng} datum={t.DATUM_OD} /></div>
-        </div>
-      )}
     </main>
     <aside>
       <div class="card box cena-box">
@@ -94,8 +88,15 @@ const zalozky = [
           <a class="hriste-blok" href={`/hriste/${h.slug}/`}><HristeLogo h={h} size={64} /><h2>{h.NAZEV}</h2></a>
           {h.ADRESA && <span class="muted">{h.ADRESA}</span>}
           <a href={`/hriste/${h.slug}/`} style="font-weight:600">O hřišti →</a>
+          {h.lat != null && h.lng != null && (
+            <>
+              <iframe class="map map-aside" title={`Mapa: ${h.NAZEV}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${h.lat},${h.lng}&z=13&output=embed`}></iframe>
+              <a class="btn btn-tour btn-navigace" href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.spendlik} />Navigovat v Google Mapách</a>
+            </>
+          )}
         </div>
       )}
+      {h?.lat != null && h?.lng != null && <Pocasi lat={h.lat} lng={h.lng} datum={t.DATUM_OD} />}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (
