@@ -379,3 +379,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
   .tour-kal-row .kal-nazev-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .tour-kal-row .kal-sipka{margin-left:auto}
 }
+/* leták tour v záložce */
+.letak-img{display:block;max-width:100%;height:auto;border-radius:12px;box-shadow:0 1px 4px rgba(14,42,31,.15)}
+.letak-pdf{display:block;width:100%;height:80vh;min-height:520px;border:0;border-radius:12px;background:#f3f3f3;margin-bottom:12px}
+@media (max-width:640px){.letak-pdf{height:60vh;min-height:360px}}

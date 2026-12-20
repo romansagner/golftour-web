@@ -26,7 +26,17 @@ const naHtml = (v: unknown) => {
   const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
   return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 };
+// Leták (TOUR_LETAK_FILE): první záložka před propozicemi, jen když je vyplněný.
+// Hodnota = název souboru ve složce public/img/tour/letak/ (např. maxx_2026.pdf nebo maxx_2026.jpg), případně celá URL.
+const letakSoubor = String(tour.LETAK ?? '').trim();
+const letakUrl = !letakSoubor ? '' : /^(https?:)?\/\//i.test(letakSoubor) || letakSoubor.startsWith('/') ? letakSoubor : `/img/tour/letak/${letakSoubor.split(/[\\/]/).pop()}`;
+const letakEsc = letakUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const letakHtml = !letakUrl ? ''
+  : /\.pdf(\?|#|$)/i.test(letakUrl)
+    ? `<object class="letak-pdf" data="${letakEsc}#view=FitH" type="application/pdf"><p>Leták se v prohlížeči nedá zobrazit.</p></object><p><a class="btn btn-dark" href="${letakEsc}" target="_blank" rel="noopener">Otevřít leták (PDF)</a></p>`
+    : `<a href="${letakEsc}" target="_blank" rel="noopener"><img class="letak-img" src="${letakEsc}" alt="Leták ${tour.NAZEV.replace(/"/g, '&quot;')}" loading="lazy" /></a>`;
 const zalozky = [
+  { nadpis: 'LETÁK', obsah: letakHtml },
   { nadpis: 'TOUR', obsah: naHtml(tour.PROP_TOUR) },
   { nadpis: 'SYSTÉM', obsah: naHtml(tour.PROP_SYSTEM) },
   { nadpis: 'DALŠÍ', obsah: naHtml(tour.PROP_DALSI) },
@@ -84,7 +94,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
 
       {zalozky.length > 0 && (
         <div class="card box propozice">
-          <h2>Propozice</h2>
+          <h2>{letakHtml ? 'Leták a propozice' : 'Propozice'}</h2>
           <div class="zalozky">
             <div class="zalozky-hlavicka" role="tablist" aria-label="Propozice">
               {zalozky.map((z, i) => <button type="button" role="tab" id={`prop-tab-${i}`} aria-controls={`prop-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.nadpis}</button>)}
@@ -126,7 +136,6 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         <div class="price-row"><span class="muted">Počet turnajů</span><strong>{list.length}</strong></div>
         {finaliste && <div class="price-row"><span class="muted">Počet finalistů</span><strong>{finaliste}</strong></div>}
         <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ || '–'}</strong></div>
-        {tour.LETAK && <a class="btn btn-dark" href={tour.LETAK}>Leták tour</a>}
       </div>
     </aside>
   </div>
