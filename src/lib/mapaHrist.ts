@@ -13,7 +13,24 @@ const MAP_ID = (import.meta.env.PUBLIC_GOOGLE_MAPS_MAP_ID as string | undefined)
 
 export async function vytvorMapu(box: HTMLElement, body: BodHriste[], popup: (h: BodHriste) => string): Promise<Mapa> {
   if (KEY) {
-    try { return await googleMapa(box, body, popup); } catch (e) { console.warn('Google mapa se nenačetla, používám OpenStreetMap', e); box.innerHTML = ''; }
+    try {
+      const g = await googleMapa(box, body, popup);
+      // Google může klíč odmítnout až po vykreslení (např. doména náhledu není v omezeních klíče):
+      // pak mapu vyměníme za OpenStreetMap a zachováme aktuální výběr hřišť.
+      let aktivni: Mapa = g;
+      let posledni: Set<string> | undefined;
+      (window as any).gm_authFailure = async () => {
+        console.warn('Google Maps odmítly klíč, používám OpenStreetMap');
+        // nový prázdný kontejner místo původního, do kterého Google dál vykresluje chybové hlášení
+        const novy = box.cloneNode(false) as HTMLElement;
+        novy.removeAttribute('style');
+        box.replaceWith(novy);
+        const l = await leafletMapa(novy, body, popup);
+        aktivni = l;
+        if (posledni) l.ukaz(posledni);
+      };
+      return { ukaz(ids) { posledni = ids; aktivni.ukaz(ids); } };
+    } catch (e) { console.warn('Google mapa se nenačetla, používám OpenStreetMap', e); box.innerHTML = ''; }
   }
   return leafletMapa(box, body, popup);
 }
@@ -65,8 +82,9 @@ async function leafletMapa(box: HTMLElement, body: BodHriste[], popup: (h: BodHr
   const L = (await import('leaflet')).default;
   await import('leaflet/dist/leaflet.css');
   const map = L.map(box, { scrollWheelZoom: false }).setView([49.8, 15.5], 7);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', maxZoom: 18,
+  // CARTO dlaždice už bez klíče nefungují („API KEY REQUIRED“), proto standardní OpenStreetMap
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 18,
   }).addTo(map);
   const ikona = (h: BodHriste) => L.divIcon({ className: 'golf-pin', iconSize: [40, 48], iconAnchor: [14, 46], popupAnchor: [6, -40], html: pinSvg(barvaJamky(h.j)) });
   const markery = new Map<string, any>();
