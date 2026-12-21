@@ -33,7 +33,7 @@ const catering = [naOdrazky(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('
 const zalozky = [
   { nadpis: 'Program', ikona: IKONY.kalendar, obsah: naOdrazky(t.PROGRAM) },
   { nadpis: 'Propozice', ikona: IKONY.pohar, obsah: naOdrazky(t.PROPOZICE) },
-  { nadpis: 'Další', ikona: IKONY.naradi, obsah: naOdrazky(t.OTHER) },
+  { nadpis: 'Další', ikona: IKONY.plus, obsah: naOdrazky(t.OTHER) },
   { nadpis: 'Startovka', ikona: IKONY.stopky, obsah: startovka },
   { nadpis: 'Catering', ikona: IKONY.talir, obsah: catering },
 ];
@@ -46,7 +46,6 @@ const zalozky = [
       <div class="turnaj-titul">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
       <div class="facts">
         <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · ${casTurnaje(t)}`}</span>
-        {h && <span>{h.JAMEK} jamek</span>}
         {t.PRICE_FULL && <span>od <strong>{kc(t.PRICE_START ?? t.PRICE_FULL)}</strong></span>}
       </div>
       <div class="hero-actions">
@@ -68,6 +67,19 @@ const zalozky = [
     <main>
       <Zalozky id="turnaj" zalozky={zalozky} />
       {registrace && <RegistraceForm turnaj={nazevTurnaje(t)} url={t.url} konec={konec!} />}
+      {h && (
+        <div class="card box hriste-turnaj">
+          <a class="hriste-blok" href={`/hriste/${h.slug}/`}><HristeLogo h={h} size={64} /><h2>{h.NAZEV}</h2></a>
+          {h.ADRESA && <span class="muted">{h.ADRESA}</span>}
+          <a href={`/hriste/${h.slug}/`} style="font-weight:600">O hřišti →</a>
+          {h.lat != null && h.lng != null && (
+            <>
+              <iframe class="map map-hriste" title={`Mapa: ${h.NAZEV}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${h.lat},${h.lng}&z=13&output=embed`}></iframe>
+              <a class="btn btn-tour btn-navigace" href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.spendlik} />Navigovat v Google Mapách</a>
+            </>
+          )}
+        </div>
+      )}
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>
@@ -78,28 +90,6 @@ const zalozky = [
       {t.VITEZ && <div class="card box"><h2>Vítěz</h2><p style="margin:0;font-size:20px;font-weight:600">{t.VITEZ}</p></div>}
     </main>
     <aside>
-      <div class="card box cena-box">
-        <h2>Cena</h2>
-        {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
-        {t.PRICE_START && <div class="price-row"><span class="muted">Jen startovné (členové)</span><strong>{kc(t.PRICE_START)}</strong></div>}
-        {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Z kreditu partnera</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
-        {t.CGF_LINK ? <a class="btn btn-tour" href={t.CGF_LINK} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>
-                    : <span class="muted" style="font-size:14px">Registrace bude brzy otevřena.</span>}
-      </div>
-      {h && (
-        <div class="card box">
-          <a class="hriste-blok" href={`/hriste/${h.slug}/`}><HristeLogo h={h} size={64} /><h2>{h.NAZEV}</h2></a>
-          {h.ADRESA && <span class="muted">{h.ADRESA}</span>}
-          <a href={`/hriste/${h.slug}/`} style="font-weight:600">O hřišti →</a>
-          {h.lat != null && h.lng != null && (
-            <>
-              <iframe class="map map-aside" title={`Mapa: ${h.NAZEV}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${h.lat},${h.lng}&z=13&output=embed`}></iframe>
-              <a class="btn btn-tour btn-navigace" href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.spendlik} />Navigovat v Google Mapách</a>
-            </>
-          )}
-        </div>
-      )}
-      {h?.lat != null && h?.lng != null && <Pocasi lat={h.lat} lng={h.lng} datum={t.DATUM_OD} />}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (
@@ -110,6 +100,15 @@ const zalozky = [
         )}
         <a href={t.tour.url} style="font-weight:600">Všechny turnaje tour</a>
       </div>
+      <div class="card box cena-box">
+        <h2>Cena</h2>
+        {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
+        {t.PRICE_START && <div class="price-row"><span class="muted">Jen startovné (členové)</span><strong>{kc(t.PRICE_START)}</strong></div>}
+        {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Z kreditu partnera</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
+        {t.CGF_LINK ? <a class="btn btn-tour" href={t.CGF_LINK} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>
+                    : <span class="muted" style="font-size:14px">Registrace bude brzy otevřena.</span>}
+      </div>
+      {h?.lat != null && h?.lng != null && <Pocasi lat={h.lat} lng={h.lng} datum={t.DATUM_OD} />}
     </aside>
   </div>
 </Base>
