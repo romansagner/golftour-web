@@ -3,7 +3,7 @@
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data, datumKratke, nazevTurnaje, type Hrac, type Hriste } from '../../lib/db';
+import { data, datumKratke, jeHlavniKategorie, nazevTurnaje, type Hrac, type Hriste } from '../../lib/db';
 export async function getStaticPaths() {
   const { hraci } = await data();
   return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h } }));
@@ -12,6 +12,11 @@ const { h } = Astro.props as { h: Hrac };
 const cislo = (n: number | null | undefined) => (n == null ? '–' : String(n).replace('.', ','));
 const list = h.vysledky; // od nejnovějšího
 const turnaju = new Set(list.map((v) => v.TURNAJ_ID)).size;
+// přehled odehraných turnajů: jeden záznam za turnaj, výsledek z hlavní kategorie (když chybí, první kategorie hráče)
+const odehrane = [...new Set(list.map((v) => v.TURNAJ_ID))].map((id) => {
+  const vt = list.filter((v) => v.TURNAJ_ID === id);
+  return vt.find((v) => jeHlavniKategorie(v.KATEGORIE_NAZEV)) ?? vt[0];
+});
 const umisteni = list.filter((v) => v.PORADI_SORT != null);
 const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
 const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
@@ -72,10 +77,10 @@ const prvni = list[list.length - 1]?.HCP;
         </div>
       )}
       <div class="card box">
-        <h2>Odehrané turnaje ({turnaju})</h2>
+        <h2>Odehrané turnaje ({odehrane.length})</h2>
         <div class="tabulka-wrap"><table class="vysledky">
           <thead><tr><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th>Pořadí</th><th class="r">HCP</th><th class="r">Skóre</th><th class="r">HCP po</th></tr></thead>
-          <tbody>{list.map((v) => (
+          <tbody>{odehrane.map((v) => (
             <tr>
               <td style="white-space:nowrap">{datumKratke(v.turnaj.DATUM_OD)}</td>
               <td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td>

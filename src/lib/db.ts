@@ -149,6 +149,10 @@ export const naHtml = (v: unknown) => {
   return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 };
 
+/** Hlavní kategorie turnaje (EPIC A, MASTERS B, …). Vedlejší jsou BRUTTO STABLE, NETTO RÁNY, SENIOR MEN, LADIES a jejich varianty,
+ *  hraje se v nich souběžně s hlavní kategorií. */
+export const jeHlavniKategorie = (nazev: string) => !/^[^\p{L}]*(brutto|netto|senior|ladies)/iu.test(nazev);
+
 // Fotky hráčů: public/img/hrac/, název "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg); bez fotky default.jpg
 const HRAC_DIR = join(process.cwd(), 'public/img/hrac');
 const fotkyHracu = existsSync(HRAC_DIR) ? readdirSync(HRAC_DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)) : [];
