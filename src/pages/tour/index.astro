@@ -64,7 +64,7 @@ const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a,
       plocha.querySelectorAll<HTMLElement>('.tour-card').forEach((c) => {
         const ok = sedi(c); c.hidden = !ok; if (ok) n++;
       });
-      document.getElementById('plocha-nadpis')!.textContent = `${group}${rok ? ' ' + rok : ''} (${n})`;
+      document.getElementById('plocha-nadpis')!.textContent = `Přehled golfových tour: ${group}${rok ? ' ' + rok : ''}`;
       plocha.hidden = n === 0;
     }
     document.getElementById('empty')!.hidden = n > 0;
