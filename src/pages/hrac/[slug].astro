@@ -1,0 +1,102 @@
+---
+// Osobní stránka hráče: údaje z posledního turnaje, statistiky a přehled odehraných turnajů (z ccgt_VYSLEDKY).
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import HristeLogo from '../../components/HristeLogo.astro';
+import { data, datumKratke, nazevTurnaje, type Hrac, type Hriste } from '../../lib/db';
+export async function getStaticPaths() {
+  const { hraci } = await data();
+  return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h } }));
+}
+const { h } = Astro.props as { h: Hrac };
+const cislo = (n: number | null | undefined) => (n == null ? '–' : String(n).replace('.', ','));
+const list = h.vysledky; // od nejnovějšího
+const turnaju = new Set(list.map((v) => v.TURNAJ_ID)).size;
+const umisteni = list.filter((v) => v.PORADI_SORT != null);
+const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
+const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
+const stbl = list.filter((v) => v.HRACI_SYSTEM === 'Stableford' && v.SKORE != null);
+const rany = list.filter((v) => v.HRACI_SYSTEM !== 'Stableford' && v.SKORE != null && v.SKORE > 0); // 0 = nedohráno
+const nejStbl = stbl.reduce<(typeof list)[number] | null>((m, v) => (!m || v.SKORE! > m.SKORE! ? v : m), null);
+const nejRany = rany.reduce<(typeof list)[number] | null>((m, v) => (!m || v.SKORE! < m.SKORE! ? v : m), null);
+// nejlepší výsledky: nejlepší umístění, při shodě vyšší stableford / nižší počet ran, nejnovější první
+const nejlepsi = [...umisteni].sort((a, b) => a.PORADI_SORT! - b.PORADI_SORT! || (a.HRACI_SYSTEM === 'Stableford' ? (b.SKORE ?? 0) - (a.SKORE ?? 0) : (a.SKORE ?? 0) - (b.SKORE ?? 0)) || b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD)).slice(0, 5);
+// nejnavštěvovanější hřiště (podle počtu turnajů)
+const hm = new Map<number, { h: Hriste; n: number }>();
+for (const id of new Set(list.map((v) => v.TURNAJ_ID))) {
+  const x = list.find((v) => v.TURNAJ_ID === id)!.turnaj.hriste;
+  if (!x) continue;
+  const e = hm.get(x.HRISTE_ID) ?? { h: x, n: 0 }; e.n++; hm.set(x.HRISTE_ID, e);
+}
+const hriste = [...hm.values()].sort((a, b) => b.n - a.n || a.h.NAZEV.localeCompare(b.h.NAZEV, 'cs')).slice(0, 3);
+const prvni = list[list.length - 1]?.HCP;
+---
+<Base title={`${h.jmeno} – hráč`} description={`${h.jmeno}: odehrané turnaje GolfTour.cz, nejlepší výsledky a statistiky.`}>
+  <section class="hero hero-sm"><HeroSlides images={["kalendar"]} />
+    <div class="wrap">
+      <div class="crumbs"><a href="/kalendar/">Kalendář</a> / Hráči / {h.jmeno}</div>
+      <h1>{h.jmeno}</h1>
+      <div class="facts">
+        {h.klub && <span>Klub <strong>{h.klub}</strong></span>}
+        {h.clenske && <span>Členské číslo <strong>{h.clenske}</strong></span>}
+        <span>HCP <strong>{cislo(h.hcp)}</strong></span>
+      </div>
+    </div>
+  </section>
+  <div class="wrap detail">
+    <main>
+      <div class="card box">
+        <h2>Statistiky</h2>
+        <div class="hrac-staty">
+          <div><strong>{turnaju}</strong><span>odehraných turnajů</span></div>
+          <div><strong>{vyhry}</strong><span>{vyhry === 1 ? 'vítězství' : 'vítězství'} v kategorii</span></div>
+          <div><strong>{podia}</strong><span>umístění na stupních vítězů</span></div>
+          <div><strong>{nejStbl ? nejStbl.SKORE : '–'}</strong><span>nejlepší stableford</span></div>
+          {nejRany && <div><strong>{cislo(nejRany.SKORE)}</strong><span>nejméně ran</span></div>}
+          <div><strong>{cislo(prvni)} → {cislo(h.hcp)}</strong><span>HCP od prvního turnaje</span></div>
+        </div>
+      </div>
+      {nejlepsi.length > 0 && (
+        <div class="card box">
+          <h2>Nejlepší výsledky</h2>
+          <div class="tabulka-wrap"><table class="vysledky">
+            <thead><tr><th>Pořadí</th><th>Turnaj</th><th>Kategorie</th><th class="r">Skóre</th></tr></thead>
+            <tbody>{nejlepsi.map((v) => <tr><td class="poradi"><span class={`misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`}>{v.PORADI}</span></td><td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td><td>{v.KATEGORIE_NAZEV}</td><td class="r"><strong>{cislo(v.SKORE)}</strong></td></tr>)}</tbody>
+          </table></div>
+        </div>
+      )}
+      <div class="card box">
+        <h2>Odehrané turnaje ({turnaju})</h2>
+        <div class="tabulka-wrap"><table class="vysledky">
+          <thead><tr><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th>Pořadí</th><th class="r">HCP</th><th class="r">Skóre</th><th class="r">HCP po</th></tr></thead>
+          <tbody>{list.map((v) => (
+            <tr>
+              <td style="white-space:nowrap">{datumKratke(v.turnaj.DATUM_OD)}</td>
+              <td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td>
+              <td>{v.KATEGORIE_NAZEV}</td>
+              <td class="poradi"><span class={`misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`}>{v.PORADI}</span></td>
+              <td class="r">{cislo(v.HCP)}</td>
+              <td class="r"><strong>{cislo(v.SKORE)}</strong></td>
+              <td class="r">{cislo(v.HCP_PO)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      </div>
+    </main>
+    <aside>
+      {hriste.length > 0 && (
+        <div class="card box">
+          <h2>Nejčastější hřiště</h2>
+          {hriste.map((x) => <a class="hriste-blok" href={`/hriste/${x.h.slug}/`}><HristeLogo h={x.h} size={48} /><span><strong>{x.h.NAZEV}</strong><br /><span class="muted">{x.n} {x.n === 1 ? 'turnaj' : x.n < 5 ? 'turnaje' : 'turnajů'}</span></span></a>)}
+        </div>
+      )}
+      <div class="card box">
+        <h2>Údaje hráče</h2>
+        <div class="price-row"><span class="muted">Klub</span><strong>{h.klub ?? '–'}</strong></div>
+        <div class="price-row"><span class="muted">Členské číslo ČGF</span><strong>{h.clenske ?? '–'}</strong></div>
+        <div class="price-row"><span class="muted">Aktuální HCP</span><strong>{cislo(h.hcp)}</strong></div>
+        <span class="muted" style="font-size:14px">HCP po posledním turnaji podle výsledků ČGF.</span>
+      </div>
+    </aside>
+  </div>
+</Base>
