@@ -10,7 +10,7 @@ const zalozky = Astro.props.zalozky.filter((z) => z.obsah);
     {nadpis && <h2>{nadpis}</h2>}
     <div class="zalozky">
       <div class="zalozky-hlavicka" role="tablist" aria-label={nadpis ?? 'Informace'}>
-        {zalozky.map((z, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.ikona && <Fragment set:html={z.ikona} />}{z.nadpis}</button>)}
+        {zalozky.map((z, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} title={z.ikona ? z.nadpis : undefined} class={z.ikona ? 's-ikonou' : undefined}>{z.ikona && <Fragment set:html={z.ikona} />}<span class="zal-txt">{z.nadpis}</span></button>)}
       </div>
       {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
     </div>

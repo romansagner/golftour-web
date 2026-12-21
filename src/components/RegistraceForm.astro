@@ -1,7 +1,7 @@
 ---
-// Registrace až 4 hráčů do turnaje. Odesílá se přes Web3Forms (stejně jako formulář na stránce Kontakt),
+// Registrace až 4 hráčů do turnaje. Odesílá se přes Web3Forms (vlastní klíč, oddělený od formuláře na stránce Kontakt),
 // předmět e-mailu: "[REGISTRACE] Název turnaje".
-import { WEB3FORMS_KEY } from '../lib/formular';
+import { WEB3FORMS_REGISTRACE_KEY } from '../lib/formular';
 interface Props { turnaj: string; url: string; konec: string; }
 const { turnaj, url, konec } = Astro.props;
 const hraci = [1, 2, 3, 4];
@@ -10,7 +10,7 @@ const hraci = [1, 2, 3, 4];
   <h2>Registrace do turnaje</h2>
   <p class="muted" style="margin:0">Přihlaste až 4 hráče. Vyplňte jméno, příjmení, HCP a registrační číslo ČGF.</p>
   <form id="registraceForm" action="https://api.web3forms.com/submit" method="POST">
-    <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+    <input type="hidden" name="access_key" value={WEB3FORMS_REGISTRACE_KEY} />
     <input type="hidden" name="subject" value={`[REGISTRACE] ${turnaj}`} />
     <input type="hidden" name="from_name" value="GolfTour.cz – registrace" />
     <input type="hidden" name="Turnaj" value={turnaj} />
