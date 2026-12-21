@@ -325,6 +325,32 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
   .turnaj-hero .wrap>*{grid-column:1}
   .turnaj-hero .hero-actions{grid-column:2;grid-row:1 / span 4;align-self:end;flex-direction:column;align-items:flex-end;margin:0}
 }
+/* číslo turnaje v záhlaví (#148 = GLOBAL_SEQ) */
+.turnaj-cislo{font:700 56px/1 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.25);align-self:flex-end;margin-bottom:-8px}
+.turnaj-cislo span{color:var(--lime);font-size:.7em;margin-right:2px;vertical-align:.12em}
+@media (min-width:900px){
+  .turnaj-hero .wrap>.turnaj-cislo{grid-column:2;grid-row:1 / span 2;justify-self:end;align-self:start;font-size:clamp(72px,7vw,104px);margin:0}
+  .turnaj-hero .wrap>.turnaj-cislo~.hero-actions{grid-row:3 / span 3}
+}
+/* vítěz turnaje / tour: kruhová fotka */
+.vitez-box{align-items:center;text-align:center}
+.vitez-hlava{display:flex;flex-direction:column;align-items:center;gap:10px}
+.vitez-stitek{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.vitez-stitek .ico{width:18px;height:18px;color:var(--c,var(--green))}
+.vitez-foto{display:block;width:132px;height:132px;border-radius:50%;object-fit:cover;background:var(--line);box-shadow:0 0 0 4px #fff,0 0 0 7px var(--c,var(--lime))}
+.vitez-foto-link{border-radius:50%;margin:6px 0 2px}
+.vitez-foto-link:hover .vitez-foto{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--lime)}
+.vitez-jmeno{margin:0;font:700 20px/1.25 'Space Grotesk',sans-serif}
+.vitez-jmeno a{color:var(--ink)}
+.vitez-body{font:500 16px Inter,sans-serif;color:var(--muted);white-space:nowrap}
+.pecivo{display:flex;justify-content:center;gap:10px;width:100%;padding-top:14px;border-top:1px solid var(--line)}
+.vitez-box>.pecivo:first-child{border-top:0;padding-top:0}
+.pecivo-polozka{flex:1 1 0;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border-radius:14px;background:var(--bg)}
+.pecivo-polozka .pec{flex:none;width:44px;height:44px}
+.pecivo-polozka>span{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.pecivo-polozka strong{font:700 24px 'Space Grotesk',sans-serif}
+.pecivo-polozka small{font-size:12px;color:var(--muted)}
+.vitez-tour{padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .turnaj-hero .tour-link-hero{justify-self:start}.turnaj-hero .turnaj-h1{font-size:clamp(28px,3.2vw,40px)}
 
 /* detail tour: ročník a kalendář turnajů */

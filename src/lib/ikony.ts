@@ -21,6 +21,10 @@ export const IKONY = {
   dokument: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
   sipkaNahoru: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
   sipkaDolu: svg('<path d="M12 5v14M5 12l7 7 7-7"/>'),
+  // pletená houska (Kollinger housky) – barevný obrázek
+  houska: '<svg class="pec" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><ellipse cx="24" cy="38" rx="18" ry="3" fill="#000" opacity=".08"/><path d="M5 27c0-8 8.5-14 19-14s19 6 19 14c0 6-8.5 9-19 9S5 33 5 27z" fill="#D99A3E"/><path d="M8 25c1-6 8-10 16-10s15 4 16 10c-4 3-10 4-16 4s-12-1-16-4z" fill="#E9B45C"/><path d="M13 17.5c2 3 2.5 7 1.5 11M20 15c2.2 3.5 2.6 8 1.6 13M27.5 15c2 3.6 2.4 8.2 1.3 13.2M34.5 17.4c1.6 3.2 1.9 7 .8 11" fill="none" stroke="#A8661F" stroke-width="2" stroke-linecap="round"/><g fill="#FFF6DD"><circle cx="16" cy="21" r=".9"/><circle cx="23.5" cy="19" r=".9"/><circle cx="31" cy="21" r=".9"/><circle cx="19.5" cy="24.5" r=".8"/><circle cx="27" cy="24" r=".8"/></g></svg>',
+  // koláček s náplní – barevný obrázek
+  kolac: '<svg class="pec" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><ellipse cx="24" cy="39" rx="17" ry="3" fill="#000" opacity=".08"/><circle cx="24" cy="24" r="17" fill="#D99A3E"/><circle cx="24" cy="23" r="15.5" fill="#EBB968"/><circle cx="24" cy="23" r="8.5" fill="#7B2D4F"/><circle cx="24" cy="23" r="8.5" fill="none" stroke="#C98A3A" stroke-width="2"/><path d="M20.5 19.5c1.5-1.4 3.6-1.8 5.4-1" stroke="#B4577C" stroke-width="1.8" fill="none" stroke-linecap="round"/><g fill="#FFF6DD"><circle cx="13" cy="17" r="1"/><circle cx="34.5" cy="16" r="1"/><circle cx="35" cy="30" r="1"/><circle cx="14" cy="31" r="1"/><circle cx="24" cy="10.5" r="1"/><circle cx="24" cy="36" r="1"/></g></svg>',
   telefon: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
 };
 

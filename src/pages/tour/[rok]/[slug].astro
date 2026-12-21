@@ -113,12 +113,21 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
     </main>
     <aside class="tour-aside">
       <div class="card box tour-param">
+        {tour.vitez && (
+          <div class="vitez-hlava vitez-tour">
+            <span class="vitez-stitek"><Fragment set:html={IKONY.pohar} />Vítěz tour {tour.ROK}</span>
+            {tour.vitez.url
+              ? <a href={tour.vitez.url} class="vitez-foto-link"><img class="vitez-foto" src={tour.vitez.foto} alt={tour.vitez.jmeno} width="132" height="132" loading="lazy" /></a>
+              : <img class="vitez-foto" src={tour.vitez.foto} alt={tour.vitez.jmeno} width="132" height="132" loading="lazy" />}
+            <p class="vitez-jmeno">{tour.vitez.url ? <a href={tour.vitez.url}>{tour.vitez.jmeno}</a> : tour.vitez.jmeno}</p>
+          </div>
+        )}
         <h2>O tour</h2>
         <div class="price-row"><span class="muted">Rok</span><strong>{tour.ROK}</strong></div>
         {rocnik && <div class="price-row"><span class="muted">Ročník</span><strong>{rocnik}.</strong></div>}
         <div class="price-row"><span class="muted">Počet turnajů</span><strong>{list.length}</strong></div>
         {finaliste && <div class="price-row"><span class="muted">Počet finalistů</span><strong>{finaliste}</strong></div>}
-        <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ || '–'}</strong></div>
+        {!tour.vitez && <div class="price-row"><span class="muted">Vítěz</span><strong>–</strong></div>}
       </div>
       {finaliste && (
         <div class="card box finale-box">
