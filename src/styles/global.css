@@ -417,3 +417,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .propozice-text ul+a,.propozice-text ul+p{display:block;margin-top:18px}
 .propozice-text .odrazky-nadpis{margin:18px 0 8px;font-size:17px;color:var(--cd,var(--c,var(--green)))}
 .propozice-text .odrazky-nadpis:first-child{margin-top:0}
+.zalozky-hlavicka button .ico{width:24px;height:24px}
+.map-hriste{height:320px;margin-top:4px}
+.hriste-turnaj .btn-navigace{align-self:flex-start}
+@media (max-width:640px){.zalozky-hlavicka button.s-ikonou{padding:10px 14px}.zalozky-hlavicka button.s-ikonou .zal-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.zalozky-hlavicka button.s-ikonou .ico{width:26px;height:26px}}
