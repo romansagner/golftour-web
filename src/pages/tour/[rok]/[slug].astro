@@ -14,7 +14,9 @@ const { turnaje, tours } = await data();
 const list = turnaje.filter((z) => z.tourIds.includes(tour.TOUR_ID));
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 // všechny ročníky téže tour (včetně aktuálního), od nejstaršího
-const rocniky = tours.filter((t) => t.slug === tour.slug).sort((a, b) => a.ROK - b.ROK);
+const rocniky = tours.filter((t) => t.skupina === tour.skupina).sort((a, b) => a.ROK - b.ROK || a.SEQ - b.SEQ);
+const vRoce = (r: number) => rocniky.filter((t) => t.ROK === r).length;
+const stitek = (t: typeof tour) => vRoce(t.ROK) > 1 ? `${t.ROK} ${t.kod}` : String(t.ROK);
 const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 
 // Propozice: tři záložky TOUR / SYSTÉM / DALŠÍ ze sloupců PROP_TOUR, PROP_SYSTEM, PROP_DALSI (HTML).
@@ -65,8 +67,8 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         <nav class="tour-rocniky" aria-label="Ročníky tour">
           <span>Ročníky:</span>
           {rocniky.map((t) => t.TOUR_ID === tour.TOUR_ID
-            ? <span class="rok-chip rok-aktualni" aria-current="page">{t.ROK}</span>
-            : <a class="rok-chip" href={t.url}>{t.ROK}</a>)}
+            ? <span class="rok-chip rok-aktualni" aria-current="page" title={t.NAZEV}>{stitek(t)}</span>
+            : <a class="rok-chip" href={t.url} title={t.NAZEV}>{stitek(t)}</a>)}
         </nav>
       )}
     </div>
