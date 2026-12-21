@@ -10,15 +10,19 @@ const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a,
 <Base title="Golfové tour">
   <section class="hero hero-sm"><HeroSlides images={["tour"]} /><div class="wrap"><h1>Golfové tour</h1><p>Série turnajů podle ročníků.</p></div></section>
   <div class="wrap" style="padding-bottom:72px">
-    <form class="filterbar" id="filtry" onsubmit="return false" style="margin-top:32px">
-      <fieldset class="chips"><legend>Rok</legend>
-        <label><input type="radio" name="rok" value="" checked /><span>Všechny</span></label>
-        {roky.map((r) => <label><input type="radio" name="rok" value={r} /><span>{r}</span></label>)}
-      </fieldset>
-      <fieldset class="chips"><legend>Tour</legend>
-        <label><input type="radio" name="group" value="" checked /><span>Všechny</span></label>
-        {skupiny.map((t) => <label style={`--c:${t.bg};--fc:${t.fg}`}><input type="radio" name="group" value={t.skupina} /><span>{t.skupina}</span></label>)}
-      </fieldset>
+    <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false" style="margin-top:32px">
+      <label>Rok
+        <select name="rok">
+          <option value="">Všechny roky</option>
+          {roky.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </label>
+      <label>Tour
+        <select name="group">
+          <option value="">Všechny tour</option>
+          {skupiny.map((t) => <option value={t.skupina}>{t.skupina}</option>)}
+        </select>
+      </label>
       <button type="reset" class="f-reset">Zrušit filtry</button>
     </form>
     {roky.map((rok) => (

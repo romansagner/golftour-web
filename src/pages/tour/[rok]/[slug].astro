@@ -13,7 +13,8 @@ const { tour } = Astro.props as { tour: Tour };
 const { turnaje, tours } = await data();
 const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
-const jineRoky = tours.filter((t) => t.slug === tour.slug && t.TOUR_ID !== tour.TOUR_ID);
+// všechny ročníky téže tour (včetně aktuálního), od nejstaršího
+const rocniky = tours.filter((t) => t.slug === tour.slug).sort((a, b) => a.ROK - b.ROK);
 const tvar = (n: number) => (n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů');
 
 // Propozice: tři záložky TOUR / SYSTÉM / DALŠÍ ze sloupců PROP_TOUR, PROP_SYSTEM, PROP_DALSI (HTML).
@@ -60,7 +61,14 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       <h1>{tour.NAZEV}</h1>
       {tour.POPIS && <p>{tour.POPIS}</p>}
       {tour.VITEZ && <div class="tour-vitez tour-vitez-hero"><span class="tour-vitez-ico" set:html={IKONY.pohar} /><span><span>Vítěz tour {tour.ROK}</span><strong>{tour.VITEZ}</strong></span></div>}
-      {jineRoky.length > 0 && <div class="crumbs">Další ročníky: {jineRoky.map((t) => <a href={t.url} style="margin-right:10px">{t.ROK}</a>)}</div>}
+      {rocniky.length > 1 && (
+        <nav class="tour-rocniky" aria-label="Ročníky tour">
+          <span>Ročníky:</span>
+          {rocniky.map((t) => t.TOUR_ID === tour.TOUR_ID
+            ? <span class="rok-chip rok-aktualni" aria-current="page">{t.ROK}</span>
+            : <a class="rok-chip" href={t.url}>{t.ROK}</a>)}
+        </nav>
+      )}
     </div>
   </section>
   <div class="wrap detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
@@ -97,17 +105,6 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </div>
       )}
 
-      {finaliste && (
-        <div class="card box finale-box">
-          <span class="finale-ico" set:html={IKONY.pohar} />
-          <div>
-            <h2>Finále sezony</h2>
-            {finCislo != null
-              ? <p>Na finále na závěr sezony postupuje <strong>{finCislo} {tvarHrac(finCislo)}</strong> této tour.</p>
-              : <p>Na finále na závěr sezony postupuje: <strong>{finaliste}</strong></p>}
-          </div>
-        </div>
-      )}
 
       {body.length > 0 && (
         <section class="card box">
@@ -130,6 +127,17 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         {finaliste && <div class="price-row"><span class="muted">Počet finalistů</span><strong>{finaliste}</strong></div>}
         <div class="price-row"><span class="muted">Vítěz</span><strong>{tour.VITEZ || '–'}</strong></div>
       </div>
+      {finaliste && (
+        <div class="card box finale-box">
+          <span class="finale-ico" set:html={IKONY.pohar} />
+          <div>
+            <h2>Finále sezony</h2>
+            {finCislo != null
+              ? <p>Na finále na závěr sezony postupuje <strong>{finCislo} {tvarHrac(finCislo)}</strong> této tour.</p>
+              : <p>Na finále na závěr sezony postupuje: <strong>{finaliste}</strong></p>}
+          </div>
+        </div>
+      )}
     </aside>
   </div>
 </Base>
