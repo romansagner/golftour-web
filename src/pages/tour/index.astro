@@ -33,6 +33,12 @@ const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a,
         </div>
       </section>
     ))}
+    <section class="tour-plocha" id="plocha" style="margin-top:40px" hidden>
+      <h2 style="font-size:32px;margin-bottom:18px" id="plocha-nadpis"></h2>
+      <div class="grid grid-4">
+        {tours.map((t) => <TourCard t={t} turnaje={turnaje} />)}
+      </div>
+    </section>
     <p class="muted empty" id="empty" hidden>Žádná tour neodpovídá filtru.</p>
   </div>
 </Base>
@@ -41,15 +47,26 @@ const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a,
   function render() {
     const f = new FormData(form);
     const rok = String(f.get('rok') ?? ''), group = String(f.get('group') ?? '');
+    const plocha = document.getElementById('plocha')!;
+    const ploche = !!group;
+    plocha.hidden = !ploche;
     let n = 0;
+    const sedi = (c: HTMLElement) => (!rok || c.dataset.rok === rok) && (!group || c.dataset.group === group);
     document.querySelectorAll<HTMLElement>('.rocnik').forEach((s) => {
       let v = 0;
       s.querySelectorAll<HTMLElement>('.tour-card').forEach((c) => {
-        const ok = (!rok || c.dataset.rok === rok) && (!group || c.dataset.group === group);
+        const ok = !ploche && sedi(c);
         c.hidden = !ok; if (ok) v++;
       });
       s.hidden = v === 0; n += v;
     });
+    if (ploche) {
+      plocha.querySelectorAll<HTMLElement>('.tour-card').forEach((c) => {
+        const ok = sedi(c); c.hidden = !ok; if (ok) n++;
+      });
+      document.getElementById('plocha-nadpis')!.textContent = `Přehled golfových tour: ${group}${rok ? ' ' + rok : ''}`;
+      plocha.hidden = n === 0;
+    }
     document.getElementById('empty')!.hidden = n > 0;
   }
   form.addEventListener('change', render);
