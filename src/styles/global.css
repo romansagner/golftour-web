@@ -454,3 +454,31 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 .misto{display:inline-block;min-width:28px;text-align:center}
 .misto.m1,.misto.m2,.misto.m3{padding:2px 8px;border-radius:999px;font-weight:700}
 .misto.m1{background:#F5D76E;color:#5A4500}.misto.m2{background:#DADDE2;color:#3A3F47}.misto.m3{background:#E7B58A;color:#5A3210}
+/* kalendář: maticový pohled (řádky = týdny, sloupce = Po–Ne) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#matice[hidden],.cal-list[hidden],.filterbar[hidden]{display:none}
+#km-mesice{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:28px 32px;margin-top:20px}
+.km-mesic h2{font-size:24px;margin:0 0 10px}
+.km-wrap{overflow-x:auto}
+.km-tab{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.km-tab th{text-align:center;padding:4px 0;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.km-tab th.vikend{color:var(--green)}
+.km-tab td{height:72px;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;vertical-align:top;position:relative;overflow:hidden}
+.km-tab td.vikend{background:#FAFBF7}
+.km-tab td.mimo{background:transparent;border-color:transparent;opacity:.35}
+.km-tab td.dnes{box-shadow:inset 0 0 0 2px var(--ink)}
+.km-tab td > .km-datum{display:block;padding:5px 7px}
+.km-datum{font:600 13px 'Space Grotesk',sans-serif}
+.km-tab td.ma-turnaj{border-color:transparent;padding:0}
+.km-tab td.ma-turnaj > a + a{border-top:2px solid #fff}
+.km-turnaj{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:72px;padding:5px 4px;box-sizing:border-box;background:var(--c);color:var(--fc);text-decoration:none;position:relative}
+.ma-turnaj > a:not(:only-child){min-height:52px}
+.km-turnaj:hover{color:var(--fc);filter:brightness(1.08)}
+.km-turnaj .km-datum{position:absolute;top:4px;left:6px}
+.km-logo{display:flex;align-items:center;justify-content:center;width:44px;height:30px;background:#fff;border-radius:6px;overflow:hidden;margin-top:12px}
+.km-logo img{width:100%;height:100%;object-fit:contain}
+.km-logo-prazdne{font-size:16px}
+.km-kod{font-size:10px;font-weight:700;line-height:1.1;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:520px){.km-tab{border-spacing:2px}.km-tab td,.km-turnaj{min-height:56px;height:56px}.km-logo{width:34px;height:24px}.km-kod{display:none}.km-datum{font-size:11px}}
+.tabs button .ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+@media (max-width:520px){.tabs button{padding:10px 8px;flex:1}.tabs button .ico{display:block;margin:0 auto 4px}}
