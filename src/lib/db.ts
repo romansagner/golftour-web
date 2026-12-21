@@ -19,7 +19,11 @@ export interface Vitez { jmeno: string; foto: string; url: string | null; }
 /** Výsledek hráče v jedné kategorii turnaje (ccgt_VYSLEDKY, z výsledkové listiny ČGF). */
 export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: number; KATEGORIE_ID: number; KATEGORIE_SEQ: number | null; KATEGORIE_NAZEV: string; HRACI_SYSTEM: string | null; HRA_S_HCP: 'Y' | 'N' | null; S_UPRAVOU_HCP: 'Y' | 'N' | null; PORADI: string; PORADI_SORT: number | null; JMENO: string; GOLFER_ID: number | null; KLUB: string | null; CLENSKE_CISLO: string | null; HCP: number | null; KOLO1: string | null; KOLO2: string | null; KOLO3: string | null; SKORE: number | null; HCP_PO: number | null; CGF_LINK: string | null; hracUrl: string | null; turnaj: Turnaj; }
 /** Hráč poskládaný z výsledků (klíč = GOLFER_ID z ČGF). */
-export interface Hrac { GOLFER_ID: number; jmeno: string; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[]; }
+export interface Hrac { GOLFER_ID: number; jmeno: string;
+  /** jméno pro přehled hráčů: "SÁGNER Roman" -> "Ságner Roman" */
+  prijmeniJmeno: string;
+  /** fotka z public/img/hrac/, null = hráč fotku nemá */
+  foto: string | null; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[]; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -159,6 +163,8 @@ function fotoSoubor(v: unknown): string | null {
 const fotoHrace = (id: number) => { const x = fotkyHracu.find((y) => y.startsWith(`${id}-`) || y.replace(/\.[^.]+$/, '') === String(id)); return x ? `/img/hrac/${encodeURIComponent(x)}` : null; };
 // Jméno bez ohledu na pořadí, velikost písmen a diakritiku: "Roman Ságner" = "SÁGNER Roman"
 const klicJmena = (s: string) => slugify(s).split('-').filter(Boolean).sort().join(' ');
+// Příjmení je ve výsledcích verzálkami; iniciály ("J.") a zbytek jména zůstanou beze změny
+const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.slice(1).toLocaleLowerCase('cs'));
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
@@ -280,7 +286,7 @@ async function load() {
     const hraci: Hrac[] = [...hm].map(([id, list]) => {
       list.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD) || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0));
       const p = list[0];
-      return { GOLFER_ID: id, jmeno: p.JMENO, klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list };
+      return { GOLFER_ID: id, jmeno: p.JMENO, prijmeniJmeno: bezVerzalek(p.JMENO), foto: fotoHrace(id), klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list };
     });
     // vítězové turnajů a tour: hráč podle jména (pořadí jména nehraje roli), přednostně z výsledků daného turnaje / tour;
     // fotka: VITEZ_FOTO, jinak fotka hráče podle GOLFER_ID, jinak default.jpg

@@ -1,0 +1,81 @@
+---
+// Přehled hráčů: všichni, kdo jsou ve výsledcích (ccgt_VYSLEDKY) a mají osobní stránku; hledání ve jménech a výběr podle písmene.
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import { data } from '../../lib/db';
+const { hraci } = await data();
+// česká abeceda: Č, Ř, Š, Ž a Ch jsou samostatná písmena, ostatní diakritika (Á, É, Ď…) patří k základnímu písmenu
+const ABECEDA = ['A', 'B', 'C', 'Č', 'D', 'E', 'F', 'G', 'H', 'Ch', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'Ř', 'S', 'Š', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Ž'];
+const pismeno = (jmeno: string) => {
+  if (/^ch/i.test(jmeno)) return 'Ch';
+  const p = jmeno.charAt(0).toUpperCase();
+  return ABECEDA.includes(p) ? p : p.normalize('NFD').charAt(0);
+};
+const serazeni = [...hraci].sort((a, b) => a.prijmeniJmeno.localeCompare(b.prijmeniJmeno, 'cs'));
+const skupiny = ABECEDA.map((p) => ({ p, hraci: serazeni.filter((h) => pismeno(h.prijmeniJmeno) === p) }));
+const ostatni = serazeni.filter((h) => !ABECEDA.includes(pismeno(h.prijmeniJmeno)));
+if (ostatni.length) skupiny.push({ p: '#', hraci: ostatni });
+---
+<Base title="Hráči" description="Všichni hráči, kteří s námi odehráli golfové turnaje GolfTour.cz. Výsledky, statistiky a osobní stránky hráčů.">
+  <div class="sekce-hrac">
+    <section class="hero hero-sm"><HeroSlides images={["hrac"]} tint="#06454B" /><div class="wrap"><h1>Hráči</h1><p>Všichni, kdo s námi hráli a mají výsledky v našich turnajích.</p></div></section>
+    <div class="wrap section">
+      <form class="hrac-hledat" id="hledat" role="search">
+        <label for="q">Najít hráče</label>
+        <input type="search" id="q" name="q" placeholder="Zadejte část jména nebo příjmení" autocomplete="off" />
+      </form>
+      <div class="pismena" id="pismena" role="group" aria-label="Počáteční písmeno příjmení">
+        <button type="button" data-p="" aria-pressed="true">Vše</button>
+        {skupiny.map((g) => <button type="button" data-p={g.p} aria-pressed="false" disabled={g.hraci.length === 0}>{g.p}</button>)}
+      </div>
+      <p class="muted hrac-pocet" id="pocet" aria-live="polite">Počet hráčů: {serazeni.length}</p>
+      {skupiny.filter((g) => g.hraci.length).map((g) => (
+        <section class="hrac-skupina" data-p={g.p}>
+          <h2>{g.p}</h2>
+          <ul class="hrac-seznam">{g.hraci.map((h) => <li><a href={h.url}>{h.prijmeniJmeno}</a></li>)}</ul>
+        </section>
+      ))}
+      <p class="empty" id="empty" hidden>Žádný hráč tomuto jménu neodpovídá.</p>
+    </div>
+  </div>
+</Base>
+<script>
+  // hledání bez ohledu na diakritiku, velikost písmen a pořadí slov ("roman sag" najde Ságner Roman)
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const pole = document.getElementById('q') as HTMLInputElement;
+  const tlacitka = [...document.querySelectorAll<HTMLButtonElement>('#pismena button')];
+  const skupiny = [...document.querySelectorAll<HTMLElement>('.hrac-skupina')].map((el) => ({
+    el, p: el.dataset.p!, hraci: [...el.querySelectorAll('li')].map((li) => ({ li, k: norm(li.textContent!) })),
+  }));
+  let p = '';
+  const render = () => {
+    const slova = norm(pole.value).split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const s of skupiny) {
+      let vidno = 0;
+      for (const h of s.hraci) {
+        const ok = (!p || s.p === p) && slova.every((w) => h.k.includes(w));
+        h.li.hidden = !ok;
+        if (ok) vidno++;
+      }
+      s.el.hidden = vidno === 0;
+      n += vidno;
+    }
+    tlacitka.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+    document.getElementById('pocet')!.textContent = `Počet hráčů: ${n}`;
+    document.getElementById('empty')!.hidden = n > 0;
+    // výběr zůstane v adrese, aby se po návratu z detailu hráče obnovil
+    const u = new URLSearchParams();
+    if (p) u.set('pismeno', p);
+    if (slova.length) u.set('q', pole.value.trim());
+    history.replaceState(null, '', u.size ? `#${u}` : location.pathname);
+  };
+  // text hledá vždy mezi všemi hráči, písmeno naopak zruší hledaný text
+  pole.addEventListener('input', () => { p = ''; render(); });
+  document.getElementById('hledat')!.addEventListener('submit', (e) => e.preventDefault());
+  tlacitka.forEach((b) => b.addEventListener('click', () => { p = b.dataset.p!; pole.value = ''; render(); }));
+  const start = new URLSearchParams(location.hash.slice(1));
+  pole.value = start.get('q') ?? '';
+  p = tlacitka.some((b) => !b.disabled && b.dataset.p === start.get('pismeno')) ? start.get('pismeno')! : '';
+  render();
+</script>
