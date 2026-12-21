@@ -17,6 +17,15 @@ for (const t of turnaje) {
   mesice.get(k)!.push(t);
 }
 const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
+// data pro maticový kalendář (záložka Kalendář) – vykreslí se v prohlížeči podle filtrů
+const aktRok = Number(today.slice(0, 4));
+const rokyKal = [...new Set([aktRok, ...turnaje.map((t) => Number(t.DATUM_OD.slice(0, 4)))])].sort((a, b) => b - a);
+const kalData = turnaje.map((t) => ({
+  od: t.DATUM_OD, do: konec(t), url: t.url, nazev: nazevTurnaje(t),
+  hriste: t.hriste?.NAZEV ?? null, logo: t.hriste?.logo ?? null,
+  toury: t.toury.map((x) => ({ g: x.skupina, kod: x.kod, bg: x.bg, fg: x.fg })),
+}));
+const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
 ---
 <Base title="Kalendář turnajů">
   <section class="hero hero-sm"><HeroSlides images={["kalendar"]} /><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje našich tour na jednom místě.</p></div></section>
@@ -24,6 +33,7 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci">Budoucí turnaje <span class="count"></span></button>
       <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule">Minulé turnaje <span class="count"></span></button>
+      <button role="tab" id="tab-kalendar" aria-selected="false" data-tab="kalendar">Kalendář</button>
     </div>
     <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false">
       <label class="f-rok" hidden>Rok
@@ -70,6 +80,29 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
       ))}
     </div>
     <p class="muted empty" id="empty" hidden>Žádné turnaje neodpovídají filtru.</p>
+    <div id="matice" hidden>
+      <form class="filterbar filterbar-rolety" id="kal-filtry" onsubmit="return false">
+        <label>Rok
+          <select name="rok">
+            {rokyKal.map((r) => <option value={r} selected={r === aktRok}>{r}</option>)}
+          </select>
+        </label>
+        <label>Měsíc
+          <select name="mesic">
+            <option value="">Vše</option>
+            {MESICE.map((m, i) => <option value={i + 1}>{m}</option>)}
+          </select>
+        </label>
+        <label>Tour
+          <select name="group">
+            <option value="">Vše</option>
+            {skupiny.map((t) => <option value={t.skupina}>{t.skupina}</option>)}
+          </select>
+        </label>
+      </form>
+      <div id="km-mesice"></div>
+    </div>
+    <script type="application/json" id="kal-data" set:html={kalJson} />
   </div>
 </Base>
 <script>
@@ -80,15 +113,20 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
   const rows = [...list.querySelectorAll<HTMLElement>('.cal-row')];
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
   const today = new Date().toISOString().slice(0, 10) || root.dataset.today!;
-  let tab = location.hash === '#minule' ? 'minule' : 'budouci';
+  let tab = location.hash === '#minule' ? 'minule' : location.hash === '#kalendar' ? 'kalendar' : 'budouci';
 
   const jeBudouci = (r: HTMLElement) => r.dataset.end! >= today;
   tabs.forEach((b) => {
+    if (!b.querySelector('.count')) return;
     const n = rows.filter((r) => (b.dataset.tab === 'budouci') === jeBudouci(r)).length;
     b.querySelector('.count')!.textContent = String(n);
   });
 
+  const matice = document.getElementById('matice')!;
   function render() {
+    const kal = tab === 'kalendar';
+    matice.hidden = !kal; list.hidden = kal; form.hidden = kal;
+    if (kal) { document.getElementById('empty')!.hidden = true; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); renderKal(); return; }
     const f = new FormData(form);
     const rok = tab === 'minule' ? String(f.get('rok') ?? '') : '';
     const group = String(f.get('group') ?? '');
@@ -108,8 +146,69 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
     empty.hidden = vidno > 0;
     empty.textContent = rok || group || mesic ? 'Žádné turnaje neodpovídají filtru.' : tab === 'budouci' ? 'Další turnaje zatím nejsou vypsané. Podívejte se na minulé turnaje.' : 'Zatím tu nejsou žádné odehrané turnaje.';
   }
-  tabs.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; history.replaceState(null, '', tab === 'minule' ? '#minule' : location.pathname); render(); }));
+  tabs.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; history.replaceState(null, '', tab === 'budouci' ? location.pathname : `#${tab}`); render(); }));
   form.addEventListener('change', render);
+
+  // ---- maticový kalendář: řádky = týdny, sloupce = Po–Ne ----
+  type KT = { od: string; do: string; url: string; nazev: string; hriste: string | null; logo: string | null; toury: { g: string; kod: string; bg: string; fg: string }[] };
+  const kalTurnaje: KT[] = JSON.parse(document.getElementById('kal-data')!.textContent || '[]');
+  const kalForm = document.getElementById('kal-filtry') as HTMLFormElement;
+  const kalBox = document.getElementById('km-mesice')!;
+  const MES = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+  const DNY = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
+  const DEN = 86400000;
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const ms = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  function renderKal() {
+    const f = new FormData(kalForm);
+    const rok = Number(f.get('rok'));
+    const mesic = Number(f.get('mesic') || 0);
+    const group = String(f.get('group') ?? '');
+    // den -> turnaje (vícedenní turnaj se ukáže v každém svém dni)
+    const podleDne = new Map<string, { t: KT; tour: KT['toury'][number] }[]>();
+    for (const t of kalTurnaje) {
+      const tour = group ? t.toury.find((x) => x.g === group) : t.toury[0];
+      if (!tour || t.do.slice(0, 4) < String(rok) || t.od.slice(0, 4) > String(rok)) continue;
+      for (let d = ms(t.od); d <= ms(t.do); d += DEN) {
+        const k = iso(d);
+        if (!podleDne.has(k)) podleDne.set(k, []);
+        podleDne.get(k)!.push({ t, tour });
+      }
+    }
+    const mesice = mesic ? [mesic] : MES.map((_, i) => i + 1);
+    let html = '';
+    for (const m of mesice) {
+      const prvni = Date.UTC(rok, m - 1, 1);
+      const posledni = Date.UTC(rok, m, 0);
+      let d = prvni - ((new Date(prvni).getUTCDay() + 6) % 7) * DEN;
+      let radky = '';
+      while (d <= posledni) {
+        let bunky = '';
+        for (let i = 0; i < 7; i++, d += DEN) {
+          const k = iso(d);
+          const mimo = d < prvni || d > posledni;
+          const cls = ['km-den', mimo && 'mimo', i >= 5 && 'vikend', k === today && 'dnes'].filter(Boolean).join(' ');
+          const vDen = mimo ? [] : podleDne.get(k) ?? [];
+          const tt = vDen.map(({ t, tour }, j) => {
+            const popis = [t.nazev, t.hriste].filter(Boolean).join(' – ');
+            const logo = t.logo ? `<span class="km-logo"><img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async"></span>` : '<span class="km-logo km-logo-prazdne" aria-hidden="true">⛳</span>';
+            return `<a class="km-turnaj" href="${esc(t.url)}" title="${esc(popis)}" style="--c:${esc(tour.bg)};--fc:${esc(tour.fg)}">${j === 0 ? `<span class="km-datum">${new Date(d).getUTCDate()}.</span>` : ''}${logo}<span class="km-kod">${esc(tour.kod)}</span><span class="sr-only">${esc(popis)}</span></a>`;
+          }).join('');
+          bunky += `<td class="${cls}${tt ? ' ma-turnaj' : ''}">${tt || `<span class="km-datum">${new Date(d).getUTCDate()}.</span>`}</td>`;
+        }
+        radky += `<tr>${bunky}</tr>`;
+      }
+      html += `<section class="km-mesic"><h2>${MES[m - 1]} ${rok}</h2><div class="km-wrap"><table class="km-tab"><thead><tr>${DNY.map((x, i) => `<th${i >= 5 ? ' class="vikend"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${radky}</tbody></table></div></section>`;
+    }
+    kalBox.innerHTML = html;
+  }
+  kalForm.addEventListener('change', renderKal);
+  // výchozí rok = aktuální rok podle prohlížeče (web se sestavuje dopředu)
+  const rokSel = kalForm.elements.namedItem('rok') as HTMLSelectElement;
+  const rokTed = today.slice(0, 4);
+  if ([...rokSel.options].some((o) => o.value === rokTed)) rokSel.value = rokTed;
   form.addEventListener('reset', () => setTimeout(render));
   render();
 </script>

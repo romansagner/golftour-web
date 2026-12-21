@@ -27,7 +27,7 @@ npm run build          # výsledný web ve složce dist/
 | Adresa | Obsah |
 | --- | --- |
 | `/` | úvod: nejbližší turnaje, tour aktuálního ročníku |
-| `/kalendar/` | všechny turnaje po měsících |
+| `/kalendar/` | všechny turnaje po měsících; záložka Kalendář (`/kalendar/#kalendar`) = maticový kalendář s filtry rok / měsíc / tour |
 | `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail s mapou a počasím |
