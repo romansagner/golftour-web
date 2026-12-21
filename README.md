@@ -32,4 +32,6 @@ npm run build          # výsledný web ve složce dist/
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail s mapou a počasím |
 
+Fotky hráčů (vítězové turnajů a tour) jsou v `public/img/hrac/` s názvem `{GOLFER_ID}-{jmeno}.jpg` (např. `5602-sagner-roman.jpg`); bez fotky se použije `default.jpg`. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.
+
 Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.

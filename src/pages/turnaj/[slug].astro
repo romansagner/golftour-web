@@ -45,6 +45,8 @@ const vysledkyZalozky = [...kategorie.values()]
     const radky = list.map((v) => `<tr><td class="poradi"><span class="misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}">${esc(v.PORADI)}</span></td><td class="jmeno">${v.hracUrl ? `<a href="${v.hracUrl}">${esc(v.JMENO)}</a>` : esc(v.JMENO)}</td><td>${esc(v.KLUB ?? '')}</td><td>${esc(v.CLENSKE_CISLO ?? '')}</td><td class="r">${cislo(v.HCP)}</td>${kol.map((n) => `<td class="r">${esc((v as any)[`KOLO${n}`] ?? '')}</td>`).join('')}<td class="r"><strong>${cislo(v.SKORE)}</strong></td><td class="r">${cislo(v.HCP_PO)}</td></tr>`).join('');
     return { nadpis: k.KATEGORIE_NAZEV || 'Výsledky', obsah: `${param}<div class="tabulka-wrap"><table class="vysledky"><thead>${hlava}</thead><tbody>${radky}</tbody></table></div>` };
   });
+const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
+const vitezBlok = !!(t.vitez || t.HOUSKY || t.KOLACKY);
 const zalozky = [
   { nadpis: 'Program', ikona: IKONY.kalendar, obsah: naOdrazky(t.PROGRAM) },
   { nadpis: 'Propozice', ikona: IKONY.pohar, obsah: naOdrazky(t.PROPOZICE) },
@@ -56,6 +58,7 @@ const zalozky = [
 <Base title={nazevTurnaje(t)} description={bezHtml(t.INTRO_POPIS) ?? undefined}>
   <section class="hero hero-sm turnaj-hero"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
+      {t.cislo && <div class="turnaj-cislo" title={`${t.cislo}. turnaj ${t.tour.skupina} od prvního ročníku`}><span>#</span>{t.cislo}</div>}
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
       <div class="tour-linky-hero">
         {t.toury.map((x) => <a class="pill tour-link-hero" href={x.url} title={`Přejít na ${x.NAZEV}`} style={`background:${x.bg};color:${x.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{x.NAZEV.toUpperCase()}</a>)}
@@ -105,9 +108,30 @@ const zalozky = [
           {t.POPIS && <div class="html-text muted" set:html={t.POPIS} />}
         </div>
       )}
-      {t.VITEZ && <div class="card box"><h2>Vítěz</h2><p style="margin:0;font-size:20px;font-weight:600">{t.VITEZ}</p></div>}
     </main>
     <aside>
+      {vitezBlok && (
+        <div class="card box vitez-box">
+          {t.vitez && (
+            <div class="vitez-hlava">
+              <span class="vitez-stitek"><Fragment set:html={IKONY.pohar} />Vítěz turnaje</span>
+              {t.vitez.url
+                ? <a href={t.vitez.url} class="vitez-foto-link"><img class="vitez-foto" src={t.vitez.foto} alt={t.vitez.jmeno} width="132" height="132" loading="lazy" /></a>
+                : <img class="vitez-foto" src={t.vitez.foto} alt={t.vitez.jmeno} width="132" height="132" loading="lazy" />}
+              <p class="vitez-jmeno">
+                {t.vitez.url ? <a href={t.vitez.url}>{t.vitez.jmeno}</a> : <strong>{t.vitez.jmeno}</strong>}
+                {t.VITEZ_BODY && <span class="vitez-body"> ({t.VITEZ_BODY} {tvarBody(t.VITEZ_BODY)})</span>}
+              </p>
+            </div>
+          )}
+          {(t.HOUSKY || t.KOLACKY) && (
+            <div class="pecivo">
+              {t.HOUSKY && <div class="pecivo-polozka" title="Počet Kollinger housek v turnaji"><Fragment set:html={IKONY.houska} /><span><strong>{t.HOUSKY}</strong><small>Kollinger housek</small></span></div>}
+              {t.KOLACKY && <div class="pecivo-polozka" title="Počet koláčků v turnaji"><Fragment set:html={IKONY.kolac} /><span><strong>{t.KOLACKY}</strong><small>koláčků</small></span></div>}
+            </div>
+          )}
+        </div>
+      )}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (

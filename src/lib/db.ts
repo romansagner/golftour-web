@@ -2,14 +2,19 @@
 // Připojení se bere z proměnných prostředí DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
 // (lokálně ze souboru .env, na Cloudflare z nastavení buildu).
 import mysql from 'mysql2/promise';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
-  toury: Tour[]; tourIds: number[]; }
+  toury: Tour[]; tourIds: number[];
+  VITEZ_BODY?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
+  /** pořadové číslo turnaje v rámci skupiny tour od prvního ročníku (ccgt_TURNAJ_TOUR.GLOBAL_SEQ hlavní tour) */
+  cislo: number | null; vitez: Vitez | null; }
+/** Vítěz turnaje / tour: jméno z DB, kruhová fotka (public/img/hrac/) a odkaz na profil hráče, pokud ho najdeme ve výsledcích. */
+export interface Vitez { jmeno: string; foto: string; url: string | null; }
 
 /** Výsledek hráče v jedné kategorii turnaje (ccgt_VYSLEDKY, z výsledkové listiny ČGF). */
 export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: number; KATEGORIE_ID: number; KATEGORIE_SEQ: number | null; KATEGORIE_NAZEV: string; HRACI_SYSTEM: string | null; HRA_S_HCP: 'Y' | 'N' | null; S_UPRAVOU_HCP: 'Y' | 'N' | null; PORADI: string; PORADI_SORT: number | null; JMENO: string; GOLFER_ID: number | null; KLUB: string | null; CLENSKE_CISLO: string | null; HCP: number | null; KOLO1: string | null; KOLO2: string | null; KOLO3: string | null; SKORE: number | null; HCP_PO: number | null; CGF_LINK: string | null; hracUrl: string | null; turnaj: Turnaj; }
@@ -140,6 +145,23 @@ export const naHtml = (v: unknown) => {
   return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 };
 
+// Fotky hráčů: public/img/hrac/, název "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg); bez fotky default.jpg
+const HRAC_DIR = join(process.cwd(), 'public/img/hrac');
+const fotkyHracu = existsSync(HRAC_DIR) ? readdirSync(HRAC_DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)) : [];
+const FOTO_DEFAULT = '/img/hrac/default.jpg';
+function fotoSoubor(v: unknown): string | null {
+  const f = String(v ?? '').trim().split(/[\\/]/).pop() ?? '';
+  if (!f) return null;
+  const x = fotkyHracu.find((y) => y === f) ?? fotkyHracu.find((y) => y.toLowerCase() === f.toLowerCase());
+  if (!x) console.warn(`[hráč] fotka nenalezena: ${f}`);
+  return x ? `/img/hrac/${encodeURIComponent(x)}` : null;
+}
+const fotoHrace = (id: number) => { const x = fotkyHracu.find((y) => y.startsWith(`${id}-`) || y.replace(/\.[^.]+$/, '') === String(id)); return x ? `/img/hrac/${encodeURIComponent(x)}` : null; };
+// Jméno bez ohledu na pořadí, velikost písmen a diakritiku: "Roman Ságner" = "SÁGNER Roman"
+const klicJmena = (s: string) => slugify(s).split('-').filter(Boolean).sort().join(' ');
+const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
+const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
+
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[] }> | undefined;
 
 export function data() {
@@ -200,7 +222,7 @@ async function load() {
       const fg = barva(r.COLOR) ?? '#FFFFFF';
       // vítěz "---" / "-" / "?" = zatím neznámý
       const vitez = String(r.VITEZ ?? '').trim();
-      return { ...r, VITEZ: /^[-–—?.\s]*$/.test(vitez) ? null : vitez, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
+      return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, vitez: null, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod) };
     });
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
@@ -223,7 +245,12 @@ async function load() {
         const ostatni = [...(dalsi.get(r.TURNAJ_ID) ?? [])].filter((id) => id !== tour.TOUR_ID && tById.has(id)).map((id) => tById.get(id)!)
           .sort((a, b) => prio(a) - prio(b) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0));
         const toury = [tour, ...ostatni];
-        return { ...r, tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
+        // číslo turnaje: GLOBAL_SEQ z vazby na hlavní tour (jinak z řádku HLAVNI = Y)
+        const vz = vazby.filter((v) => Number(v.TURNAJ_ID) === r.TURNAJ_ID);
+        const seq = kladne((vz.find((v) => Number(v.TOUR_ID) === tour.TOUR_ID) ?? vz.find((v) => String(v.HLAVNI).toUpperCase() === 'Y'))?.GLOBAL_SEQ);
+        const vitez = String(r.VITEZ ?? '').trim();
+        return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, VITEZ_BODY: kladne(r.VITEZ_BODY), HOUSKY: kladne(r.HOUSKY), KOLACKY: kladne(r.KOLACKY), cislo: seq, vitez: null,
+          tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
     // výsledky turnajů (ccgt_VYSLEDKY); bez tabulky web funguje dál bez výsledků
@@ -255,6 +282,21 @@ async function load() {
       const p = list[0];
       return { GOLFER_ID: id, jmeno: p.JMENO, klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list };
     });
+    // vítězové turnajů a tour: hráč podle jména (pořadí jména nehraje roli), přednostně z výsledků daného turnaje / tour;
+    // fotka: VITEZ_FOTO, jinak fotka hráče podle GOLFER_ID, jinak default.jpg
+    const hById2 = new Map(hraci.map((x) => [x.GOLFER_ID, x]));
+    const podleJmena = new Map<string, Hrac[]>();
+    for (const x of hraci) { const k = klicJmena(x.jmeno); if (!podleJmena.has(k)) podleJmena.set(k, []); podleJmena.get(k)!.push(x); }
+    const najdiVitez = (jmeno: string | null, fotoDb: unknown, hraliTu: (x: Hrac) => boolean): Vitez | null => {
+      if (!jmeno) return null;
+      const idZFotky = Number(String(fotoDb ?? '').match(/^\s*(\d+)-/)?.[1]) || 0;
+      const kandidati = podleJmena.get(klicJmena(jmeno)) ?? [];
+      const tu = kandidati.filter(hraliTu);
+      const hrac = hById2.get(idZFotky) ?? (tu.length === 1 ? tu[0] : tu.length === 0 && kandidati.length === 1 ? kandidati[0] : null);
+      return { jmeno, url: hrac?.url ?? null, foto: fotoSoubor(fotoDb) ?? (hrac ? fotoHrace(hrac.GOLFER_ID) : null) ?? FOTO_DEFAULT };
+    };
+    for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
+    for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)));
     return { hriste, tours, turnaje, vysledky, hraci };
   } finally {
     await conn.end();
