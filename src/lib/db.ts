@@ -11,6 +11,11 @@ export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOU
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
   toury: Tour[]; tourIds: number[]; }
 
+/** Výsledek hráče v jedné kategorii turnaje (ccgt_VYSLEDKY, z výsledkové listiny ČGF). */
+export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: number; KATEGORIE_ID: number; KATEGORIE_SEQ: number | null; KATEGORIE_NAZEV: string; HRACI_SYSTEM: string | null; HRA_S_HCP: 'Y' | 'N' | null; S_UPRAVOU_HCP: 'Y' | 'N' | null; PORADI: string; PORADI_SORT: number | null; JMENO: string; GOLFER_ID: number | null; KLUB: string | null; CLENSKE_CISLO: string | null; HCP: number | null; KOLO1: string | null; KOLO2: string | null; KOLO3: string | null; SKORE: number | null; HCP_PO: number | null; CGF_LINK: string | null; hracUrl: string | null; turnaj: Turnaj; }
+/** Hráč poskládaný z výsledků (klíč = GOLFER_ID z ČGF). */
+export interface Hrac { GOLFER_ID: number; jmeno: string; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[]; }
+
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function parseGps(gps: string | null): [number | null, number | null] {
@@ -135,7 +140,7 @@ export const naHtml = (v: unknown) => {
   return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -221,7 +226,36 @@ async function load() {
         return { ...r, tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
-    return { hriste, tours, turnaje };
+    // výsledky turnajů (ccgt_VYSLEDKY); bez tabulky web funguje dál bez výsledků
+    let v0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_VYSLEDKY'); v0 = x as any[]; }
+    catch { console.warn('[výsledky] tabulka ccgt_VYSLEDKY není k dispozici'); }
+    const zById = new Map(turnaje.map((x) => [x.TURNAJ_ID, x]));
+    const txt = (x: unknown) => { const y = String(x ?? '').trim(); return y || null; };
+    const num = (x: unknown) => (x === null || x === undefined || String(x).trim() === '' ? null : Number(x));
+    const vysledky: Vysledek[] = v0.map(bezPrefixu('VYSLEDKY'))
+      .filter((r) => zById.has(Number(r.TURNAJ_ID)))
+      .map((r) => {
+        const gid = Number(r.GOLFER_ID) || null;
+        const jmeno = String(r.JMENO ?? '').trim();
+        return {
+          ...r, TURNAJ_ID: Number(r.TURNAJ_ID), KATEGORIE_ID: Number(r.KATEGORIE_ID), KATEGORIE_SEQ: num(r.KATEGORIE_SEQ), KATEGORIE_NAZEV: String(r.KATEGORIE_NAZEV ?? '').trim(),
+          HRACI_SYSTEM: txt(r.HRACI_SYSTEM), HRA_S_HCP: txt(r.HRA_S_HCP), S_UPRAVOU_HCP: txt(r.S_UPRAVOU_HCP),
+          PORADI: String(r.PORADI ?? '').trim(), PORADI_SORT: num(r.PORADI_SORT), JMENO: jmeno, GOLFER_ID: gid, KLUB: txt(r.KLUB), CLENSKE_CISLO: txt(r.CLENSKE_CISLO),
+          HCP: num(r.HCP), KOLO1: txt(r.KOLO1), KOLO2: txt(r.KOLO2), KOLO3: txt(r.KOLO3), SKORE: num(r.SKORE), HCP_PO: num(r.HCP_PO), CGF_LINK: txt(r.CGF_LINK),
+          hracUrl: gid ? `/hrac/${gid}-${slugify(jmeno) || 'hrac'}/` : null, turnaj: zById.get(Number(r.TURNAJ_ID))!,
+        } as Vysledek;
+      })
+      .sort((a, b) => a.TURNAJ_ID - b.TURNAJ_ID || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0) || (a.PORADI_SORT ?? 9999) - (b.PORADI_SORT ?? 9999));
+    // hráči: údaje (klub, členské číslo, HCP po) z nejnovějšího turnaje
+    const hm = new Map<number, Vysledek[]>();
+    for (const v of vysledky) if (v.GOLFER_ID) { if (!hm.has(v.GOLFER_ID)) hm.set(v.GOLFER_ID, []); hm.get(v.GOLFER_ID)!.push(v); }
+    const hraci: Hrac[] = [...hm].map(([id, list]) => {
+      list.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD) || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0));
+      const p = list[0];
+      return { GOLFER_ID: id, jmeno: p.JMENO, klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list };
+    });
+    return { hriste, tours, turnaje, vysledky, hraci };
   } finally {
     await conn.end();
   }
