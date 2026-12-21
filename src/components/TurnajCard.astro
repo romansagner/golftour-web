@@ -1,18 +1,22 @@
 ---
-import { type Turnaj, den, mesicKratky, kc, bezHtml, terminBezRoku, mesicZkratka } from '../lib/db';
+import { type Turnaj, den, mesicKratky, kc, bezHtml, terminBezRoku, mesicZkratka, rokDatumu } from '../lib/db';
 import HristeLogo from './HristeLogo.astro';
-interface Props { t: Turnaj; }
-const { t } = Astro.props;
+// datum: 'mesic' = den + zkratka měsíce (výchozí), 'dm' = "8.6." a pod tím rok
+interface Props { t: Turnaj; datum?: 'mesic' | 'dm'; }
+const { t, datum = 'mesic' } = Astro.props;
 ---
 <div class="card event">
   <a class="event-cover" href={t.url} aria-label={t.NAZEV}></a>
   <div class="event-top" style={`background:${t.tour.bg};color:${t.tour.fg}`}>
-    <div>
+    {datum === 'dm' ? <div>
+      <div class="event-day" style="font-size:30px">{terminBezRoku(t.DATUM_OD, t.DATUM_DO)}</div>
+      <div class="event-month">{rokDatumu(t.DATUM_OD)}</div>
+    </div> : <div>
       {t.DATUM_DO && mesicZkratka(t.DATUM_DO) !== mesicZkratka(t.DATUM_OD)
         ? <div class="event-day" style="font-size:28px">{terminBezRoku(t.DATUM_OD, t.DATUM_DO)}</div>
         : <div class="event-day">{den(t.DATUM_OD)}{t.DATUM_DO && `–${den(t.DATUM_DO)}`}</div>}
       <div class="event-month">{mesicKratky(t.DATUM_OD)}</div>
-    </div>
+    </div>}
     <a class="pill tour-link" href={t.tour.url} title={t.tour.NAZEV}>{t.tour.kod}</a>
   </div>
   <div class="event-body">
