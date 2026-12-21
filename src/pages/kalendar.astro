@@ -25,19 +25,25 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
       <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci">Budoucí turnaje <span class="count"></span></button>
       <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule">Minulé turnaje <span class="count"></span></button>
     </div>
-    <form class="filterbar" id="filtry" onsubmit="return false">
-      <fieldset class="chips f-rok" hidden><legend>Rok</legend>
-        <label><input type="radio" name="rok" value="" checked /><span>Všechny</span></label>
-        {roky.map((r) => <label><input type="radio" name="rok" value={r} /><span>{r}</span></label>)}
-      </fieldset>
-      <fieldset class="chips"><legend>Tour</legend>
-        <label><input type="radio" name="group" value="" checked /><span>Všechny</span></label>
-        {skupiny.map((t) => <label style={`--c:${t.bg};--fc:${t.fg}`}><input type="radio" name="group" value={t.skupina} /><span>{t.skupina}</span></label>)}
-      </fieldset>
-      <fieldset class="chips"><legend>Měsíc</legend>
-        <label><input type="radio" name="mesic" value="" checked /><span>Všechny</span></label>
-        {mesiceVDatech.map((m) => <label><input type="radio" name="mesic" value={m} /><span>{MESICE[m - 1]}</span></label>)}
-      </fieldset>
+    <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false">
+      <label class="f-rok" hidden>Rok
+        <select name="rok">
+          <option value="">Všechny roky</option>
+          {roky.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </label>
+      <label>Tour
+        <select name="group">
+          <option value="">Všechny tour</option>
+          {skupiny.map((t) => <option value={t.skupina}>{t.skupina}</option>)}
+        </select>
+      </label>
+      <label>Měsíc
+        <select name="mesic">
+          <option value="">Všechny měsíce</option>
+          {mesiceVDatech.map((m) => <option value={m}>{MESICE[m - 1]}</option>)}
+        </select>
+      </label>
       <button type="reset" class="f-reset">Zrušit filtry</button>
     </form>
     <div class="cal-list" id="list">
