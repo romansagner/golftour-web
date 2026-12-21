@@ -82,7 +82,7 @@ const zalozky = [
   </section>
   <div class="wrap detail tour-barvy" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
     <main>
-      <Zalozky id="turnaj" zalozky={zalozky} />
+      <Zalozky id="turnaj" zalozky={zalozky} jenIkony="vzdy" />
       {registrace && <RegistraceForm turnaj={nazevTurnaje(t)} url={t.url} konec={konec!} />}
       {h && (
         <div class="card box hriste-turnaj">
@@ -142,6 +142,7 @@ const zalozky = [
     const start = praha(el.dataset.start!), end = praha(el.dataset.end!);
     const units = el.querySelector<HTMLElement>('.cd-units')!, msg = el.querySelector<HTMLElement>('.cd-msg')!, label = el.querySelector<HTMLElement>('.cd-label')!;
     const set = (u: string, v: number) => { el.querySelector(`[data-u="${u}"]`)!.textContent = String(v).padStart(u === 'd' ? 1 : 2, '0'); };
+    let timer: ReturnType<typeof setInterval> | undefined;
     const tick = () => {
       const now = Date.now(), diff = start - now;
       if (diff > 0) {
@@ -154,6 +155,6 @@ const zalozky = [
       el.classList.add('done'); clearInterval(timer);
     };
     el.hidden = false; tick();
-    const timer = setInterval(tick, 1000);
+    if (!el.classList.contains('done')) timer = setInterval(tick, 1000);
   }
 </script>

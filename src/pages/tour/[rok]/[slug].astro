@@ -2,6 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
+import Zalozky from '../../../components/Zalozky.astro';
 import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
 import { IKONY } from '../../../lib/ikony';
 import { pinSvg } from '../../../lib/mapaHrist';
@@ -32,10 +33,10 @@ const letakHtml = !letakUrl ? ''
     ? `<object class="letak-pdf" data="${letakEsc}#view=FitH" type="application/pdf"><p>Leták se v prohlížeči nedá zobrazit.</p></object><p><a class="btn btn-dark" href="${letakEsc}" target="_blank" rel="noopener">Otevřít leták (PDF)</a></p>`
     : `<a href="${letakEsc}" target="_blank" rel="noopener"><img class="letak-img" src="${letakEsc}" alt="Leták ${tour.NAZEV.replace(/"/g, '&quot;')}" loading="lazy" /></a>`;
 const zalozky = [
-  { nadpis: 'LETÁK', obsah: letakHtml },
-  { nadpis: 'TOUR', obsah: naHtml(tour.PROP_TOUR) },
-  { nadpis: 'SYSTÉM', obsah: naHtml(tour.PROP_SYSTEM) },
-  { nadpis: 'DALŠÍ', obsah: naHtml(tour.PROP_DALSI) },
+  { nadpis: 'LETÁK', ikona: IKONY.dokument, obsah: letakHtml },
+  { nadpis: 'TOUR', ikona: IKONY.jamka, obsah: naHtml(tour.PROP_TOUR) },
+  { nadpis: 'SYSTÉM', ikona: IKONY.pohar, obsah: naHtml(tour.PROP_SYSTEM) },
+  { nadpis: 'DALŠÍ', ikona: IKONY.plus, obsah: naHtml(tour.PROP_DALSI) },
 ].filter((z) => z.obsah);
 
 // Finalisté: počet hráčů, kteří postupují na finále sezony
@@ -95,17 +96,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </ol>
       </div>
 
-      {zalozky.length > 0 && (
-        <div class="card box propozice">
-          <h2>{letakHtml ? 'Leták a propozice' : 'Propozice'}</h2>
-          <div class="zalozky">
-            <div class="zalozky-hlavicka" role="tablist" aria-label="Propozice">
-              {zalozky.map((z, i) => <button type="button" role="tab" id={`prop-tab-${i}`} aria-controls={`prop-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{z.nadpis}</button>)}
-            </div>
-            {zalozky.map((z, i) => <div class="propozice-text zalozka-panel" role="tabpanel" id={`prop-panel-${i}`} aria-labelledby={`prop-tab-${i}`} hidden={i !== 0} set:html={z.obsah} />)}
-          </div>
-        </div>
-      )}
+      {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
 
 
       {body.length > 0 && (
@@ -144,21 +135,6 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
   </div>
 </Base>
 <script>
-  // záložky propozic
-  document.querySelectorAll<HTMLElement>('.zalozky').forEach((box) => {
-    const tabs = [...box.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    const vyber = (i: number) => tabs.forEach((t, j) => {
-      t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = i !== j;
-    });
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => vyber(i));
-      t.addEventListener('keydown', (e) => {
-        const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (k) { const n = (i + k + tabs.length) % tabs.length; vyber(n); tabs[n].focus(); }
-      });
-    });
-  });
   import { vytvorMapu, type BodHriste } from '../../../lib/mapaHrist';
   const box = document.getElementById('mapaTour');
   if (box) {

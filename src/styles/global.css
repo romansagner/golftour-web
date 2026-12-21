@@ -482,3 +482,8 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 @media (max-width:520px){.km-tab{border-spacing:2px}.km-tab td,.km-turnaj{min-height:56px;height:56px}.km-logo{width:34px;height:24px}.km-kod{display:none}.km-datum{font-size:11px}}
 .tabs button .ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 @media (max-width:520px){.tabs button{padding:10px 8px;flex:1}.tabs button .ico{display:block;margin:0 auto 4px}}
+/* záložky s ikonou: turnaj = jen ikony, tour = ikona + název (na mobilu jen ikona) */
+.zalozky.ikony-vzdy .s-ikonou .zal-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.zalozky.ikony-vzdy .s-ikonou{padding:10px 18px}
+.zalozky-hlavicka button .ico{width:24px;height:24px}
+@media (max-width:640px){.zalozky.ikony-mobil .s-ikonou .zal-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
