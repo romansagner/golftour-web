@@ -32,14 +32,20 @@ const hriste = [...hm.values()].sort((a, b) => b.n - a.n || a.h.NAZEV.localeComp
 const prvni = list[list.length - 1]?.HCP;
 ---
 <Base title={`${h.jmeno} – hráč`} description={`${h.jmeno}: odehrané turnaje GolfTour.cz, nejlepší výsledky a statistiky.`}>
-  <section class="hero hero-sm"><HeroSlides images={["kalendar"]} />
+  <div class="sekce-hrac">
+  <section class="hero hero-sm"><HeroSlides images={["hrac"]} tint="#06454B" />
     <div class="wrap">
-      <div class="crumbs"><a href="/kalendar/">Kalendář</a> / Hráči / {h.jmeno}</div>
-      <h1>{h.jmeno}</h1>
-      <div class="facts">
-        {h.klub && <span>Klub <strong>{h.klub}</strong></span>}
-        {h.clenske && <span>Členské číslo <strong>{h.clenske}</strong></span>}
-        <span>HCP <strong>{cislo(h.hcp)}</strong></span>
+      <div class="crumbs"><a href="/hrac/">Hráči</a> / {h.jmeno}</div>
+      <div class="hrac-titul">
+        {h.foto && <img class="hrac-foto" src={h.foto} alt={h.jmeno} width="180" height="180" />}
+        <div>
+          <h1>{h.jmeno}</h1>
+          <div class="facts">
+            {h.klub && <span>Klub <strong>{h.klub}</strong></span>}
+            {h.clenske && <span>Členské číslo <strong>{h.clenske}</strong></span>}
+            <span>HCP <strong>{cislo(h.hcp)}</strong></span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -98,5 +104,6 @@ const prvni = list[list.length - 1]?.HCP;
         <span class="muted" style="font-size:14px">HCP po posledním turnaji podle výsledků ČGF.</span>
       </div>
     </aside>
+  </div>
   </div>
 </Base>
