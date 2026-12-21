@@ -480,3 +480,5 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 .km-logo-prazdne{font-size:16px}
 .km-kod{font-size:10px;font-weight:700;line-height:1.1;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:520px){.km-tab{border-spacing:2px}.km-tab td,.km-turnaj{min-height:56px;height:56px}.km-logo{width:34px;height:24px}.km-kod{display:none}.km-datum{font-size:11px}}
+.tabs button .ico{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+@media (max-width:520px){.tabs button{padding:10px 8px;flex:1}.tabs button .ico{display:block;margin:0 auto 4px}}

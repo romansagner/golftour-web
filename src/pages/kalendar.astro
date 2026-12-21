@@ -2,6 +2,7 @@
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import HristeLogo from '../components/HristeLogo.astro';
+import { IKONY } from '../lib/ikony';
 import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
 const { turnaje, tours } = await data();
 const today = dnes();
@@ -31,9 +32,9 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
   <section class="hero hero-sm"><HeroSlides images={["kalendar"]} /><div class="wrap"><h1>Kalendář turnajů</h1><p>Všechny turnaje našich tour na jednom místě.</p></div></section>
   <div class="wrap" style="padding-bottom:72px" id="kal" data-today={today}>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci">Budoucí turnaje <span class="count"></span></button>
-      <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule">Minulé turnaje <span class="count"></span></button>
-      <button role="tab" id="tab-kalendar" aria-selected="false" data-tab="kalendar">Kalendář</button>
+      <button role="tab" id="tab-budouci" aria-selected="true" data-tab="budouci"><Fragment set:html={IKONY.sipkaNahoru} />Budoucí turnaje <span class="count"></span></button>
+      <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule"><Fragment set:html={IKONY.sipkaDolu} />Minulé turnaje <span class="count"></span></button>
+      <button role="tab" id="tab-kalendar" aria-selected="false" data-tab="kalendar"><Fragment set:html={IKONY.kalendar} />Kalendář</button>
     </div>
     <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false">
       <label class="f-rok" hidden>Rok
