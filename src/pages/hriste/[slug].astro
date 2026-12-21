@@ -42,8 +42,8 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
       {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
       {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}
       <section class="hr-budouci" hidden={vse.some((t) => konec(t) >= today) ? undefined : true}>
-        <h2 style="font-size:26px;margin-bottom:16px">Budoucí turnaje na hřišti</h2>
-        <div class="grid">{vse.map((t) => <div class="hr-t" data-end={konec(t)} hidden={konec(t) < today ? true : undefined}><TurnajCard t={t} /></div>)}</div>
+        <h2 style="font-size:26px;margin-bottom:16px">Budoucí turnaje na hřišti <span class="muted pocet-budouci">({vse.filter((t) => konec(t) >= today).length})</span></h2>
+        <div class="grid">{vse.map((t) => <div class="hr-t" data-end={konec(t)} hidden={konec(t) < today ? true : undefined}><TurnajCard t={t} datum="dm" /></div>)}</div>
       </section>
       <section class="card box hr-minule" hidden={vse.some((t) => konec(t) < today) ? undefined : true}>
         <h2>Turnaje v minulosti <span class="muted pocet-minule">({vse.filter((t) => konec(t) < today).length})</span></h2>
@@ -81,6 +81,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   m.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! >= today; });
   b.hidden = !b.querySelector('.hr-t:not([hidden])');
   m.hidden = !m.querySelector('.hr-t:not([hidden])');
+  b.querySelector('.pocet-budouci')!.textContent = `(${b.querySelectorAll('.hr-t:not([hidden])').length})`;
   // celkový počet odehraných turnajů za nadpisem (podle dnešního data v prohlížeči)
   m.querySelector('.pocet-minule')!.textContent = `(${m.querySelectorAll('.hr-t:not([hidden])').length})`;
 </script>
