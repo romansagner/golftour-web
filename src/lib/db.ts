@@ -7,7 +7,9 @@ import { join } from 'node:path';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
-export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null; }
+export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
+  /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
+  toury: Tour[]; tourIds: number[]; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -156,6 +158,10 @@ async function load() {
     // ccgt_TOUR: sloupce mají od 20.12.2026 prefix TOUR_ (TOUR_NAZEV, TOUR_ROK, …); filtr a řazení až po sjednocení názvů
     const [t] = await conn.query('SELECT * FROM ccgt_TOUR');
     const [z0] = await conn.query('SELECT * FROM ccgt_TURNAJ');
+    // ccgt_TURNAJ_TOUR: vazba M:N turnaj–tour (turnaj může patřit do více tour); bez tabulky jen hlavní tour
+    let vazby: any[] = [];
+    try { const [v0] = await conn.query('SELECT * FROM ccgt_TURNAJ_TOUR'); vazby = (v0 as any[]).map(bezPrefixu('TURNAJ_TOUR')); }
+    catch (e) { console.warn('[turnaj] tabulka ccgt_TURNAJ_TOUR není k dispozici, turnaje mají jen hlavní tour'); }
     const z = (z0 as any[]).map(bezPrefixu('TURNAJ')).filter(jeY)
       .map((r) => {
         const od = datum(r.DATUM_OD);
@@ -193,13 +199,26 @@ async function load() {
     });
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
+    // další tour turnaje z vazební tabulky (pořadí: hlavní, pak priorita skupin)
+    const PRIORITA = ['MAXX', 'MASTERS', 'EPIC', 'BARCELO'];
+    const prio = (x: Tour) => { const i = PRIORITA.indexOf(x.skupina.toUpperCase()); return i < 0 ? PRIORITA.length : i; };
+    const dalsi = new Map<number, Set<number>>();
+    for (const v of vazby) {
+      const zid = Number(v.TURNAJ_ID), tid = Number(v.TOUR_ID);
+      if (!zid || !tid) continue;
+      if (!dalsi.has(zid)) dalsi.set(zid, new Set());
+      dalsi.get(zid)!.add(tid);
+    }
     const turnaje = (z as any[])
       .filter((r) => { if (!tById.has(r.TOUR_ID)) console.warn(`[turnaj ${r.TURNAJ_ID}] tour ${r.TOUR_ID} chybí nebo má FLAG N – turnaj se nezobrazí`); return tById.has(r.TOUR_ID); })
       .map((r): Turnaj => {
         const tour = tById.get(r.TOUR_ID)!;
         const hr = r.HRISTE_ID ? hById.get(r.HRISTE_ID) ?? null : null;
         if (r.HRISTE_ID && !hr) console.warn(`[turnaj ${r.TURNAJ_ID}] hřiště ${r.HRISTE_ID} není v ccgt_HRISTE`);
-        return { ...r, tour, hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
+        const ostatni = [...(dalsi.get(r.TURNAJ_ID) ?? [])].filter((id) => id !== tour.TOUR_ID && tById.has(id)).map((id) => tById.get(id)!)
+          .sort((a, b) => prio(a) - prio(b) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0));
+        const toury = [tour, ...ostatni];
+        return { ...r, tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
     return { hriste, tours, turnaje };

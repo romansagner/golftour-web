@@ -17,7 +17,7 @@ const { t, datum = 'mesic' } = Astro.props;
         : <div class="event-day">{den(t.DATUM_OD)}{t.DATUM_DO && `–${den(t.DATUM_DO)}`}</div>}
       <div class="event-month">{mesicKratky(t.DATUM_OD)}</div>
     </div>}
-    <a class="pill tour-link" href={t.tour.url} title={t.tour.NAZEV}>{t.tour.kod}</a>
+    <span class="tour-linky">{t.toury.map((x) => <a class="pill tour-link" href={x.url} title={x.NAZEV} style={x === t.tour ? undefined : `background:${x.bg};color:${x.fg}`}>{x.kod}</a>)}</span>
   </div>
   <div class="event-body">
     <div class="event-title"><HristeLogo h={t.hriste} size={48} /><h3>{t.hriste?.NAZEV ?? t.NAZEV}</h3></div>
