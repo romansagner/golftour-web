@@ -53,13 +53,14 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
           <div class="cal-rows">
             {list.map((t) => (
               <a class="card cal-row" href={t.url} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}
-                data-end={konec(t)} data-rok={t.DATUM_OD.slice(0, 4)} data-group={t.tour.skupina} data-mesic={Number(t.DATUM_OD.slice(5, 7))}
+                data-end={konec(t)} data-rok={t.DATUM_OD.slice(0, 4)} data-groups={`|${t.toury.map((x) => x.skupina).join('|')}|`} data-mesic={Number(t.DATUM_OD.slice(5, 7))}
                 hidden={(konec(t) < today) ? true : undefined}>
+                <span class="cal-pruhy" aria-hidden="true">{t.toury.map((x) => <i style={`background:${x.bg}`} />)}</span>
                 <HristeLogo h={t.hriste} />
                 <span class="date">{terminTurnaje(t)}</span>
                 <span class="cal-main">
                   <strong>{nazevTurnaje(t)}</strong>
-                  <span class="cal-meta"><span class="pill tour-pill">{t.tour.kod}</span>{[t.hriste?.NAZEV, casTurnaje(t)].filter(Boolean).join(' · ')}</span>
+                  <span class="cal-meta">{t.toury.map((x) => <span class="pill tour-pill" style={`--c:${x.bg};--fc:${x.fg}`}>{x.kod}</span>)}{[t.hriste?.NAZEV, casTurnaje(t)].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span class="cal-price">{kc(t.PRICE_FULL)}</span>
               </a>
@@ -95,7 +96,7 @@ const konec = (t: (typeof turnaje)[number]) => t.DATUM_DO ?? t.DATUM_OD;
     let vidno = 0;
     for (const r of rows) {
       const ok = (tab === 'budouci') === jeBudouci(r)
-        && (!rok || r.dataset.rok === rok) && (!group || r.dataset.group === group) && (!mesic || r.dataset.mesic === mesic);
+        && (!rok || r.dataset.rok === rok) && (!group || r.dataset.groups!.includes(`|${group}|`)) && (!mesic || r.dataset.mesic === mesic);
       r.hidden = !ok;
       if (ok) vidno++;
     }

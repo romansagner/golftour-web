@@ -13,7 +13,7 @@ export async function getStaticPaths() {
 }
 const { t } = Astro.props as { t: Turnaj };
 const { turnaje } = await data();
-const vTour = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
+const vTour = turnaje.filter((z) => z.tourIds.includes(t.TOUR_ID)) // předchozí/následující v rámci hlavní tour;
 const i = vTour.findIndex((z) => z.TURNAJ_ID === t.TURNAJ_ID);
 const pred = vTour[i - 1], po = vTour[i + 1];
 const h = t.hriste;
@@ -42,7 +42,9 @@ const zalozky = [
   <section class="hero hero-sm turnaj-hero"><HeroSlides images={["home-2"]} tint={t.tour.bg} />
     <div class="wrap">
       <div class="crumbs"><a href="/tour/">Tour {t.tour.ROK}</a> / <a href={t.tour.url}>{t.tour.NAZEV}</a> / {h?.NAZEV}</div>
-      <a class="pill tour-link-hero" href={t.tour.url} title={`Přejít na ${t.tour.NAZEV}`} style={`align-self:flex-start;background:${t.tour.bg};color:${t.tour.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{t.tour.NAZEV.toUpperCase()}</a>
+      <div class="tour-linky-hero">
+        {t.toury.map((x) => <a class="pill tour-link-hero" href={x.url} title={`Přejít na ${x.NAZEV}`} style={`background:${x.bg};color:${x.fg};box-shadow:0 0 0 1px rgba(255,255,255,.35)`}>{x.NAZEV.toUpperCase()}</a>)}
+      </div>
       <div class="turnaj-titul">{h ? <a class="logo-link" href={`/hriste/${h.slug}/`} title={h.NAZEV}><HristeLogo h={h} size={88} /></a> : <HristeLogo h={h} size={88} />}<h1 class="turnaj-h1">{nazevTurnaje(t)}</h1></div>
       <div class="facts">
         <span><strong>{t.DATUM_DO ? terminTurnaje(t) : datumDlouhe(t.DATUM_OD)}</strong>{t.CAS && ` · ${casTurnaje(t)}`}</span>

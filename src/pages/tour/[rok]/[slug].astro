@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 }
 const { tour } = Astro.props as { tour: Tour };
 const { turnaje, tours } = await data();
-const list = turnaje.filter((z) => z.TOUR_ID === tour.TOUR_ID);
+const list = turnaje.filter((z) => z.tourIds.includes(tour.TOUR_ID));
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 // všechny ročníky téže tour (včetně aktuálního), od nejstaršího
 const rocniky = tours.filter((t) => t.slug === tour.slug).sort((a, b) => a.ROK - b.ROK);

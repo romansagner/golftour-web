@@ -3,7 +3,7 @@ import type { Tour, Turnaj } from '../lib/db';
 import { IKONY } from '../lib/ikony';
 interface Props { t: Tour; turnaje: Turnaj[]; nadpis?: 'kod' | 'nazev'; }
 const { t, turnaje, nadpis = 'nazev' } = Astro.props;
-const list = turnaje.filter((z) => z.TOUR_ID === t.TOUR_ID);
+const list = turnaje.filter((z) => z.tourIds.includes(t.TOUR_ID));
 ---
 <a class="card tour-card" href={t.url} style={`--c:${t.bg};--fc:${t.fg}`} data-rok={t.ROK} data-group={t.skupina}>
   <span class="tour-card-cover">
