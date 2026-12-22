@@ -546,7 +546,7 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 @media (max-width:640px){.hrac-titul{flex-direction:column;align-items:flex-start;gap:20px}.hrac-foto{width:132px;height:132px;margin:8px 0 0 8px}}
 @media (max-width:900px){.sekce-hrac .hero-slide{background-position:82% center}}
 @media (min-width:1280px){.pismena{gap:5px}.pismena button{min-width:32px;padding:0 6px}}
-/* detail hráče: filtr ROK, stránkování, graf HCP */
+/* detail hráče: filtr ROK, stránkování, graf vývoje */
 .hrac-rok{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:28px}
 .hrac-rok .pismena,.strankovani .pismena{margin-top:0}
 .hrac-rok-popis{font-size:14px;font-weight:600;color:var(--muted)}
@@ -559,15 +559,17 @@ table.vysledky .datum{white-space:nowrap}
 .strankovani[hidden]{display:none}
 .strankovani .pismena{align-items:center}
 .strankovani button[aria-current=page],.strankovani button[aria-current=page]:hover:not(:disabled){background:var(--cd,var(--ink));border-color:var(--cd,var(--ink));color:var(--fc,#fff)}
+.graf-volba{margin:0 0 12px}.graf-volba button{padding:0 14px;font-size:14px}
 .graf-popis{margin:0;font-size:14px}
-.graf-hcp{position:relative;min-height:240px}
-.graf-hcp svg{display:block;touch-action:pan-y;border-radius:8px}
-.graf-hcp svg:focus-visible{outline:3px solid var(--lime)}
+.graf-vyvoj{position:relative;min-height:240px}
+.graf-vyvoj svg{display:block;touch-action:pan-y;border-radius:8px}
+.graf-vyvoj svg:focus-visible{outline:3px solid var(--lime)}
 .g-mrizka{stroke:var(--line);stroke-width:1}
 .g-osa{font:500 12px Inter,sans-serif;fill:var(--muted)}
 .g-popisek{font:700 14px 'Space Grotesk',sans-serif;fill:var(--ink)}
 .g-cara{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .g-bod{fill:var(--green);stroke:#fff;stroke-width:2}
+.g-kolo{fill:var(--green);opacity:.28}
 .g-linka{stroke:var(--muted);stroke-width:1}
 .g-bublina{position:absolute;top:0;max-width:min(260px,80%);padding:8px 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;line-height:1.35;display:flex;flex-direction:column;pointer-events:none}
 .g-bublina strong{font:700 16px 'Space Grotesk',sans-serif}

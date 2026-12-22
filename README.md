@@ -30,7 +30,7 @@ npm run build          # výsledný web ve složce dist/
 | `/kalendar/` | všechny turnaje po měsících; záložka Kalendář (`/kalendar/#kalendar`) = maticový kalendář s filtry rok / měsíc / tour |
 | `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
-| `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje HCP, skóre karty (`ccgt_SCORECARD`) |
+| `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail s mapou a počasím |
 
 Fotky hráčů (vítězové turnajů a tour) jsou v `public/img/hrac/` s názvem `{GOLFER_ID}-{jmeno}.jpg` (např. `5602-sagner-roman.jpg`); bez fotky se u vítězů použije `default.jpg`, na stránce hráče se fotka vynechá. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.

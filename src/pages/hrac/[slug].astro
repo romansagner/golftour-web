@@ -72,7 +72,7 @@ const karty = h.karty.map((k): KartaData => {
   </div>
   <div class="wrap detail detail-hrac">
     <main>
-      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} /></div>)}
+      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
       {karty.length > 0 && (
         <div class="card box" id="skore-karta">
           <h2>Skóre karta</h2>
@@ -102,7 +102,7 @@ const karty = h.karty.map((k): KartaData => {
   </div>
 </Base>
 <script>
-  import { grafHcp } from '../../lib/grafHcp';
+  import { grafyVyvoje } from '../../lib/grafVyvoje';
   import { skoreKarta } from '../../lib/skoreKarta';
   import { strankovani } from '../../lib/strankovani';
   // filtr ROK: přepíná předem vykreslená období; výběr zůstane v adrese (#rok=2025)
@@ -121,5 +121,5 @@ const karty = h.karty.map((k): KartaData => {
   vyber(start && tlacitka.some((b) => b.dataset.rok === start) ? start : '', false);
 
   document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach((n) => strankovani(n));
-  document.querySelectorAll<HTMLElement>('.graf-hcp').forEach(grafHcp);
+  grafyVyvoje();
 </script>
