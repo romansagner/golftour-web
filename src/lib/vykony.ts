@@ -21,6 +21,8 @@ export function metry(par: (number | null)[], rany: (number | null)[], delka: (n
   return [0, 9].filter((od) => rany.slice(od, od + 9).some(Boolean))
     .reduce((a, od) => a + delka.slice(od, od + 9).reduce<number>((b, m, i) => b + (par[od + i] ? m ?? 0 : 0), 0), 0);
 }
+/** Hrálo se celých 18 jamek? Ne u kola na 9 jamek (druhá devítka nemá par) a když má hráč některou devítku bez jediného skóre. */
+export const celeKolo = (par: (number | null)[], rany: (number | null)[]) => par.every(Boolean) && [0, 9].every((od) => rany.slice(od, od + 9).some(Boolean));
 /** HCP k zobrazení: plusový HCP je v databázi záporný (−2,5 -> "+2,5"). */
 export const hcpText = (n: number | null | undefined) => (n == null ? '–' : `${n < 0 ? '+' : ''}${String(Math.abs(n)).replace('.', ',')}`);
 /** HCP před a po turnaji: "8,5 → 9,1" */

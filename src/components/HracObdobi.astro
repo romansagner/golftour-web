@@ -3,10 +3,11 @@
 // Umístění se počítá z hlavní kategorie (jeden výsledek za turnaj, viz hlavniVysledek); body a rány patří ke stejnému kolu
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
 import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Vysledek } from '../lib/db';
-import { VYKONY, hcpZmena, metry, pocty } from '../lib/vykony';
+import { VYKONY, celeKolo, hcpZmena, metry, pocty } from '../lib/vykony';
+import { RADY, type GrafData } from '../lib/grafVyvoje';
 import { IKONY } from '../lib/ikony';
-interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; }
-const { rok, vysledky, odehrane, karty } = Astro.props;
+interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; maKarty: boolean; }
+const { rok, vysledky, odehrane, karty, maKarty } = Astro.props;
 const NA_STRANKU = 5;
 const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
 // výkony na jamkách ze všech skóre karet období; karty bez jediného skóre (hráč nenastoupil) se nepočítají
@@ -27,9 +28,22 @@ const sHcp = odehrane.filter((v) => v.HCP_PO != null).reverse(); // od nejstarš
 const prvniHcp = odehrane.findLast((v) => v.HCP != null);
 const hcpOd = prvniHcp?.HCP, hcpDo = sHcp.at(-1)?.HCP_PO;
 // graf: první bod je HCP před prvním turnajem období, další HCP po každém turnaji
-const bod = (v: Vysledek, hcp: number | null) => [v.turnaj.DATUM_OD, hcp, nazevTurnaje(v.turnaj)];
 const start = prvniHcp && (!sHcp.length || prvniHcp.turnaj.DATUM_OD <= sHcp[0].turnaj.DATUM_OD) ? prvniHcp : null;
-const bodyGrafu = [...(start ? [bod(start, start.HCP)] : []), ...sHcp.map((v) => bod(v, v.HCP_PO))];
+// ostatní řady jsou ze skóre karet. Kolo, které nemělo 18 jamek, se s ostatními srovnat nedá, proto v nich chybí; rány navíc
+// nemá kolo se škrtnutou jamkou (ani ČGF u něj výsledek na rány neuvádí). Rány netto jsou podle výsledků ČGF, jinak rány − hrací HCP.
+const kartaTurnaje = new Map(sKartou.map((k) => [k.turnaj.TURNAJ_ID, k]));
+const nettoCgf = new Map(vysledky.filter((v) => !jeStbl(v) && v.HRA_S_HCP === 'Y' && v.SKORE).map((v) => [v.TURNAJ_ID, v.SKORE!]));
+const cele = sKartou.filter((k) => celeKolo(k.par, k.rany)), bezSkrtu = cele.filter((k) => k.rany.every(Boolean));
+const graf: GrafData = {
+  start: start && [start.turnaj.DATUM_OD, nazevTurnaje(start.turnaj), start.HCP],
+  body: [...odehrane].reverse().map((v) => {
+    const k = kartaTurnaje.get(v.TURNAJ_ID), hralo18 = k && cele.includes(k), p = hralo18 ? pocty(k.par, k.rany) : null;
+    const brutto = k && bezSkrtu.includes(k) ? body(k.rany) : null, hcp = k?.HRACI_HCP_TURNAJOVY ?? k?.HRACI_HCP_PLNY;
+    return [v.turnaj.DATUM_OD, nazevTurnaje(v.turnaj), v.HCP_PO, brutto, brutto == null ? null : nettoCgf.get(v.TURNAJ_ID) ?? (hcp == null ? null : brutto - hcp),
+      hralo18 ? body(k.netto) : null, hralo18 ? body(k.brutto) : null, p && p[3], p && p[2]];
+  }),
+  kol: sKartou.length, bezRan: sKartou.length - bezSkrtu.length, neuplna: sKartou.length - cele.length,
+};
 const misto = (v: Vysledek) => `misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`;
 const n = odehrane.length;
 ---
@@ -81,10 +95,11 @@ const n = odehrane.length;
   </table></div>
   {n > NA_STRANKU && <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování odehraných turnajů"></nav>}
 </div>
-{bodyGrafu.length > 0 && (
+{(start || sHcp.length > 0 || cele.length > 0) && (
   <div class="card box">
-    <h2>Vývoj HCP</h2>
-    <p class="muted graf-popis">{start ? 'Začíná HCP před prvním turnajem, pak následuje HCP po každém odehraném turnaji.' : 'HCP po každém odehraném turnaji.'} Klesající čára znamená zlepšení.</p>
-    <div class="graf-hcp" data-body={JSON.stringify(bodyGrafu)} data-start={start ? '' : undefined}></div>
+    <h2>{maKarty ? 'Vývoj výsledků' : 'Vývoj HCP'}</h2>
+    {maKarty && <div class="pismena graf-volba" role="group" aria-label="Data v grafu">{RADY.map((r, i) => <button type="button" data-rada={i} aria-pressed={String(i === 0)}>{r.nazev}</button>)}</div>}
+    <p class="muted graf-popis"></p>
+    <div class="graf-vyvoj" data-graf={JSON.stringify(graf)}></div>
   </div>
 )}
