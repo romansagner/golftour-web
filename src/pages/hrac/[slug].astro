@@ -3,38 +3,29 @@
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
-import { data, datumKratke, jeHlavniKategorie, nazevTurnaje, type Hrac, type Hriste } from '../../lib/db';
+import HracObdobi from '../../components/HracObdobi.astro';
+import { data, hlavniVysledek, rokDatumu, type Hrac, type Hriste, type Vysledek } from '../../lib/db';
 export async function getStaticPaths() {
   const { hraci } = await data();
   return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h } }));
 }
 const { h } = Astro.props as { h: Hrac };
 const cislo = (n: number | null | undefined) => (n == null ? '–' : String(n).replace('.', ','));
-const list = h.vysledky; // od nejnovějšího
-const turnaju = new Set(list.map((v) => v.TURNAJ_ID)).size;
-// přehled odehraných turnajů: jeden záznam za turnaj, výsledek z hlavní kategorie (když chybí, první kategorie hráče)
-const odehrane = [...new Set(list.map((v) => v.TURNAJ_ID))].map((id) => {
-  const vt = list.filter((v) => v.TURNAJ_ID === id);
-  return vt.find((v) => jeHlavniKategorie(v.KATEGORIE_NAZEV)) ?? vt[0];
-});
-const umisteni = list.filter((v) => v.PORADI_SORT != null);
-const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
-const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
-const stbl = list.filter((v) => v.HRACI_SYSTEM === 'Stableford' && v.SKORE != null);
-const rany = list.filter((v) => v.HRACI_SYSTEM !== 'Stableford' && v.SKORE != null && v.SKORE > 0); // 0 = nedohráno
-const nejStbl = stbl.reduce<(typeof list)[number] | null>((m, v) => (!m || v.SKORE! > m.SKORE! ? v : m), null);
-const nejRany = rany.reduce<(typeof list)[number] | null>((m, v) => (!m || v.SKORE! < m.SKORE! ? v : m), null);
-// nejlepší výsledky: nejlepší umístění, při shodě vyšší stableford / nižší počet ran, nejnovější první
-const nejlepsi = [...umisteni].sort((a, b) => a.PORADI_SORT! - b.PORADI_SORT! || (a.HRACI_SYSTEM === 'Stableford' ? (b.SKORE ?? 0) - (a.SKORE ?? 0) : (a.SKORE ?? 0) - (b.SKORE ?? 0)) || b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD)).slice(0, 5);
+// období pro filtr ROK: "" = vše, pak roky, ve kterých hráč hrál; každé období má předem vykreslené bloky, filtr je jen přepíná
+const roky = [...new Set(h.vysledky.map((v) => rokDatumu(v.turnaj.DATUM_OD)))].sort((a, b) => b - a);
 // nejnavštěvovanější hřiště (podle počtu turnajů)
-const hm = new Map<number, { h: Hriste; n: number }>();
-for (const id of new Set(list.map((v) => v.TURNAJ_ID))) {
-  const x = list.find((v) => v.TURNAJ_ID === id)!.turnaj.hriste;
-  if (!x) continue;
-  const e = hm.get(x.HRISTE_ID) ?? { h: x, n: 0 }; e.n++; hm.set(x.HRISTE_ID, e);
-}
-const hriste = [...hm.values()].sort((a, b) => b.n - a.n || a.h.NAZEV.localeCompare(b.h.NAZEV, 'cs')).slice(0, 3);
-const prvni = list[list.length - 1]?.HCP;
+const nejHriste = (odehrane: Vysledek[]) => {
+  const m = new Map<number, { h: Hriste; n: number }>();
+  for (const { turnaj: { hriste: x } } of odehrane) if (x) { const e = m.get(x.HRISTE_ID) ?? { h: x, n: 0 }; e.n++; m.set(x.HRISTE_ID, e); }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.h.NAZEV.localeCompare(b.h.NAZEV, 'cs')).slice(0, 3);
+};
+const obdobi = [null, ...roky].map((rok) => {
+  const vysledky = rok ? h.vysledky.filter((v) => rokDatumu(v.turnaj.DATUM_OD) === rok) : h.vysledky; // od nejnovějšího
+  const turnaje = new Map<number, Vysledek[]>();
+  for (const v of vysledky) { if (!turnaje.has(v.TURNAJ_ID)) turnaje.set(v.TURNAJ_ID, []); turnaje.get(v.TURNAJ_ID)!.push(v); }
+  const odehrane = [...turnaje.values()].map(hlavniVysledek);
+  return { rok, vysledky, odehrane, hriste: nejHriste(odehrane) };
+});
 ---
 <Base title={`${h.jmeno} – hráč`} description={`${h.jmeno}: odehrané turnaje GolfTour.cz, nejlepší výsledky a statistiky.`}>
   <div class="sekce-hrac">
@@ -54,53 +45,24 @@ const prvni = list[list.length - 1]?.HCP;
       </div>
     </div>
   </section>
-  <div class="wrap detail">
+  <div class="wrap hrac-rok" role="group" aria-label="Rok">
+    <span class="hrac-rok-popis">Rok</span>
+    <div class="pismena" id="roky">
+      <button type="button" data-rok="" aria-pressed="true">Vše</button>
+      {roky.map((r) => <button type="button" data-rok={r} aria-pressed="false">{r}</button>)}
+    </div>
+  </div>
+  <div class="wrap detail detail-hrac">
     <main>
-      <div class="card box">
-        <h2>Statistiky</h2>
-        <div class="hrac-staty">
-          <div><strong>{turnaju}</strong><span>odehraných turnajů</span></div>
-          <div><strong>{vyhry}</strong><span>{vyhry === 1 ? 'vítězství' : 'vítězství'} v kategorii</span></div>
-          <div><strong>{podia}</strong><span>umístění na stupních vítězů</span></div>
-          <div><strong>{nejStbl ? nejStbl.SKORE : '–'}</strong><span>nejlepší stableford</span></div>
-          {nejRany && <div><strong>{cislo(nejRany.SKORE)}</strong><span>nejméně ran</span></div>}
-          <div><strong>{cislo(prvni)} → {cislo(h.hcp)}</strong><span>HCP od prvního turnaje</span></div>
-        </div>
-      </div>
-      {nejlepsi.length > 0 && (
-        <div class="card box">
-          <h2>Nejlepší výsledky</h2>
-          <div class="tabulka-wrap"><table class="vysledky">
-            <thead><tr><th>Pořadí</th><th>Turnaj</th><th>Kategorie</th><th class="r">Skóre</th></tr></thead>
-            <tbody>{nejlepsi.map((v) => <tr><td class="poradi"><span class={`misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`}>{v.PORADI}</span></td><td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td><td>{v.KATEGORIE_NAZEV}</td><td class="r"><strong>{cislo(v.SKORE)}</strong></td></tr>)}</tbody>
-          </table></div>
-        </div>
-      )}
-      <div class="card box">
-        <h2>Odehrané turnaje ({odehrane.length})</h2>
-        <div class="tabulka-wrap"><table class="vysledky">
-          <thead><tr><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th>Pořadí</th><th class="r">HCP</th><th class="r">Skóre</th><th class="r">HCP po</th></tr></thead>
-          <tbody>{odehrane.map((v) => (
-            <tr>
-              <td style="white-space:nowrap">{datumKratke(v.turnaj.DATUM_OD)}</td>
-              <td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td>
-              <td>{v.KATEGORIE_NAZEV}</td>
-              <td class="poradi"><span class={`misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`}>{v.PORADI}</span></td>
-              <td class="r">{cislo(v.HCP)}</td>
-              <td class="r"><strong>{cislo(v.SKORE)}</strong></td>
-              <td class="r">{cislo(v.HCP_PO)}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      </div>
+      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} /></div>)}
     </main>
     <aside>
-      {hriste.length > 0 && (
-        <div class="card box">
+      {obdobi.map((o) => o.hriste.length > 0 && (
+        <div class="card box" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}>
           <h2>Nejčastější hřiště</h2>
-          {hriste.map((x) => <a class="hriste-blok" href={`/hriste/${x.h.slug}/`}><HristeLogo h={x.h} size={48} /><span><strong>{x.h.NAZEV}</strong><br /><span class="muted">{x.n} {x.n === 1 ? 'turnaj' : x.n < 5 ? 'turnaje' : 'turnajů'}</span></span></a>)}
+          {o.hriste.map((x) => <a class="hriste-blok" href={`/hriste/${x.h.slug}/`}><HristeLogo h={x.h} size={48} /><span><strong>{x.h.NAZEV}</strong><br /><span class="muted">{x.n} {x.n === 1 ? 'turnaj' : x.n < 5 ? 'turnaje' : 'turnajů'}</span></span></a>)}
         </div>
-      )}
+      ))}
       <div class="card box">
         <h2>Údaje hráče</h2>
         <div class="price-row"><span class="muted">Klub</span><strong>{h.klub ?? '–'}</strong></div>
@@ -112,3 +74,57 @@ const prvni = list[list.length - 1]?.HCP;
   </div>
   </div>
 </Base>
+<script>
+  import { grafHcp } from '../../lib/grafHcp';
+  // filtr ROK: přepíná předem vykreslená období; výběr zůstane v adrese (#rok=2025)
+  const tlacitka = [...document.querySelectorAll<HTMLButtonElement>('#roky button')];
+  const bloky = [...document.querySelectorAll<HTMLElement>('[data-obdobi]')];
+  const vyber = (rok: string, zapsat = true) => {
+    tlacitka.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rok === rok)));
+    bloky.forEach((x) => { x.hidden = x.dataset.obdobi !== rok; });
+    if (zapsat) history.replaceState(null, '', rok ? `#rok=${rok}` : location.pathname);
+  };
+  tlacitka.forEach((b) => b.addEventListener('click', () => vyber(b.dataset.rok!)));
+  const start = location.hash.match(/^#rok=(\d{4})$/)?.[1];
+  if (start && tlacitka.some((b) => b.dataset.rok === start)) vyber(start, false);
+
+  // stránkování odehraných turnajů po 10 řádcích
+  const NA_STRANKU = 10;
+  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach((nav) => {
+    const radky = [...nav.closest('.box')!.querySelectorAll<HTMLElement>('tbody tr')];
+    const stran = Math.ceil(radky.length / NA_STRANKU);
+    let s = 1;
+    const tlacitko = (text: string, cil: number, popis: string, vypnuto = false) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = text; b.disabled = vypnuto; b.dataset.cil = popis;
+      b.setAttribute('aria-label', popis);
+      if (cil === s && !vypnuto) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => {
+        s = cil; render();
+        // po překreslení vrátit fokus na stejné tlačítko (nebo na aktuální stránku, když je na kraji)
+        (nav.querySelector<HTMLButtonElement>(`button[data-cil="${popis}"]:not(:disabled)`) ?? nav.querySelector<HTMLButtonElement>('[aria-current]'))?.focus({ preventScroll: true });
+      });
+      return b;
+    };
+    const render = () => {
+      const od = (s - 1) * NA_STRANKU;
+      radky.forEach((r, i) => { r.hidden = i < od || i >= od + NA_STRANKU; });
+      const strany = document.createElement('div');
+      strany.className = 'pismena';
+      strany.append(tlacitko('‹', s - 1, 'Předchozí stránka', s === 1));
+      let minula = 0;
+      for (let i = 1; i <= stran; i++) {
+        if (i !== 1 && i !== stran && Math.abs(i - s) > 1) continue;
+        if (i - minula > 1) { const m = document.createElement('span'); m.textContent = '…'; strany.append(m); }
+        strany.append(tlacitko(String(i), i, `Stránka ${i}`)); minula = i;
+      }
+      strany.append(tlacitko('›', s + 1, 'Další stránka', s === stran));
+      const info = document.createElement('span');
+      info.className = 'muted'; info.setAttribute('aria-live', 'polite');
+      info.textContent = `${od + 1}–${Math.min(od + NA_STRANKU, radky.length)} z ${radky.length}`;
+      nav.replaceChildren(info, strany);
+    };
+    render();
+  });
+  document.querySelectorAll<HTMLElement>('.graf-hcp').forEach(grafHcp);
+</script>

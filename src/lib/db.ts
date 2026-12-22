@@ -17,7 +17,7 @@ export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOU
 export interface Vitez { jmeno: string; foto: string; url: string | null; }
 
 /** Výsledek hráče v jedné kategorii turnaje (ccgt_VYSLEDKY, z výsledkové listiny ČGF). */
-export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: number; KATEGORIE_ID: number; KATEGORIE_SEQ: number | null; KATEGORIE_NAZEV: string; HRACI_SYSTEM: string | null; HRA_S_HCP: 'Y' | 'N' | null; S_UPRAVOU_HCP: 'Y' | 'N' | null; PORADI: string; PORADI_SORT: number | null; JMENO: string; GOLFER_ID: number | null; KLUB: string | null; CLENSKE_CISLO: string | null; HCP: number | null; KOLO1: string | null; KOLO2: string | null; KOLO3: string | null; SKORE: number | null; HCP_PO: number | null; CGF_LINK: string | null; hracUrl: string | null; turnaj: Turnaj; }
+export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: number; KATEGORIE_ID: number; KATEGORIE_SEQ: number | null; KATEGORIE_NAZEV: string; HRACI_SYSTEM: string | null; HRA_S_HCP: 'Y' | 'N' | null; S_UPRAVOU_HCP: 'Y' | 'N' | null; PORADI: string; PORADI_SORT: number | null; JMENO: string; GOLFER_ID: number | null; KLUB: string | null; CLENSKE_CISLO: string | null; HCP: number | null; KOLO1: string | null; KOLO1_STBL_NETTO: number | null; KOLO2: string | null; KOLO3: string | null; SKORE: number | null; HCP_PO: number | null; CGF_LINK: string | null; hracUrl: string | null; turnaj: Turnaj; }
 /** Hráč poskládaný z výsledků (klíč = GOLFER_ID z ČGF). */
 export interface Hrac { GOLFER_ID: number; jmeno: string;
   /** jméno pro přehled hráčů: "SÁGNER Roman" -> "Ságner Roman" */
@@ -149,9 +149,19 @@ export const naHtml = (v: unknown) => {
   return x.split(/\r?\n\s*\r?\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 };
 
-/** Hlavní kategorie turnaje (EPIC A, MASTERS B, …). Vedlejší jsou BRUTTO STABLE, NETTO RÁNY, SENIOR MEN, LADIES a jejich varianty,
- *  hraje se v nich souběžně s hlavní kategorií. */
-export const jeHlavniKategorie = (nazev: string) => !/^[^\p{L}]*(brutto|netto|senior|ladies)/iu.test(nazev);
+/** Hlavní kategorie turnaje (EPIC A, MASTERS B, …). Vedlejší jsou BRUTTO STABLE, NETTO RÁNY, SENIOR MEN, LADIES a jejich varianty
+ *  (starší ročníky: "STBL brutto", "0-54 brutto", "rány netto", "Na rány Netto"), hraje se v nich souběžně s hlavní kategorií.
+ *  "Birdie A Netto" nebo "SUMMER A ( hcp < 15 ) - netto stable" jsou hlavní. */
+export const jeHlavniKategorie = (nazev: string) => !/^[^\p{L}]*(netto|senior|ladies|na rány)|brutto|rány\s+netto/iu.test(nazev);
+/** Jeden výsledek hráče za turnaj: z hlavní kategorie. Když je jich víc, má přednost kategorie s písmenem (Masters A před
+ *  Epic Golf Tour), pak užší rozsah HCP před společnou kategorií 0–54. Turnaj bez hlavní kategorie: netto stableford, jinak první. */
+export function hlavniVysledek(list: Vysledek[]): Vysledek {
+  const hlavni = list.filter((v) => jeHlavniKategorie(v.KATEGORIE_NAZEV));
+  const pismeno = (v: Vysledek) => /(^|[^\p{L}])[A-D](?![\p{L}\d])/u.test(v.KATEGORIE_NAZEV);
+  const spolecna = (v: Vysledek) => /^\s*0\s*[-–]\s*54\s*$/.test(v.KATEGORIE_NAZEV);
+  return hlavni.find(pismeno) ?? hlavni.find((v) => !spolecna(v)) ?? hlavni[0]
+    ?? list.find((v) => /netto\s+(stbl|stable)/i.test(v.KATEGORIE_NAZEV)) ?? list[0];
+}
 
 // Fotky hráčů: public/img/hrac/, název "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg); bez fotky default.jpg
 const HRAC_DIR = join(process.cwd(), 'public/img/hrac');
@@ -279,7 +289,7 @@ async function load() {
           ...r, TURNAJ_ID: Number(r.TURNAJ_ID), KATEGORIE_ID: Number(r.KATEGORIE_ID), KATEGORIE_SEQ: num(r.KATEGORIE_SEQ), KATEGORIE_NAZEV: String(r.KATEGORIE_NAZEV ?? '').trim(),
           HRACI_SYSTEM: txt(r.HRACI_SYSTEM), HRA_S_HCP: txt(r.HRA_S_HCP), S_UPRAVOU_HCP: txt(r.S_UPRAVOU_HCP),
           PORADI: String(r.PORADI ?? '').trim(), PORADI_SORT: num(r.PORADI_SORT), JMENO: jmeno, GOLFER_ID: gid, KLUB: txt(r.KLUB), CLENSKE_CISLO: txt(r.CLENSKE_CISLO),
-          HCP: num(r.HCP), KOLO1: txt(r.KOLO1), KOLO2: txt(r.KOLO2), KOLO3: txt(r.KOLO3), SKORE: num(r.SKORE), HCP_PO: num(r.HCP_PO), CGF_LINK: txt(r.CGF_LINK),
+          HCP: num(r.HCP), KOLO1: txt(r.KOLO1), KOLO1_STBL_NETTO: num(r.KOLO1_STBL_NETTO), KOLO2: txt(r.KOLO2), KOLO3: txt(r.KOLO3), SKORE: num(r.SKORE), HCP_PO: num(r.HCP_PO), CGF_LINK: txt(r.CGF_LINK),
           hracUrl: gid ? `/hrac/${gid}-${slugify(jmeno) || 'hrac'}/` : null, turnaj: zById.get(Number(r.TURNAJ_ID))!,
         } as Vysledek;
       })
