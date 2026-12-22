@@ -1,5 +1,5 @@
 // Výkony na jamkách (hole in one … škrt). Bez závislosti na databázi, používá se při sestavení i v prohlížeči.
-export const VYKONY = ['Hole in one', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey', 'Triple bogey', 'Ostatní', 'Škrt'];
+export const VYKONY = ['Hole in one', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple', 'Ostatní', 'Škrt'];
 export const VYKONY_TRIDY = ['hio', 'eagle', 'birdie', 'par', 'bogey', 'dbogey', 'tbogey', 'ostatni', 'skrt'];
 
 /** Pořadí výkonu ve VYKONY; null = jamka se nehrála (kolo na 9 jamek nemá u druhé devítky par). Bez skóre = škrt. */
@@ -14,6 +14,12 @@ export function pocty(par: (number | null)[], rany: (number | null)[]): number[]
   const p = VYKONY.map(() => 0);
   par.forEach((x, i) => { const v = vykon(x, rany[i]); if (v != null) p[v]++; });
   return p;
+}
+/** Metry odehraných jamek: jen jamky s parem (kolo na 9 jamek) a jen devítky, ve kterých má hráč aspoň jedno skóre
+ *  (vzdal po první devítce). Škrtnutou jamku hráč ušel, proto se počítá. */
+export function metry(par: (number | null)[], rany: (number | null)[], delka: (number | null)[]): number {
+  return [0, 9].filter((od) => rany.slice(od, od + 9).some(Boolean))
+    .reduce((a, od) => a + delka.slice(od, od + 9).reduce<number>((b, m, i) => b + (par[od + i] ? m ?? 0 : 0), 0), 0);
 }
 /** HCP k zobrazení: plusový HCP je v databázi záporný (−2,5 -> "+2,5"). */
 export const hcpText = (n: number | null | undefined) => (n == null ? '–' : `${n < 0 ? '+' : ''}${String(Math.abs(n)).replace('.', ',')}`);
