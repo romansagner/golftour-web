@@ -1,10 +1,11 @@
 // Graf vývoje HCP na stránce hráče: vodorovně čas, svisle HCP po turnaji. Data jsou v atributu data-body ([datum, hcp, turnaj]…,
 // od nejstaršího). Kreslí se podle skutečné šířky bloku, aby písmo zůstalo čitelné i na mobilu.
+import { hcpText as cislo } from './vykony';
+
 const NS = 'http://www.w3.org/2000/svg';
 const DEN = 86400000;
 const MESICE = ['led', 'úno', 'bře', 'dub', 'kvě', 'čer', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
 const cas = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
-const cislo = (n: number) => String(n).replace('.', ',');
 
 export function grafHcp(box: HTMLElement) {
   const body = (JSON.parse(box.dataset.body!) as [string, number, string][]).map(([datum, hcp, nazev]) => ({ t: cas(datum), hcp, nazev }));
@@ -27,8 +28,10 @@ export function grafHcp(box: HTMLElement) {
     // osa Y: celé „hezké“ kroky s rezervou nad a pod daty
     const lo = Math.min(...body.map((b) => b.hcp)), hi = Math.max(...body.map((b) => b.hcp));
     const krok = [0.5, 1, 2, 5, 10, 20].find((k) => (hi - lo + k) / k <= 5) ?? 20;
-    let y0 = Math.max(0, Math.floor(lo / krok) * krok), y1 = Math.ceil(hi / krok) * krok;
-    if (y1 - y0 < 2 * krok) { y0 = Math.max(0, y0 - krok); y1 += krok; }
+    // pod nulu jen u hráčů s plusovým HCP (v datech záporný)
+    const dno = lo < 0 ? -Infinity : 0;
+    let y0 = Math.max(dno, Math.floor(lo / krok) * krok), y1 = Math.ceil(hi / krok) * krok;
+    if (y1 - y0 < 2 * krok) { y0 = Math.max(dno, y0 - krok); y1 += krok; }
     const y = (v: number) => T + ((y1 - v) / (y1 - y0)) * (H - T - B);
     for (let v = y0; v <= y1 + 1e-9; v += krok) {
       el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'g-mrizka' });

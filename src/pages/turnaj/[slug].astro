@@ -5,8 +5,9 @@ import Pocasi from '../../components/Pocasi.astro';
 import { IKONY } from '../../lib/ikony';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
+import { hcpZmena } from '../../lib/vykony';
 import RegistraceForm from '../../components/RegistraceForm.astro';
-import { data, dnes, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, type Turnaj } from '../../lib/db';
+import { data, dnes, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, skoreText, poradiText, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
   const { turnaje } = await data();
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
@@ -31,19 +32,18 @@ const startovka = [
 ].join('');
 const catering = [naOdrazky(t.OBED_TXT), obrazek(t.OBED_IMG, 'Catering')].join('');
 // Výsledky (ccgt_VYSLEDKY): záložka za každou kategorii, na začátku parametry kategorie, pak tabulka pořadí
-const cislo = (n: number | null) => (n == null ? '' : String(n).replace('.', ','));
+const NA_STRANKU = 5;
 const kategorie = new Map<number, typeof vysledky>();
 for (const v of vysledky) if (v.TURNAJ_ID === t.TURNAJ_ID) { if (!kategorie.has(v.KATEGORIE_ID)) kategorie.set(v.KATEGORIE_ID, []); kategorie.get(v.KATEGORIE_ID)!.push(v); }
 const vysledkyZalozky = [...kategorie.values()]
   .sort((a, b) => (a[0].KATEGORIE_SEQ ?? 0) - (b[0].KATEGORIE_SEQ ?? 0))
   .map((list) => {
     const k = list[0];
-    const kol = [1, 2, 3].filter((n) => list.some((v) => (v as any)[`KOLO${n}`]));
     const ano = (x: string | null) => (x === 'Y' ? 'ano' : x === 'N' ? 'ne' : '–');
     const param = `<dl class="kat-param"><div><dt>Hrací systém</dt><dd>${esc(k.HRACI_SYSTEM ?? '–')}</dd></div><div><dt>Hra s HCP</dt><dd>${ano(k.HRA_S_HCP)}</dd></div><div><dt>S úpravou HCP</dt><dd>${ano(k.S_UPRAVOU_HCP)}</dd></div><div><dt>Hráčů</dt><dd>${list.length}</dd></div></dl>`;
-    const hlava = `<tr><th>Pořadí</th><th>Jméno</th><th>Klub</th><th>Členské číslo</th><th class="r">HCP</th>${kol.map((n) => `<th class="r">Kolo ${n}</th>`).join('')}<th class="r">Skóre</th><th class="r">HCP po</th></tr>`;
-    const radky = list.map((v) => `<tr><td class="poradi"><span class="misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}">${esc(v.PORADI)}</span></td><td class="jmeno">${v.hracUrl ? `<a href="${v.hracUrl}">${esc(v.JMENO)}</a>` : esc(v.JMENO)}</td><td>${esc(v.KLUB ?? '')}</td><td>${esc(v.CLENSKE_CISLO ?? '')}</td><td class="r">${cislo(v.HCP)}</td>${kol.map((n) => `<td class="r">${esc((v as any)[`KOLO${n}`] ?? '')}</td>`).join('')}<td class="r"><strong>${cislo(v.SKORE)}</strong></td><td class="r">${cislo(v.HCP_PO)}</td></tr>`).join('');
-    return { nadpis: k.KATEGORIE_NAZEV || 'Výsledky', obsah: `${param}<div class="tabulka-wrap"><table class="vysledky"><thead>${hlava}</thead><tbody>${radky}</tbody></table></div>` };
+    const hlava = `<tr><th>Pořadí</th><th>Jméno</th><th>Klub</th><th>Členské číslo</th><th class="r">HCP</th><th class="r">Skóre</th></tr>`;
+    const radky = list.map((v, i) => `<tr${i >= NA_STRANKU ? ' hidden' : ''}><td class="poradi"><span class="misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}">${esc(poradiText(v))}</span></td><td class="jmeno">${v.hracUrl ? `<a href="${v.hracUrl}">${esc(v.JMENO)}</a>` : esc(v.JMENO)}</td><td>${esc(v.KLUB ?? '')}</td><td>${esc(v.CLENSKE_CISLO ?? '')}</td><td class="r">${hcpZmena(v.HCP, v.HCP_PO)}</td><td class="r"><strong>${skoreText(v)}</strong></td></tr>`).join('');
+    return { nadpis: k.KATEGORIE_NAZEV || 'Výsledky', obsah: `${param}<div class="tabulka-wrap"><table class="vysledky"><thead>${hlava}</thead><tbody>${radky}</tbody></table></div>${list.length > NA_STRANKU ? `<nav class="strankovani" data-strankovani="${NA_STRANKU}" aria-label="Stránkování výsledků"></nav>` : ''}` };
   });
 const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
 const vitezBlok = !!(t.vitez || t.HOUSKY || t.KOLACKY);
@@ -155,6 +155,9 @@ const zalozky = [
   </div>
 </Base>
 <script>
+  import { strankovani } from '../../lib/strankovani';
+  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach(strankovani);
+
   // Odpočet do startu (čas startu je v pražském čase)
   const el = document.querySelector<HTMLElement>('.countdown');
   if (el) {

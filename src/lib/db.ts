@@ -23,7 +23,11 @@ export interface Hrac { GOLFER_ID: number; jmeno: string;
   /** jméno pro přehled hráčů: "SÁGNER Roman" -> "Ságner Roman" */
   prijmeniJmeno: string;
   /** fotka z public/img/hrac/, null = hráč fotku nemá */
-  foto: string | null; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[]; }
+  foto: string | null; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[];
+  /** skóre karty od nejnovější */
+  karty: Skorekarta[]; }
+/** Skóre karta hráče z jednoho turnaje (ccgt_SCORECARD), hodnoty po jamkách jsou pole o 18 prvcích. */
+export interface Skorekarta { turnaj: Turnaj; ODPALISTE: string | null; HCP_PRED: number | null; HCP_PO: number | null; HRACI_HCP_PLNY: number | null; HRACI_HCP_TURNAJOVY: number | null; TYP_HRY: string | null; par: (number | null)[]; index: (number | null)[]; metry: (number | null)[]; rany: (number | null)[]; netto: (number | null)[]; brutto: (number | null)[]; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -162,6 +166,11 @@ export function hlavniVysledek(list: Vysledek[]): Vysledek {
   return hlavni.find(pismeno) ?? hlavni.find((v) => !spolecna(v)) ?? hlavni[0]
     ?? list.find((v) => /netto\s+(stbl|stable)/i.test(v.KATEGORIE_NAZEV)) ?? list[0];
 }
+
+/** Skóre k zobrazení: 0 na rány nebo bez pořadí (WD, DQ…) znamená nedohrané kolo */
+export const skoreText = (v: Vysledek) => (v.SKORE == null || (!v.SKORE && (v.HRACI_SYSTEM !== 'Stableford' || !v.PORADI)) ? '–' : String(v.SKORE).replace('.', ','));
+/** Pořadí k zobrazení: bez pořadí = hráč nedohrál (WD, DQ…), důvod je v KOLO1 */
+export const poradiText = (v: Vysledek) => v.PORADI || v.KOLO1 || '–';
 
 // Fotky hráčů: public/img/hrac/, název "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg); bez fotky default.jpg
 const HRAC_DIR = join(process.cwd(), 'public/img/hrac');
@@ -305,13 +314,29 @@ async function load() {
         } as Vysledek;
       })
       .sort((a, b) => a.TURNAJ_ID - b.TURNAJ_ID || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0) || (a.PORADI_SORT ?? 9999) - (b.PORADI_SORT ?? 9999));
+    // skóre karty (ccgt_SCORECARD); počty výkonů (birdie, bogey, …) se počítají z jamek, viz vykony.ts
+    let k0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_SCORECARD'); k0 = x as any[]; }
+    catch { console.warn('[skóre karty] tabulka ccgt_SCORECARD není k dispozici'); }
+    const karty = new Map<number, Skorekarta[]>();
+    for (const r of k0.map(bezPrefixu('SCORECARD'))) {
+      const turnaj = zById.get(Number(r.TURNAJ_ID)), gid = Number(r.GOLFER_ID);
+      if (!turnaj || !gid) continue;
+      const jamky = (sada: string) => Array.from({ length: 18 }, (_, i) => num(r[`${sada}_${i + 1}`]));
+      if (!karty.has(gid)) karty.set(gid, []);
+      karty.get(gid)!.push({
+        turnaj, ODPALISTE: txt(r.ODPALISTE), HCP_PRED: num(r.HCP_PRED), HCP_PO: num(r.HCP_PO), HRACI_HCP_PLNY: num(r.HRACI_HCP_PLNY), HRACI_HCP_TURNAJOVY: num(r.HRACI_HCP_TURNAJOVY), TYP_HRY: txt(r.TYP_HRY),
+        par: jamky('PAR'), index: jamky('INDEX'), metry: jamky('DELKA'), rany: jamky('SKORE'), netto: jamky('STBL'), brutto: jamky('BSTBL'),
+      });
+    }
+    for (const x of karty.values()) x.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD));
     // hráči: údaje (klub, členské číslo, HCP po) z nejnovějšího turnaje
     const hm = new Map<number, Vysledek[]>();
     for (const v of vysledky) if (v.GOLFER_ID) { if (!hm.has(v.GOLFER_ID)) hm.set(v.GOLFER_ID, []); hm.get(v.GOLFER_ID)!.push(v); }
     const hraci: Hrac[] = [...hm].map(([id, list]) => {
       list.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD) || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0));
       const p = list[0];
-      return { GOLFER_ID: id, jmeno: p.JMENO, prijmeniJmeno: bezVerzalek(p.JMENO), foto: fotoHrace(id), klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list };
+      return { GOLFER_ID: id, jmeno: p.JMENO, prijmeniJmeno: bezVerzalek(p.JMENO), foto: fotoHrace(id), klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list, karty: karty.get(id) ?? [] };
     });
     // vítězové turnajů a tour: hráč podle jména (pořadí jména nehraje roli), přednostně z výsledků daného turnaje / tour;
     // fotka: VITEZ_FOTO, jinak fotka hráče podle GOLFER_ID, jinak default.jpg

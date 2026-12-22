@@ -2,15 +2,16 @@
 // Bloky osobní stránky hráče za jedno období (vše nebo jeden rok): statistiky, 5 nejlepších výsledků, odehrané turnaje, vývoj HCP.
 // Umístění se počítá z hlavní kategorie (jeden výsledek za turnaj, viz hlavniVysledek); body a rány patří ke stejnému kolu
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
-import { datumKratke, nazevTurnaje, type Vysledek } from '../lib/db';
-interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; }
-const { rok, vysledky, odehrane } = Astro.props;
-const cislo = (n: number | null | undefined) => (n == null ? '–' : String(n).replace('.', ','));
+import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Vysledek } from '../lib/db';
+import { VYKONY, hcpZmena, pocty } from '../lib/vykony';
+import { IKONY } from '../lib/ikony';
+interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; }
+const { rok, vysledky, odehrane, karty } = Astro.props;
+const NA_STRANKU = 5;
 const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
-// na rány znamená 0 nedohrané kolo
-const skore = (v: Vysledek) => (!jeStbl(v) && !v.SKORE ? '–' : cislo(v.SKORE));
-// bez pořadí = hráč nedohrál (WD, DQ…), důvod je v KOLO1
-const poradi = (v: Vysledek) => v.PORADI || v.KOLO1 || '–';
+// výkony na jamkách ze všech skóre karet období; karty bez jediného skóre (hráč nenastoupil) se nepočítají
+const sKartou = karty.filter((k) => k.rany.some(Boolean));
+const vykony = sKartou.map((k) => pocty(k.par, k.rany)).reduce((a, b) => a.map((x, i) => x + b[i]), VYKONY.map(() => 0));
 const umisteni = odehrane.filter((v) => v.PORADI_SORT != null);
 const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
 const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
@@ -27,40 +28,45 @@ const n = odehrane.length;
 <div class="card box">
   <h2>{rok ? `Statistika za rok ${rok}` : 'Statistika za celé období'}</h2>
   <div class="hrac-staty">
-    <div><strong>{n}</strong><span>{n === 1 ? 'odehraný turnaj' : n < 5 ? 'odehrané turnaje' : 'odehraných turnajů'}</span></div>
-    <div><strong>{vyhry}</strong><span>vítězství v kategorii</span></div>
-    <div><strong>{podia}</strong><span>umístění na stupních vítězů</span></div>
+    <div class="s-ikonou"><Fragment set:html={IKONY.golfista} /><strong>{n}</strong><span>{n === 1 ? 'odehraný turnaj' : n < 5 ? 'odehrané turnaje' : 'odehraných turnajů'}</span></div>
+    <div class="s-ikonou"><Fragment set:html={IKONY.pohar} /><strong>{vyhry}</strong><span>vítězství v kategorii</span></div>
+    <div class="s-ikonou"><Fragment set:html={IKONY.medaile} /><strong>{podia}</strong><span>umístění na stupních vítězů</span></div>
     <div><strong>{stbl.length ? Math.max(...stbl) : '–'}</strong><span>nejlepší stableford netto</span></div>
-    {rany.length > 0 && <div><strong>{cislo(Math.min(...rany))}</strong><span>nejméně ran netto</span></div>}
-    <div><strong>{cislo(hcpOd)} → {cislo(hcpDo)}</strong><span>HCP před prvním a po posledním turnaji</span></div>
+    {rany.length > 0 && <div><strong>{Math.min(...rany)}</strong><span>nejméně ran netto</span></div>}
+    <div><strong>{hcpZmena(hcpOd, hcpDo)}</strong><span>HCP před prvním a po posledním turnaji</span></div>
   </div>
+  {sKartou.length > 0 && (
+    <>
+      <h3 class="vykony-nadpis">Výkony na jamkách <span class="muted">(počet skóre karet: {sKartou.length})</span></h3>
+      <div class="vykony">{vykony.map((x, i) => <div class:list={{ nula: !x }}><strong>{x.toLocaleString('cs-CZ')}</strong><span>{VYKONY[i]}</span></div>)}</div>
+    </>
+  )}
 </div>
 {nejlepsi.length > 0 && (
   <div class="card box">
     <h2>5 nejlepších výsledků</h2>
     <div class="tabulka-wrap"><table class="vysledky">
       <thead><tr><th>Pořadí</th><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th class="r">Skóre</th></tr></thead>
-      <tbody>{nejlepsi.map((v) => <tr><td class="poradi"><span class={misto(v)}>{v.PORADI}</span></td><td class="datum">{datumKratke(v.turnaj.DATUM_OD)}</td><td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td><td>{v.KATEGORIE_NAZEV}</td><td class="r"><strong>{skore(v)}</strong></td></tr>)}</tbody>
+      <tbody>{nejlepsi.map((v) => <tr><td class="poradi"><span class={misto(v)}>{v.PORADI}</span></td><td class="datum">{datumKratke(v.turnaj.DATUM_OD)}</td><td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td><td>{v.KATEGORIE_NAZEV}</td><td class="r"><strong>{skoreText(v)}</strong></td></tr>)}</tbody>
     </table></div>
   </div>
 )}
 <div class="card box">
   <h2>Odehrané turnaje ({n})</h2>
   <div class="tabulka-wrap"><table class="vysledky">
-    <thead><tr><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th>Pořadí</th><th class="r">HCP</th><th class="r">Skóre</th><th class="r">HCP po</th></tr></thead>
+    <thead><tr><th>Datum</th><th>Turnaj</th><th>Kategorie</th><th>Pořadí</th><th class="r">HCP</th><th class="r">Skóre</th></tr></thead>
     <tbody>{odehrane.map((v, i) => (
-      <tr hidden={i >= 10}>
+      <tr hidden={i >= NA_STRANKU}>
         <td class="datum">{datumKratke(v.turnaj.DATUM_OD)}</td>
         <td class="jmeno"><a href={v.turnaj.url}>{nazevTurnaje(v.turnaj)}</a></td>
         <td>{v.KATEGORIE_NAZEV}</td>
-        <td class="poradi"><span class={misto(v)}>{poradi(v)}</span></td>
-        <td class="r">{cislo(v.HCP)}</td>
-        <td class="r"><strong>{skore(v)}</strong></td>
-        <td class="r">{cislo(v.HCP_PO)}</td>
+        <td class="poradi"><span class={misto(v)}>{poradiText(v)}</span></td>
+        <td class="r">{hcpZmena(v.HCP, v.HCP_PO)}</td>
+        <td class="r"><strong>{skoreText(v)}</strong></td>
       </tr>
     ))}</tbody>
   </table></div>
-  {n > 10 && <nav class="strankovani" data-strankovani aria-label="Stránkování odehraných turnajů"></nav>}
+  {n > NA_STRANKU && <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování odehraných turnajů"></nav>}
 </div>
 {sHcp.length > 0 && (
   <div class="card box">
