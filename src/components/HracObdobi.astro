@@ -3,7 +3,7 @@
 // Umístění se počítá z hlavní kategorie (jeden výsledek za turnaj, viz hlavniVysledek); body a rány patří ke stejnému kolu
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
 import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Vysledek } from '../lib/db';
-import { VYKONY, hcpZmena, pocty } from '../lib/vykony';
+import { VYKONY, hcpZmena, metry, pocty } from '../lib/vykony';
 import { IKONY } from '../lib/ikony';
 interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; }
 const { rok, vysledky, odehrane, karty } = Astro.props;
@@ -12,6 +12,10 @@ const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
 // výkony na jamkách ze všech skóre karet období; karty bez jediného skóre (hráč nenastoupil) se nepočítají
 const sKartou = karty.filter((k) => k.rany.some(Boolean));
 const vykony = sKartou.map((k) => pocty(k.par, k.rany)).reduce((a, b) => a.map((x, i) => x + b[i]), VYKONY.map(() => 0));
+const soucet = (f: (k: Skorekarta) => number) => sKartou.reduce((a, k) => a + f(k), 0);
+const body = (h: (number | null)[]) => h.reduce<number>((a, x) => a + (x ?? 0), 0);
+const netto = soucet((k) => body(k.netto)), brutto = soucet((k) => body(k.brutto));
+const km = soucet((k) => metry(k.par, k.rany, k.metry)) / 1000;
 const umisteni = odehrane.filter((v) => v.PORADI_SORT != null);
 const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
 const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
@@ -20,8 +24,12 @@ const rany = vysledky.filter((v) => !jeStbl(v) && v.HRA_S_HCP === 'Y' && v.SKORE
 // nejlepší umístění, při shodě více stablefordových bodů netto, pak novější
 const nejlepsi = [...umisteni].sort((a, b) => a.PORADI_SORT! - b.PORADI_SORT! || (b.KOLO1_STBL_NETTO ?? 0) - (a.KOLO1_STBL_NETTO ?? 0) || b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD)).slice(0, 5);
 const sHcp = odehrane.filter((v) => v.HCP_PO != null).reverse(); // od nejstaršího
-const hcpOd = odehrane.findLast((v) => v.HCP != null)?.HCP, hcpDo = sHcp.at(-1)?.HCP_PO;
-const body = JSON.stringify(sHcp.map((v) => [v.turnaj.DATUM_OD, v.HCP_PO, nazevTurnaje(v.turnaj)]));
+const prvniHcp = odehrane.findLast((v) => v.HCP != null);
+const hcpOd = prvniHcp?.HCP, hcpDo = sHcp.at(-1)?.HCP_PO;
+// graf: první bod je HCP před prvním turnajem období, další HCP po každém turnaji
+const bod = (v: Vysledek, hcp: number | null) => [v.turnaj.DATUM_OD, hcp, nazevTurnaje(v.turnaj)];
+const start = prvniHcp && (!sHcp.length || prvniHcp.turnaj.DATUM_OD <= sHcp[0].turnaj.DATUM_OD) ? prvniHcp : null;
+const bodyGrafu = [...(start ? [bod(start, start.HCP)] : []), ...sHcp.map((v) => bod(v, v.HCP_PO))];
 const misto = (v: Vysledek) => `misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`;
 const n = odehrane.length;
 ---
@@ -37,6 +45,11 @@ const n = odehrane.length;
   </div>
   {sKartou.length > 0 && (
     <>
+      <div class="hrac-staty staty-soucty">
+        <div><strong>{netto.toLocaleString('cs-CZ')}</strong><span>stableford bodů netto celkem</span></div>
+        <div><strong>{brutto.toLocaleString('cs-CZ')}</strong><span>stableford bodů brutto celkem</span></div>
+        <div><strong>{km.toLocaleString('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km</strong><span>nachozeno na hřišti</span></div>
+      </div>
       <h3 class="vykony-nadpis">Výkony na jamkách <span class="muted">(počet skóre karet: {sKartou.length})</span></h3>
       <div class="vykony">{vykony.map((x, i) => <div class:list={{ nula: !x }}><strong>{x.toLocaleString('cs-CZ')}</strong><span>{VYKONY[i]}</span></div>)}</div>
     </>
@@ -68,10 +81,10 @@ const n = odehrane.length;
   </table></div>
   {n > NA_STRANKU && <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování odehraných turnajů"></nav>}
 </div>
-{sHcp.length > 0 && (
+{bodyGrafu.length > 0 && (
   <div class="card box">
     <h2>Vývoj HCP</h2>
-    <p class="muted graf-popis">HCP po každém odehraném turnaji. Klesající čára znamená zlepšení.</p>
-    <div class="graf-hcp" data-body={body}></div>
+    <p class="muted graf-popis">{start ? 'Začíná HCP před prvním turnajem, pak následuje HCP po každém odehraném turnaji.' : 'HCP po každém odehraném turnaji.'} Klesající čára znamená zlepšení.</p>
+    <div class="graf-hcp" data-body={JSON.stringify(bodyGrafu)} data-start={start ? '' : undefined}></div>
   </div>
 )}

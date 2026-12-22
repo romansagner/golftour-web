@@ -1,5 +1,5 @@
 // Graf vývoje HCP na stránce hráče: vodorovně čas, svisle HCP po turnaji. Data jsou v atributu data-body ([datum, hcp, turnaj]…,
-// od nejstaršího). Kreslí se podle skutečné šířky bloku, aby písmo zůstalo čitelné i na mobilu.
+// od nejstaršího); s atributem data-start je první bod HCP před prvním turnajem. Kreslí se podle skutečné šířky bloku, aby písmo zůstalo čitelné i na mobilu.
 import { hcpText as cislo } from './vykony';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -8,8 +8,10 @@ const MESICE = ['led', 'úno', 'bře', 'dub', 'kvě', 'čer', 'čvc', 'srp', 'z�
 const cas = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
 export function grafHcp(box: HTMLElement) {
-  const body = (JSON.parse(box.dataset.body!) as [string, number, string][]).map(([datum, hcp, nazev]) => ({ t: cas(datum), hcp, nazev }));
-  const posledni = body.length - 1;
+  const body = (JSON.parse(box.dataset.body!) as [string, number, string][]).map(([datum, hcp, nazev]) => ({ t: cas(datum), datum, hcp, nazev }));
+  const posledni = body.length - 1, start = box.dataset.start != null;
+  // HCP před prvním turnajem má stejné datum jako HCP po něm, proto se nakreslí kousek vlevo
+  if (start) body[0].t -= Math.max(4 * DEN, (body[posledni].t - body[0].t) * 0.03);
   let sirka = 0;
 
   const kresli = (W: number) => {
@@ -22,7 +24,7 @@ export function grafHcp(box: HTMLElement) {
       svg.append(e);
       return e;
     };
-    const popis = `Vývoj HCP od ${cislo(body[0].hcp)} do ${cislo(body[posledni].hcp)}, počet turnajů: ${body.length}. Šipkami vlevo a vpravo projdete jednotlivé turnaje.`;
+    const popis = `Vývoj HCP od ${cislo(body[0].hcp)} do ${cislo(body[posledni].hcp)}, počet turnajů: ${body.length - (start && posledni ? 1 : 0)}. Šipkami vlevo a vpravo projdete jednotlivé turnaje.`;
     for (const [k, v] of Object.entries({ viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', tabindex: 0, 'aria-label': popis })) svg.setAttribute(k, String(v));
 
     // osa Y: celé „hezké“ kroky s rezervou nad a pod daty
@@ -79,11 +81,11 @@ export function grafHcp(box: HTMLElement) {
     const skryj = () => { i = -1; [linka, vybrany].forEach((e) => e.setAttribute('visibility', 'hidden')); bublina.hidden = true; };
     const ukaz = (j: number) => {
       i = Math.min(posledni, Math.max(0, j));
-      const b = body[i], bx = x(b.t), dt = new Date(b.t);
+      const b = body[i], bx = x(b.t), predTurnajem = start && i === 0, dt = new Date(cas(b.datum));
       linka.setAttribute('x1', String(bx)); linka.setAttribute('x2', String(bx));
       vybrany.setAttribute('cx', String(bx)); vybrany.setAttribute('cy', String(y(b.hcp)));
       [linka, vybrany].forEach((e) => e.setAttribute('visibility', 'visible'));
-      hodnota.textContent = `HCP ${cislo(b.hcp)}`;
+      hodnota.textContent = `HCP ${cislo(b.hcp)}${predTurnajem ? ' před turnajem' : ''}`;
       datum.textContent = `${dt.getUTCDate()}. ${dt.getUTCMonth() + 1}. ${dt.getUTCFullYear()}`;
       nazev.textContent = b.nazev;
       bublina.hidden = false;

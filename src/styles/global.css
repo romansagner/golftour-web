@@ -603,3 +603,6 @@ table.karta .v-dbogey,table.karta .v-tbogey,table.karta .v-ostatni{background:co
   .hrac-staty .s-ikonou{padding-right:16px}.hrac-staty .s-ikonou .ico{width:36px;height:36px;right:10px;top:10px}
   table.karta{min-width:540px}table.karta th:first-child{width:96px;padding-left:8px;font-size:13px;line-height:1.2;position:sticky;left:0;background:#fff;z-index:1}table.karta thead th:first-child{background:var(--cd)}
 }
+/* součty ze skóre karet: fialová paleta */
+.staty-soucty div{background:#ECE7FB;color:#35256B}.staty-soucty div span{color:#5B4C8C}
+@media (max-width:640px){.staty-soucty div:last-child{grid-column:1/-1}}
