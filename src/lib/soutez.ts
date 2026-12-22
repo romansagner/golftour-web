@@ -1,0 +1,123 @@
+// Žebříčky soutěží (ccgt_SOUTEZ). Počítají se při sestavení webu ze skóre karet turnajů, které patří do tour z SOUTEZ_TOUR_IDS.
+//   SOUTEZ_FUNKCE   body hráče za jeden turnaj (viz vzorec.ts); u typu JAMKY jen slovní popis
+//   SOUTEZ_TOP_N    kolik nejlepších výsledků se sčítá (0 = všechny)
+//   SOUTEZ_SORT     DESC = vyhrává nejvyšší CELKEM, ASC = nejnižší
+//   SOUTEZ_SLOUPCE  TURNAJE = sloupec za každý turnaj, TOP VÝSLEDKY = sloupce Top 1…N, SUMA = jen součet, JAMKY = 18 jamek
+import { vzorec, type Vzorec } from './vzorec';
+import { hlavniVysledek, type Hrac, type Skorekarta, type Soutez, type Turnaj, type Vysledek } from './db';
+
+export type Bunka = { h: number; zapocteno: boolean } | null;
+export interface RadekZebricku { hrac: Hrac; hcp: number | null; odehrano: number; bunky: Bunka[]; celkem: number; poradi: number; }
+export interface Zebricek { typ: 'TURNAJE' | 'TOP' | 'SUMA' | 'JAMKY'; sloupce: { nadpis: string; popis?: string; turnaj?: Turnaj }[]; radky: RadekZebricku[]; }
+
+/** Neodehraná jamka v eklektiku: stejná hodnota jako ve sloupcích SCORECARD_RELRAN_x */
+export const NEODEHRANO = 9;
+
+const typSloupcu = (s: Soutez): Zebricek['typ'] => {
+  const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
+  if (x.startsWith('JAMK') || (!x && /jamk/i.test(s.FUNKCE ?? ''))) return 'JAMKY';
+  if (x.startsWith('TOP')) return 'TOP';
+  if (x.startsWith('TURNAJ')) return 'TURNAJE';
+  if (x.startsWith('SUM')) return 'SUMA';
+  return s.TOP_N ? 'TOP' : 'SUMA';
+};
+
+// Kdo v soutěži hraje: v databázi pro to není sloupec, pozná se z názvu soutěže. Ladies = ženy podle skóre karty,
+// Senior Men = muži, kteří mají v daném roce výsledek v kategorii SENIOR MEN (věk v datech není).
+function smiHrat(s: Soutez, hraci: Hrac[]): (h: Hrac, k: Skorekarta) => boolean {
+  if (/ladies|ženy/i.test(s.NAZEV)) return (_h, k) => /^žen/i.test(String(k.radek.POHLAVI ?? ''));
+  if (/senior/i.test(s.NAZEV)) {
+    const seniori = new Set(hraci.filter((h) => h.vysledky.some((v) => /senior/i.test(v.KATEGORIE_NAZEV) && v.turnaj.DATUM_OD.startsWith(String(s.ROK)))).map((h) => h.GOLFER_ID));
+    return (h) => seniori.has(h.GOLFER_ID);
+  }
+  return () => true;
+}
+
+// Hodnota sloupce z databáze: číslo, text, nebo 0 pro prázdné; pořadí "1 - 2" (dělené místo) = 1
+const hodnota = (v: unknown): number | string => {
+  const x = String(v ?? '').trim();
+  if (!x) return 0;
+  const n = Number(x.replace(/^(\d+)\s*-\s*\d+$/, '$1').replace(',', '.'));
+  return Number.isFinite(n) ? n : x;
+};
+
+export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
+  const typ = typSloupcu(s);
+  const asc = String(s.SORT ?? '').trim().toUpperCase() === 'ASC' || (!s.SORT && typ === 'JAMKY');
+  const smer = asc ? 1 : -1;
+  const idTurnaju = new Set(s.turnaje.map((t) => t.TURNAJ_ID));
+  const smi = smiHrat(s, hraci);
+  // karty bez jediného skóre (hráč nenastoupil) se nepočítají
+  const kartyHrace = (h: Hrac) => h.karty.filter((k) => idTurnaju.has(k.turnaj.TURNAJ_ID) && k.rany.some(Boolean) && smi(h, k));
+
+  let f: Vzorec | null = null;
+  if (typ !== 'JAMKY') {
+    try { f = vzorec(s.FUNKCE ?? ''); }
+    catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+  }
+  // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR = skupiny tour oddělené čárkou (EPIC,BARCELO); prázdné = všechny
+  const skupiny = s.toury.map((t) => t.skupina.toUpperCase());
+  const zolikPlati = (k: Skorekarta) => {
+    const pro = String(k.radek.ZOLIK_TOUR ?? '').toUpperCase().split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    return !pro.length || pro.some((x) => skupiny.includes(x));
+  };
+  const chybi = new Set<string>();
+  const body = (k: Skorekarta, v: Vysledek | null): number => f!.spocti((nazev) => {
+    const [, tabulka, sloupec] = nazev.match(/^([A-Z]+)_(.+)$/)!;
+    const radek: any = tabulka === 'SCORECARD' ? k.radek : tabulka === 'VYSLEDKY' ? v : tabulka === 'TURNAJ' ? k.turnaj : k.turnaj.tour;
+    if (radek && !(sloupec in radek)) chybi.add(nazev);
+    if (nazev === 'SCORECARD_ZOLIK' && !zolikPlati(k)) return 0;
+    return hodnota(radek?.[sloupec]);
+  });
+
+  const odehrane = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k.turnaj.TURNAJ_ID === t.TURNAJ_ID)));
+  const radky: (RadekZebricku & { serazene: number[] })[] = [];
+  let pocetTop = s.TOP_N;
+  try {
+    for (const hrac of hraci) {
+      const karty = kartyHrace(hrac);
+      if (!karty.length) continue;
+      const hcp = karty[0].HCP_PO ?? karty[0].HCP_PRED; // karty jsou od nejnovější
+      const spolecne = { hrac, hcp, odehrano: karty.length, poradi: 0 };
+      if (typ === 'JAMKY') {
+        const bunky = Array.from({ length: 18 }, (_, i): Bunka => {
+          const rel = karty.flatMap((k) => (k.par[i] && k.rany[i] ? [k.rany[i]! - k.par[i]!] : []));
+          return rel.length ? { h: Math.min(...rel), zapocteno: true } : null;
+        });
+        radky.push({ ...spolecne, bunky, celkem: bunky.reduce((a, b) => a + (b?.h ?? NEODEHRANO), 0), serazene: [] });
+        continue;
+      }
+      const vysl = karty.map((k) => {
+        const v = hrac.vysledky.filter((x) => x.TURNAJ_ID === k.turnaj.TURNAJ_ID);
+        return { id: k.turnaj.TURNAJ_ID, h: body(k, v.length ? hlavniVysledek(v) : null) };
+      }).sort((a, b) => smer * (a.h - b.h));
+      const top = s.TOP_N ? vysl.slice(0, s.TOP_N) : vysl;
+      const celkem = top.reduce((a, x) => a + x.h, 0);
+      const bunky: Bunka[] = typ === 'TURNAJE'
+        ? odehrane.map((t) => { const x = vysl.find((y) => y.id === t.TURNAJ_ID); return x ? { h: x.h, zapocteno: top.includes(x) } : null; })
+        : typ === 'TOP' ? top.map((x) => ({ h: x.h, zapocteno: true })) : [];
+      if (typ === 'TOP' && !s.TOP_N) pocetTop = Math.max(pocetTop, top.length);
+      radky.push({ ...spolecne, bunky, celkem, serazene: top.map((x) => x.h) });
+    }
+  } catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+  if (chybi.size) console.warn(`[soutěž ${s.SOUTEZ_ID}] sloupce ze vzorce chybí v databázi, počítá se s 0: ${[...chybi].join(', ')}`);
+  if (!radky.length) return null;
+
+  // při shodě součtu rozhoduje lepší nejlepší výsledek, pak druhý nejlepší…; úplná shoda = stejné pořadí
+  const porovnej = (a: (typeof radky)[number], b: (typeof radky)[number]) => {
+    if (a.celkem !== b.celkem) return smer * (a.celkem - b.celkem);
+    for (let i = 0; i < Math.max(a.serazene.length, b.serazene.length); i++) {
+      const x = a.serazene[i], y = b.serazene[i];
+      if (x === y) continue;
+      return x == null ? 1 : y == null ? -1 : smer * (x - y);
+    }
+    return 0;
+  };
+  radky.sort((a, b) => porovnej(a, b) || a.hrac.prijmeniJmeno.localeCompare(b.hrac.prijmeniJmeno, 'cs'));
+  radky.forEach((r, i) => { r.poradi = i && porovnej(radky[i - 1], r) === 0 ? radky[i - 1].poradi : i + 1; });
+
+  const sloupce: Zebricek['sloupce'] = typ === 'TURNAJE' ? odehrane.map((t) => ({ nadpis: t.hriste?.kratce ?? t.NAZEV, turnaj: t }))
+    : typ === 'JAMKY' ? Array.from({ length: 18 }, (_, i) => ({ nadpis: String(i + 1), popis: `Jamka ${i + 1}` }))
+    : typ === 'TOP' ? Array.from({ length: pocetTop }, (_, i) => ({ nadpis: `Top ${i + 1}`, popis: `${i + 1}. nejlepší výsledek` })) : [];
+  return { typ, sloupce, radky };
+}

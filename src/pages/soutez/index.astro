@@ -1,0 +1,42 @@
+---
+// Přehled soutěží (ccgt_SOUTEZ) po ročnících s filtrem na rok
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import SoutezCard from '../../components/SoutezCard.astro';
+import { data } from '../../lib/db';
+const { souteze } = await data();
+const roky = [...new Set(souteze.map((s) => s.ROK))].sort((a, b) => b - a);
+---
+<Base title="Soutěže" description="Celoroční golfové soutěže a žebříčky GolfTour.cz: pravidla, ceny, vítězové a průběžné pořadí hráčů.">
+  <section class="hero hero-sm"><HeroSlides images={["tour"]} /><div class="wrap"><h1>Soutěže</h1><p>Celoroční žebříčky, pravidla a ceny.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px">
+    <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false" style="margin-top:32px">
+      <label>Rok
+        <select name="rok">
+          <option value="">Všechny roky</option>
+          {roky.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </label>
+      <button type="reset" class="f-reset">Zrušit filtry</button>
+    </form>
+    {roky.map((rok) => (
+      <section class="rocnik" style="margin-top:40px" data-rok={rok}>
+        <h2 style="font-size:32px;margin-bottom:18px">Soutěže {rok}</h2>
+        <div class="grid grid-4">
+          {souteze.filter((s) => s.ROK === rok).map((s) => <SoutezCard s={s} />)}
+        </div>
+      </section>
+    ))}
+    {souteze.length === 0 && <p class="muted empty">Soutěže zatím nejsou vypsané.</p>}
+  </div>
+</Base>
+<script>
+  const form = document.getElementById('filtry') as HTMLFormElement;
+  const render = () => {
+    const rok = String(new FormData(form).get('rok') ?? '');
+    document.querySelectorAll<HTMLElement>('.rocnik').forEach((s) => { s.hidden = !!rok && s.dataset.rok !== rok; });
+  };
+  form.addEventListener('change', render);
+  form.addEventListener('reset', () => setTimeout(render));
+  render();
+</script>

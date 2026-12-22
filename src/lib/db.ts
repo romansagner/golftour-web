@@ -27,7 +27,15 @@ export interface Hrac { GOLFER_ID: number; jmeno: string;
   /** skóre karty od nejnovější */
   karty: Skorekarta[]; }
 /** Skóre karta hráče z jednoho turnaje (ccgt_SCORECARD), hodnoty po jamkách jsou pole o 18 prvcích. */
-export interface Skorekarta { turnaj: Turnaj; ODPALISTE: string | null; HCP_PRED: number | null; HCP_PO: number | null; HRACI_HCP_PLNY: number | null; HRACI_HCP_TURNAJOVY: number | null; TYP_HRY: string | null; par: (number | null)[]; index: (number | null)[]; metry: (number | null)[]; rany: (number | null)[]; netto: (number | null)[]; brutto: (number | null)[]; }
+export interface Skorekarta { turnaj: Turnaj; ODPALISTE: string | null; HCP_PRED: number | null; HCP_PO: number | null; HRACI_HCP_PLNY: number | null; HRACI_HCP_TURNAJOVY: number | null; TYP_HRY: string | null; par: (number | null)[]; index: (number | null)[]; metry: (number | null)[]; rany: (number | null)[]; netto: (number | null)[]; brutto: (number | null)[];
+  /** celý řádek ccgt_SCORECARD bez předpony (pro vzorce soutěží) */
+  radek: Record<string, unknown>; }
+/** Soutěž (celoroční žebříček) nad jednou nebo více tour, ccgt_SOUTEZ. Výpočet žebříčku je v soutez.ts. */
+export interface Soutez { SOUTEZ_ID: number; NAZEV: string; ROK: number; POPIS: string | null; FUNKCE: string | null; SORT: string | null; SLOUPCE: string | null; TOP_N: number; POCET_CEN: number; CENA: string | null; slug: string; url: string;
+  /** obrázky z SOUTEZ_LOGO a SOUTEZ_SLIDER ve složce public/img/ */
+  cover: string | null; slider: string | null;
+  /** SOUTEZ_COLORS: hlavní barva; doplňková; text na hlavní */
+  bg: string; bg2: string; fg: string; toury: Tour[]; turnaje: Turnaj[]; vitez: Vitez | null; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -70,6 +78,15 @@ function coverTour(v: unknown, rok: number, kod: string): string | null {
   kandidati.push(`${rok}_${slugify(kod).replace(/-/g, '_')}.jpg`);
   for (const k of kandidati) for (const x of [k, k.toLowerCase()]) if (existsSync(join(process.cwd(), 'public/img/tour', x))) return `/img/tour/${x}`;
   console.warn(`[tour] cover fotka nenalezena: ${kandidati.join(' / ')}`);
+  return null;
+}
+
+// Obrázek podle cesty v DB od složky public/img/, např. "soutez/2026/logo/maxx.jpg"
+function obrazek(v: unknown): string | null {
+  const f = String(v ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!f || f.includes('..')) return null;
+  if (existsSync(join(process.cwd(), 'public/img', f))) return `/img/${f.split('/').map(encodeURIComponent).join('/')}`;
+  console.warn(`[obrázek] nenalezen: public/img/${f}`);
   return null;
 }
 
@@ -191,7 +208,7 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -326,7 +343,7 @@ async function load() {
       if (!karty.has(gid)) karty.set(gid, []);
       karty.get(gid)!.push({
         turnaj, ODPALISTE: txt(r.ODPALISTE), HCP_PRED: num(r.HCP_PRED), HCP_PO: num(r.HCP_PO), HRACI_HCP_PLNY: num(r.HRACI_HCP_PLNY), HRACI_HCP_TURNAJOVY: num(r.HRACI_HCP_TURNAJOVY), TYP_HRY: txt(r.TYP_HRY),
-        par: jamky('PAR'), index: jamky('INDEX'), metry: jamky('DELKA'), rany: jamky('SKORE'), netto: jamky('STBL'), brutto: jamky('BSTBL'),
+        par: jamky('PAR'), index: jamky('INDEX'), metry: jamky('DELKA'), rany: jamky('SKORE'), netto: jamky('STBL'), brutto: jamky('BSTBL'), radek: r,
       });
     }
     for (const x of karty.values()) x.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD));
@@ -353,7 +370,30 @@ async function load() {
     };
     for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
     for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)));
-    return { hriste, tours, turnaje, vysledky, hraci };
+    // soutěže (ccgt_SOUTEZ); bez tabulky web funguje dál bez soutěží
+    let s0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_SOUTEZ'); s0 = x as any[]; }
+    catch { console.warn('[soutěž] tabulka ccgt_SOUTEZ není k dispozici'); }
+    const souteze = s0.map(bezPrefixu('SOUTEZ')).filter(jeY).sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SOUTEZ_ID) - Number(b.SOUTEZ_ID)).map((r): Soutez => {
+      const ids = String(r.TOUR_IDS ?? '').split(/[,;\s]+/).map(Number).filter(Boolean);
+      const toury = ids.flatMap((id) => tById.get(id) ?? []);
+      const nazev = String(r.NAZEV ?? '').trim() || `Soutěž ${r.SOUTEZ_ID}`;
+      const [bg, bg2, fg] = String(r.COLORS ?? '').split(';').map(barva);
+      const hlavni = bg ?? toury[0]?.bg ?? '#1E5A3F';
+      const vitez = String(r.VITEZ ?? '').trim();
+      const slug = slugify(nazev.replace(/\b(19|20)\d{2}\b/g, ' ')) || `soutez-${r.SOUTEZ_ID}`;
+      const rok = Number(r.ROK) || toury[0]?.ROK || 0;
+      return {
+        SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE), SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
+        slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? '#FFFFFF',
+        toury, turnaje: turnaje.filter((t) => t.tourIds.some((id) => ids.includes(id))),
+        vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.some((id) => ids.includes(id)))),
+      };
+    });
+    // dvě soutěže se stejným názvem v roce: druhá dostane do adresy ID
+    const adresy = new Set<string>();
+    for (const x of souteze) { if (adresy.has(x.url)) { x.slug += `-${x.SOUTEZ_ID}`; x.url = `/soutez/${x.ROK}/${x.slug}/`; } adresy.add(x.url); }
+    return { hriste, tours, turnaje, vysledky, hraci, souteze };
   } finally {
     await conn.end();
   }
