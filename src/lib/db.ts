@@ -280,10 +280,21 @@ async function load() {
     const zById = new Map(turnaje.map((x) => [x.TURNAJ_ID, x]));
     const txt = (x: unknown) => { const y = String(x ?? '').trim(); return y || null; };
     const num = (x: unknown) => (x === null || x === undefined || String(x).trim() === '' ? null : Number(x));
-    const vysledky: Vysledek[] = v0.map(bezPrefixu('VYSLEDKY'))
+    const radky = v0.map(bezPrefixu('VYSLEDKY'));
+    // ručně doplněné výsledky nemají GOLFER_ID: doplní se z ostatních výsledků podle členského čísla, když sedí i jméno
+    // (samotné číslo nestačí, např. "123" má víc hráčů)
+    const klicClena = (r: any) => (txt(r.CLENSKE_CISLO) && txt(r.JMENO) ? `${txt(r.CLENSKE_CISLO)}|${klicJmena(String(r.JMENO))}` : null);
+    const podleClena = new Map<string, Set<number>>();
+    for (const r of radky) { const k = klicClena(r), id = Number(r.GOLFER_ID); if (k && id) { if (!podleClena.has(k)) podleClena.set(k, new Set()); podleClena.get(k)!.add(id); } }
+    const golferId = (r: any): number | null => {
+      if (Number(r.GOLFER_ID)) return Number(r.GOLFER_ID);
+      const ids = podleClena.get(klicClena(r) ?? '');
+      return ids?.size === 1 ? [...ids][0] : null;
+    };
+    const vysledky: Vysledek[] = radky
       .filter((r) => zById.has(Number(r.TURNAJ_ID)))
       .map((r) => {
-        const gid = Number(r.GOLFER_ID) || null;
+        const gid = golferId(r);
         const jmeno = String(r.JMENO ?? '').trim();
         return {
           ...r, TURNAJ_ID: Number(r.TURNAJ_ID), KATEGORIE_ID: Number(r.KATEGORIE_ID), KATEGORIE_SEQ: num(r.KATEGORIE_SEQ), KATEGORIE_NAZEV: String(r.KATEGORIE_NAZEV ?? '').trim(),
