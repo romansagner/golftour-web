@@ -23,10 +23,11 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 
 /* header */
 .site-header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:10}
-.site-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding-top:14px;padding-bottom:14px}
+.site-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding-top:10px;padding-bottom:10px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px}
+.brand img{height:64px;width:auto}@media (max-width:640px){.brand img{height:52px}}
 .brand span{color:var(--lime)}.brand:hover{color:#fff}
-.nav{display:flex;flex-wrap:wrap;gap:22px;flex:1 1 400px;font-size:15px;font-weight:500}
+.nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:22px;flex:1 1 400px;font-size:15px;font-weight:500}
 .nav a{color:#fff;text-decoration:none}.nav a:hover,.nav a[aria-current]{color:var(--lime)}
 .menu-toggle{display:none;background:none;border:0;color:#fff;margin-left:auto;cursor:pointer}
 @media (max-width:900px){.menu-toggle{display:block}.nav{display:none;flex-basis:100%;flex-direction:column;gap:14px}.nav.open{display:flex}.header-cta{display:none}}
@@ -218,6 +219,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .hr-budouci .hr-t{display:flex}.hr-budouci .hr-t>*{flex:1}
 .past-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .past-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.past-list li[hidden]{display:none}
 .past-list li:first-child{border-top:0}
 .past-list li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green)}
 .past-date{font-weight:700;min-width:92px;font-variant-numeric:tabular-nums}
@@ -522,7 +524,7 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 .hrac-hledat input:focus{outline:3px solid var(--lime);border-color:var(--green)}
 .pismena{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}
 .pismena button{min-width:38px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 15px 'Space Grotesk',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
-.pismena button:hover:not(:disabled){border-color:var(--c);background:color-mix(in srgb,var(--lime) 25%,#fff)}
+.pismena button:hover:not(:disabled){border-color:var(--c,var(--green));background:color-mix(in srgb,var(--lime) 25%,#fff)}
 .pismena button[aria-pressed=true],.pismena button[aria-pressed=true]:hover{background:var(--cd);border-color:var(--cd);color:#fff}
 .pismena button:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
 .pismena button:disabled{opacity:.35;cursor:default}
@@ -554,8 +556,9 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 .detail-hrac [hidden]{display:none}
 table.vysledky .datum{white-space:nowrap}
 .strankovani{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.strankovani[hidden]{display:none}
 .strankovani .pismena{align-items:center}
-.strankovani button[aria-current=page],.strankovani button[aria-current=page]:hover:not(:disabled){background:var(--cd);border-color:var(--cd);color:var(--fc,#fff)}
+.strankovani button[aria-current=page],.strankovani button[aria-current=page]:hover:not(:disabled){background:var(--cd,var(--ink));border-color:var(--cd,var(--ink));color:var(--fc,#fff)}
 .graf-popis{margin:0;font-size:14px}
 .graf-hcp{position:relative;min-height:240px}
 .graf-hcp svg{display:block;touch-action:pan-y;border-radius:8px}

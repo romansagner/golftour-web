@@ -16,7 +16,11 @@ const { turnaje } = await data();
 const vse = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID); // vzestupně podle data
 const today = dnes();
 const konec = (t: (typeof vse)[number]) => t.DATUM_DO ?? t.DATUM_OD;
+const NA_STRANKU = 10;
 const minule = [...vse].reverse(); // od nejnovějšího
+const prvniMinule = new Set(minule.filter((t) => konec(t) < today).slice(0, NA_STRANKU));
+// filtr podle TOUR_GROUP; turnaj ve více tour patří do všech jejich skupin
+const skupiny = [...new Map(minule.flatMap((t) => t.toury).sort((a, b) => a.SEQ - b.SEQ).map((x) => [x.skupina, x])).keys()];
 const tvarJamek = (n: number) => (n === 1 ? 'jamka' : n >= 2 && n <= 4 ? 'jamky' : 'jamek');
 const maily = rozdel(h.RECEPCE_EMAIL);
 const telefony = rozdel(h.RECEPCE_TEL, true);
@@ -47,15 +51,24 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
       </section>
       <section class="card box hr-minule" hidden={vse.some((t) => konec(t) < today) ? undefined : true}>
         <h2>Turnaje v minulosti <span class="muted pocet-minule">({vse.filter((t) => konec(t) < today).length})</span></h2>
+        <form class="filterbar filterbar-rolety" hidden={skupiny.length < 2}>
+          <label>Tour
+            <select name="group" autocomplete="off">
+              <option value="">Všechny tour</option>
+              {skupiny.map((g) => <option value={g}>{g}</option>)}
+            </select>
+          </label>
+        </form>
         <ul class="past-list">
           {minule.map((t) => (
-            <li class="hr-t" data-end={konec(t)} hidden={konec(t) >= today ? true : undefined}>
+            <li data-end={konec(t)} data-groups={`|${t.toury.map((x) => x.skupina).join('|')}|`} hidden={!prvniMinule.has(t)}>
               <span class="past-date">{datumKratke(t.DATUM_OD)}</span>
               <a class="pill tour-pill" href={t.tour.url} title={t.tour.NAZEV} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>{t.tour.kod}</a>
               <a href={t.url}>{nazevTurnaje(t)}</a>
             </li>
           ))}
         </ul>
+        <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování turnajů v minulosti"></nav>
       </section>
     </main>
     <aside>
@@ -75,13 +88,22 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   </div>
 </Base>
 <script>
+  import { strankovani } from '../../lib/strankovani';
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
   const b = document.querySelector<HTMLElement>('.hr-budouci')!, m = document.querySelector<HTMLElement>('.hr-minule')!;
   b.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! < today; });
-  m.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! >= today; });
   b.hidden = !b.querySelector('.hr-t:not([hidden])');
-  m.hidden = !m.querySelector('.hr-t:not([hidden])');
   b.querySelector('.pocet-budouci')!.textContent = `(${b.querySelectorAll('.hr-t:not([hidden])').length})`;
-  // celkový počet odehraných turnajů za nadpisem (podle dnešního data v prohlížeči)
-  m.querySelector('.pocet-minule')!.textContent = `(${m.querySelectorAll('.hr-t:not([hidden])').length})`;
+  // turnaje v minulosti (podle dnešního data v prohlížeči): filtr TOUR_GROUP, stránkování, počet za nadpisem podle filtru
+  const odehrane = [...m.querySelectorAll<HTMLElement>('.past-list > li')].filter((e) => e.dataset.end! < today);
+  const vyber = m.querySelector<HTMLSelectElement>('select')!;
+  const veSkupine = (e: HTMLElement, g: string) => !g || e.dataset.groups!.includes(`|${g}|`);
+  // skupiny, které tu zatím mají jen budoucí turnaje, v nabídce nejsou
+  [...vyber.options].forEach((o) => { if (!odehrane.some((e) => veSkupine(e, o.value))) o.remove(); });
+  m.querySelector<HTMLElement>('form')!.hidden = vyber.options.length < 3;
+  const obnovit = strankovani(m.querySelector<HTMLElement>('.strankovani')!, (e) => odehrane.includes(e) && veSkupine(e, vyber.value));
+  const prekreslit = () => { m.querySelector('.pocet-minule')!.textContent = `(${obnovit()})`; };
+  vyber.addEventListener('change', prekreslit);
+  m.hidden = !odehrane.length;
+  prekreslit();
 </script>

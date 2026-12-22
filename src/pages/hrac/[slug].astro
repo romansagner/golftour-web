@@ -120,6 +120,6 @@ const karty = h.karty.map((k): KartaData => {
   const start = location.hash.match(/^#rok=(\d{4})$/)?.[1];
   vyber(start && tlacitka.some((b) => b.dataset.rok === start) ? start : '', false);
 
-  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach(strankovani);
+  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach((n) => strankovani(n));
   document.querySelectorAll<HTMLElement>('.graf-hcp').forEach(grafHcp);
 </script>

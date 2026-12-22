@@ -1,9 +1,11 @@
-// Stránkování tabulek: <nav data-strankovani="5"> hned za blokem s tabulkou (.tabulka-wrap). Řádky mimo první stránku mají
-// hidden už v HTML, aby tabulka při načtení neposkočila.
-export function strankovani(nav: HTMLElement) {
+// Stránkování tabulek a seznamů: <nav data-strankovani="5"> hned za blokem s tabulkou (.tabulka-wrap) nebo za seznamem <ul>.
+// Řádky mimo první stránku mají hidden už v HTML, aby tabulka při načtení neposkočila.
+// Volitelný filtr vybírá řádky, které se stránkují. Vrácená funkce po změně filtru překreslí od první stránky a vrátí počet řádků.
+export function strankovani(nav: HTMLElement, filtr: (radek: HTMLElement) => boolean = () => true) {
   const naStranku = Number(nav.dataset.strankovani);
-  const radky = [...nav.previousElementSibling!.querySelectorAll<HTMLElement>('tbody tr')];
-  const stran = Math.ceil(radky.length / naStranku);
+  const vsechny = [...nav.previousElementSibling!.querySelectorAll<HTMLElement>('tbody tr, :scope > li')];
+  let radky: HTMLElement[] = [];
+  let stran = 0;
   let s = 1;
   const tlacitko = (text: string, cil: number, popis: string, vypnuto = false) => {
     const b = document.createElement('button');
@@ -19,7 +21,9 @@ export function strankovani(nav: HTMLElement) {
   };
   const render = () => {
     const od = (s - 1) * naStranku;
-    radky.forEach((r, i) => { r.hidden = i < od || i >= od + naStranku; });
+    vsechny.forEach((r) => { r.hidden = true; });
+    radky.slice(od, od + naStranku).forEach((r) => { r.hidden = false; });
+    nav.hidden = stran <= 1;
     const strany = document.createElement('div');
     strany.className = 'pismena';
     strany.append(tlacitko('‹', s - 1, 'Předchozí stránka', s === 1));
@@ -35,5 +39,12 @@ export function strankovani(nav: HTMLElement) {
     info.textContent = `${od + 1}–${Math.min(od + naStranku, radky.length)} z ${radky.length}`;
     nav.replaceChildren(info, strany);
   };
-  render();
+  const obnovit = () => {
+    radky = vsechny.filter(filtr);
+    stran = Math.ceil(radky.length / naStranku);
+    s = 1; render();
+    return radky.length;
+  };
+  obnovit();
+  return obnovit;
 }

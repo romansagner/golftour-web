@@ -156,7 +156,7 @@ const zalozky = [
 </Base>
 <script>
   import { strankovani } from '../../lib/strankovani';
-  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach(strankovani);
+  document.querySelectorAll<HTMLElement>('[data-strankovani]').forEach((n) => strankovani(n));
 
   // Odpočet do startu (čas startu je v pražském čase)
   const el = document.querySelector<HTMLElement>('.countdown');
