@@ -17,6 +17,9 @@ export const IKONY = {
   plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
   naradi: svg('<path d="M14.7 6.3a4 4 0 0 0 5 5l-9.4 9.4a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3 17 4l3 3-2.3 2.3"/>'),
   pohar: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-1.5a3 3 0 0 1 6 0V21"/>'),
+  // golfista ve švihu, medaile (statistiky hráče)
+  golfista: svg('<circle cx="9" cy="4" r="2.2"/><path d="M8.5 8.5 8 14l3 3.2V22M8 14l-2.5 8M8.5 8.5l5.5 1.8L20 2.5"/><circle cx="18" cy="21" r=".9" fill="currentColor"/>'),
+  medaile: svg('<path d="M8.5 9.8 5 2h5l2 4.5L14 2h5l-3.5 7.8"/><circle cx="12" cy="15.5" r="6.2"/><path d="M10.8 14l1.6-1.2V18.4"/>'),
   // list papíru (leták)
   dokument: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
   sipkaNahoru: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),

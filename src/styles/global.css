@@ -555,7 +555,7 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 table.vysledky .datum{white-space:nowrap}
 .strankovani{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
 .strankovani .pismena{align-items:center}
-.strankovani button[aria-current=page],.strankovani button[aria-current=page]:hover:not(:disabled){background:var(--cd);border-color:var(--cd);color:#fff}
+.strankovani button[aria-current=page],.strankovani button[aria-current=page]:hover:not(:disabled){background:var(--cd);border-color:var(--cd);color:var(--fc,#fff)}
 .graf-popis{margin:0;font-size:14px}
 .graf-hcp{position:relative;min-height:240px}
 .graf-hcp svg{display:block;touch-action:pan-y;border-radius:8px}
@@ -568,5 +568,38 @@ table.vysledky .datum{white-space:nowrap}
 .g-linka{stroke:var(--muted);stroke-width:1}
 .g-bublina{position:absolute;top:0;max-width:min(260px,80%);padding:8px 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;line-height:1.35;display:flex;flex-direction:column;pointer-events:none}
 .g-bublina strong{font:700 16px 'Space Grotesk',sans-serif}
-.hrac-obdobi .hrac-staty{grid-template-columns:repeat(3,1fr)}
-@media (max-width:640px){.hrac-obdobi .hrac-staty{grid-template-columns:repeat(2,1fr)}}
+.hrac-obdobi .hrac-staty{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.hrac-obdobi .hrac-staty{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* detail hráče: ikony ve statistikách, výkony na jamkách (teplá paleta), skóre karta */
+.hrac-staty .s-ikonou{position:relative;padding-right:68px}
+.hrac-staty .s-ikonou .ico{position:absolute;right:14px;top:14px;width:44px;height:44px;stroke-width:1.5;color:var(--cd)}
+.vykony-nadpis{font-size:18px;margin:8px 0 0}.vykony-nadpis .muted{font:500 14px Inter,sans-serif}
+.vykony{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+.vykony div{padding:12px 6px;border-radius:12px;background:#FFF0D6;color:#5A3A00;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+.vykony strong{font:700 22px 'Space Grotesk',sans-serif}.vykony span{font-size:12px;line-height:1.25}
+.vykony .nula{background:#FFF9EE}
+@media (max-width:900px){.vykony{grid-template-columns:repeat(3,1fr)}}
+.karta-vyber{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.karta-vyber select{width:100%;max-width:560px;padding:10px 12px;border-radius:10px;border:1px solid var(--c);background:#fff;font:500 15px Inter,sans-serif;color:var(--ink)}
+.karta-telo{display:flex;flex-direction:column;gap:18px}
+.karta-telo .kat-param{margin:0}
+table.karta{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;min-width:560px;font-variant-numeric:tabular-nums}
+table.karta th,table.karta td{padding:7px 2px;text-align:center;border-bottom:1px solid var(--line);height:38px;box-sizing:border-box}
+table.karta th:first-child{width:128px;text-align:left;padding-left:10px;font-weight:600}
+table.karta thead th{background:var(--cd);color:#fff;font:700 14px 'Space Grotesk',sans-serif;border:0}
+table.karta thead th:first-child{border-radius:10px 0 0 0}table.karta thead th:last-child{border-radius:0 10px 0 0}
+table.karta .s{font-weight:700;background:color-mix(in srgb,var(--lime) 18%,#fff)}table.karta thead .s{background:var(--ink)}
+table.karta .s{width:62px}
+table.karta .tise td:not(.s),table.karta .tise th{color:var(--muted);font-weight:500}
+table.karta .rany td{font-weight:700}
+table.karta .rany td span{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1.5px solid transparent}
+table.karta .v-hio,table.karta .v-eagle{border-radius:50%;background:#F5D76E;color:#5A4500}
+table.karta .v-birdie{border-radius:50%;border-color:#C2410C!important;color:#C2410C}
+table.karta .v-bogey{border-color:var(--c)!important}
+table.karta .v-dbogey,table.karta .v-tbogey,table.karta .v-ostatni{background:color-mix(in srgb,var(--c) 28%,#fff)}
+.karta-odkaz{font-weight:600}
+.zalozka-panel .strankovani{margin-top:16px}
+@media (max-width:640px){
+  .hrac-staty .s-ikonou{padding-right:16px}.hrac-staty .s-ikonou .ico{width:36px;height:36px;right:10px;top:10px}
+  table.karta{min-width:540px}table.karta th:first-child{width:96px;padding-left:8px;font-size:13px;line-height:1.2;position:sticky;left:0;background:#fff;z-index:1}table.karta thead th:first-child{background:var(--cd)}
+}
