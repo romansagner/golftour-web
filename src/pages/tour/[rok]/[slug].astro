@@ -11,7 +11,8 @@ export async function getStaticPaths() {
   return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
 }
 const { tour } = Astro.props as { tour: Tour };
-const { turnaje, tours } = await data();
+const { turnaje, tours, souteze } = await data();
+const soutezeTour = souteze.filter((x) => x.toury.includes(tour));
 const list = turnaje.filter((z) => z.tourIds.includes(tour.TOUR_ID));
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
 // všechny ročníky téže tour (včetně aktuálního), od nejstaršího
@@ -138,6 +139,12 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
               ? <p>Na finále na závěr sezony postupuje <strong>{finCislo} {tvarHrac(finCislo)}</strong> této tour.</p>
               : <p>Na finále na závěr sezony postupuje: <strong>{finaliste}</strong></p>}
           </div>
+        </div>
+      )}
+      {soutezeTour.length > 0 && (
+        <div class="card box">
+          <h2>Soutěže a žebříčky</h2>
+          <div class="tour-souteze">{soutezeTour.map((x) => <a href={x.url}>{x.NAZEV} →</a>)}</div>
         </div>
       )}
     </aside>

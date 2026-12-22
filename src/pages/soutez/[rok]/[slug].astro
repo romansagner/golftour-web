@@ -1,0 +1,171 @@
+---
+import HeroSlides from '../../../components/HeroSlides.astro';
+import Base from '../../../layouts/Base.astro';
+import { data, naHtml, naOdrazky, denMesic, nazevTurnaje, type Soutez } from '../../../lib/db';
+import { zebricek, NEODEHRANO } from '../../../lib/soutez';
+import { popisBodu } from '../../../lib/popisBodu';
+import { hcpText } from '../../../lib/vykony';
+import { IKONY } from '../../../lib/ikony';
+export async function getStaticPaths() {
+  const { souteze } = await data();
+  return souteze.map((s) => ({ params: { rok: String(s.ROK), slug: s.slug }, props: { s } }));
+}
+const { s } = Astro.props as { s: Soutez };
+const { hraci, souteze, turnaje } = await data();
+const NA_STRANKU = 25;
+const z = zebricek(s, hraci);
+const jamky = z?.typ === 'JAMKY';
+const pravidla = z ? popisBodu(s, z.typ) : null;
+const odehrano = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k.turnaj === t))).length;
+const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
+const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+const turnajuTour = (id: number) => turnaje.filter((t) => t.tourIds.includes(id)).length;
+const body = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const rel = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' : n === 0 ? 'j-par' : 'j-nad');
+const parametry: [string, string][] = [
+  ['Rok', String(s.ROK)],
+  ['Počet turnajů', String(s.turnaje.length)],
+  ...(odehrano < s.turnaje.length ? [['Turnajů s výsledky', String(odehrano)] as [string, string]] : []),
+  ...(z ? [['Hráčů v žebříčku', String(z.radky.length)] as [string, string]] : []),
+  ['Do žebříčku se počítá', jamky ? 'nejlepší výsledek na každé jamce' : s.TOP_N ? tvar(s.TOP_N, 'nejlepší výsledek', 'nejlepší výsledky', 'nejlepších výsledků') : 'všechny výsledky'],
+  ['Vyhrává', jamky || s.SORT === 'ASC' ? 'nejnižší součet' : 'nejvyšší součet'],
+  ...(s.POCET_CEN ? [['Cen pro nejlepší hráče', String(s.POCET_CEN)] as [string, string]] : []),
+];
+---
+<Base title={s.NAZEV} description={s.POPIS ?? undefined}>
+  <section class:list={['hero', 'hero-sm', 'tour-hero', 'soutez-hero', s.slider && 'soutez-hero-foto']} style={`background:${s.bg};--c:${s.bg};--fc:${s.fg}`}>
+    {s.slider ? <img class="soutez-slider" src={s.slider} alt="" /> : <HeroSlides images={["tour"]} tint={s.bg} />}
+    <div class="wrap">
+      <div class="crumbs"><a href="/soutez/">Soutěže</a> / {s.ROK}</div>
+      <h1>{s.NAZEV}</h1>
+      {s.vitez && (
+        <div class="soutez-vitez-hero">
+          <img src={s.vitez.foto} alt="" width="84" height="84" />
+          <span><small>Vítěz soutěže</small>{s.vitez.url ? <a href={s.vitez.url}>{s.vitez.jmeno}</a> : <strong>{s.vitez.jmeno}</strong>}</span>
+        </div>
+      )}
+      {z && <a class="btn soutez-na-zebricek" href="#zebricek">Žebříček ↓</a>}
+    </div>
+  </section>
+  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2}`}>
+    <div class="wrap detail soutez-detail">
+      <main>
+        {s.POPIS && <section class="card box"><h2>O soutěži</h2><div class="html-text soutez-popis" set:html={naHtml(s.POPIS)} /></section>}
+        {s.CENA && <section class="card box"><h2>O co se hraje</h2><div class="html-text propozice-text" set:html={naOdrazky(s.CENA)} /></section>}
+        {s.toury.length > 0 && (
+          <section class="card box">
+            <h2>{s.toury.length > 1 ? 'Golfové tour v soutěži' : 'Golfová tour'}</h2>
+            <ul class="soutez-tour">
+              {s.toury.map((t) => (
+                <li><a href={t.url} style={`--tc:${t.bg}`}>
+                  {t.cover ? <img src={t.cover} alt="" width="96" height="64" loading="lazy" /> : <span class="soutez-tour-bez" />}
+                  <span><strong>{t.NAZEV}</strong><small>{tvar(turnajuTour(t.TOUR_ID), 'turnaj', 'turnaje', 'turnajů')}</small></span>
+                </a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {pravidla && (
+          <section class="card box">
+            <h2>Jak se počítají body</h2>
+            <p>{pravidla.uvod}</p>
+            {pravidla.vzorec && <p class="soutez-vzorec">{pravidla.vzorec}</p>}
+            {pravidla.bonusy.length > 0 && (
+              <>
+                <p>K tomu bonus za umístění v turnaji:</p>
+                <div class="tabulka-wrap"><table class="vysledky">
+                  <thead><tr><th>Turnaj tour</th>{pravidla.mista.map((m) => <th class="r">{m}. místo</th>)}</tr></thead>
+                  <tbody>{pravidla.bonusy.map((b) => <tr><td>{b.tour}</td>{pravidla.mista.map((m) => <td class="r">{b.body.get(m) ?? '–'}</td>)}</tr>)}</tbody>
+                </table></div>
+              </>
+            )}
+          </section>
+        )}
+      </main>
+      <aside class="tour-aside">
+        <div class="card box tour-param">
+          {s.vitez && (
+            <div class="vitez-hlava vitez-tour">
+              <span class="vitez-stitek"><Fragment set:html={IKONY.pohar} />Vítěz soutěže {s.ROK}</span>
+              {s.vitez.url
+                ? <a href={s.vitez.url} class="vitez-foto-link"><img class="vitez-foto" src={s.vitez.foto} alt={s.vitez.jmeno} width="132" height="132" loading="lazy" /></a>
+                : <img class="vitez-foto" src={s.vitez.foto} alt={s.vitez.jmeno} width="132" height="132" loading="lazy" />}
+              <p class="vitez-jmeno">{s.vitez.url ? <a href={s.vitez.url}>{s.vitez.jmeno}</a> : s.vitez.jmeno}</p>
+            </div>
+          )}
+          <h2>Parametry soutěže</h2>
+          {parametry.map(([k, v]) => <div class="price-row"><span class="muted">{k}</span><strong>{v}</strong></div>)}
+        </div>
+      </aside>
+    </div>
+    <div class="wrap soutez-zebricek" id="zebricek">
+      <section class="card box">
+        <h2>Žebříček</h2>
+        {z ? (
+          <>
+            <form class="hrac-hledat" role="search" id="hledat">
+              <label for="q">Najít hráče v žebříčku</label>
+              <input type="search" id="q" placeholder="Jméno nebo příjmení" autocomplete="off" />
+            </form>
+            <div class="tabulka-wrap" tabindex="0" role="region" aria-label={`Žebříček ${s.NAZEV}`}>
+              <table class:list={['vysledky', 'zebricek', `z-${z.typ.toLowerCase()}`]}>
+                <thead><tr>
+                  <th class="z-poradi">#</th><th class="z-jmeno">Hráč</th><th class="r">HCP</th><th class="r" title={jamky ? 'Odehraných kol' : 'Odehraných turnajů'}>{jamky ? 'Kol' : 'Turnajů'}</th>
+                  {z.sloupce.map((c) => c.turnaj
+                    ? <th class="r z-turnaj"><a href={c.turnaj.url} title={nazevTurnaje(c.turnaj)}><span>{c.nadpis}</span><small>{denMesic(c.turnaj.DATUM_OD)}</small></a></th>
+                    : <th class="r" title={c.popis}>{c.nadpis}</th>)}
+                  <th class="r z-celkem">Celkem</th>
+                </tr></thead>
+                <tbody>
+                  {z.radky.map((r, i) => (
+                    <tr class={s.POCET_CEN && r.poradi <= s.POCET_CEN ? 'z-cena' : undefined} hidden={i >= NA_STRANKU}>
+                      <td class="z-poradi">{r.poradi}.</td><td class="z-jmeno jmeno"><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a></td><td class="r">{hcpText(r.hcp)}</td><td class="r">{r.odehrano}</td>
+                      {z.sloupce.map((_, j) => { const b = r.bunky[j]; return jamky
+                        ? <td class="r">{b ? <span class={`j ${barvaJamky(b.h)}`}>{rel(b.h)}</span> : '–'}</td>
+                        : <td class={b && !b.zapocteno ? 'r z-mimo' : 'r'}>{b ? body(b.h) : ''}</td>; })}
+                      <td class="r z-celkem"><strong>{jamky ? rel(r.celkem) : body(r.celkem)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování žebříčku"></nav>
+            <p class="empty" id="empty" hidden>Žádný hráč tomuto jménu neodpovídá.</p>
+            <ul class="soutez-legenda muted">
+              {s.POCET_CEN > 0 && <li><span class="z-vzorek" />{tvar(s.POCET_CEN, 'místo s cenou', 'místa s cenou', 'míst s cenou')}</li>}
+              {z.typ === 'TURNAJE' && s.TOP_N > 0 && <li><span class="z-mimo">85</span> výsledek, který se do součtu nepočítá</li>}
+              {jamky && <li>Čísla ukazují výsledek vůči paru jamky. Neodehraná jamka (–) se počítá jako +{NEODEHRANO}.</li>}
+              {!jamky && <li>Při shodě součtu rozhoduje lepší nejlepší výsledek.</li>}
+            </ul>
+          </>
+        ) : <p class="muted">Žebříček se zobrazí po prvních výsledcích.</p>}
+      </section>
+      {dalsi.length > 0 && (
+        <nav class="soutez-dalsi" aria-label={`Další soutěže ${s.ROK}`}>
+          <h2>Další soutěže {s.ROK}</h2>
+          <div>{dalsi.map((x) => <a class="pill" href={x.url} style={`background:${x.bg};color:${x.fg}`}>{x.NAZEV}</a>)}</div>
+        </nav>
+      )}
+    </div>
+  </div>
+</Base>
+<script>
+  import { strankovani } from '../../../lib/strankovani';
+  const nav = document.querySelector<HTMLElement>('nav[data-strankovani]');
+  if (nav) {
+    // hledání bez ohledu na diakritiku, velikost písmen a pořadí slov (stejně jako v přehledu hráčů)
+    const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const pole = document.getElementById('q') as HTMLInputElement;
+    const jmena = new Map([...document.querySelectorAll<HTMLElement>('.zebricek tbody tr')].map((r) => [r, norm(r.querySelector('.z-jmeno')!.textContent!)]));
+    let slova: string[] = [];
+    const obnovit = strankovani(nav, (r) => slova.every((w) => jmena.get(r)!.includes(w)));
+    const hledej = () => {
+      slova = norm(pole.value).split(/\s+/).filter(Boolean);
+      document.getElementById('empty')!.hidden = obnovit() > 0;
+    };
+    pole.addEventListener('input', hledej);
+    document.getElementById('hledat')!.addEventListener('submit', (e) => e.preventDefault());
+    if (pole.value) hledej(); // prohlížeč po návratu zpět vyplní hledaný text
+  }
+</script>

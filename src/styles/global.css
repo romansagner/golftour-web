@@ -611,3 +611,60 @@ table.karta .v-dbogey,table.karta .v-tbogey,table.karta .v-ostatni{background:co
 /* součty ze skóre karet: fialová paleta */
 .staty-soucty div{background:#ECE7FB;color:#35256B}.staty-soucty div span{color:#5B4C8C}
 @media (max-width:640px){.staty-soucty div:last-child{grid-column:1/-1}}
+
+/* soutěže: karta v přehledu, záhlaví s celým obrázkem, žebříček */
+.soutez-card .tour-card-head strong{font-size:22px;line-height:1.2}
+.soutez-card-popis{font-size:14px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.soutez-card-foto{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line)}
+.soutez-slider{position:absolute;top:0;right:0;z-index:0;height:100%;width:auto;max-width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%);mask-image:linear-gradient(90deg,transparent,#000 16%)}
+.soutez-hero-foto .wrap>*{max-width:42%}
+.soutez-hero h1{font-size:clamp(28px,3.4vw,46px)}
+.soutez-vitez-hero{display:flex;align-items:center;gap:16px}
+.soutez-vitez-hero img{flex:none;width:84px;height:84px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid var(--fc,#fff)}
+.soutez-vitez-hero span{display:flex;flex-direction:column;gap:2px}
+.soutez-vitez-hero small{font-size:14px;color:var(--fc,#fff)}
+.soutez-vitez-hero a,.soutez-vitez-hero strong{font:700 24px/1.2 'Space Grotesk',sans-serif;color:var(--fc,#fff)}
+.soutez-na-zebricek{justify-self:start;align-self:flex-start;width:fit-content;background:var(--fc,#fff);color:var(--c,var(--ink))}
+@media (max-width:900px){
+  .soutez-hero-foto{display:block;min-height:0}
+  .soutez-slider{position:static;display:block;width:100%;height:auto;max-width:none;-webkit-mask-image:none;mask-image:none}
+  .soutez-hero-foto .wrap>*{max-width:none}
+}
+.detail.soutez-detail{padding-bottom:24px}
+.soutez-popis{font-size:18px;line-height:1.6}
+.soutez-tour{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.soutez-tour a{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--ink);text-decoration:none;background:#fff}
+.soutez-tour a:hover{border-color:var(--tc)}.soutez-tour a:hover strong{text-decoration:underline}
+.soutez-tour img,.soutez-tour-bez{flex:none;width:96px;height:64px;object-fit:cover;background:var(--tc)}
+.soutez-tour span{display:flex;flex-direction:column;gap:2px;padding-right:10px}.soutez-tour small{color:var(--muted);font-size:13px}
+.soutez-vzorec{padding:14px 18px;border-radius:12px;background:var(--bg);font-weight:600;line-height:1.6}
+.soutez-zebricek{padding-bottom:72px;scroll-margin-top:16px}
+.soutez-zebricek .card{min-width:0}
+.zebricek{font-variant-numeric:tabular-nums}
+.zebricek td,.zebricek th{background:#fff}
+table.zebricek th{vertical-align:bottom}
+.zebricek .z-poradi{position:sticky;left:0;z-index:1;width:56px;min-width:56px;white-space:nowrap;font-weight:600}
+.zebricek .z-jmeno{position:sticky;left:56px;z-index:1;min-width:170px}
+.zebricek .z-celkem{position:sticky;right:0;z-index:1;font-size:16px;box-shadow:-1px 0 0 var(--line)}
+table.zebricek th.z-celkem{font-size:12px}
+.zebricek tr.z-cena td,.z-vzorek{background:color-mix(in srgb,var(--c) 10%,#fff)}
+.zebricek tr.z-cena .z-poradi{box-shadow:inset 4px 0 0 var(--c)}
+.zebricek .z-turnaj{text-transform:none;letter-spacing:0}
+.zebricek .z-turnaj a{display:inline-flex;flex-direction:column;align-items:flex-end;color:var(--ink);text-decoration:none;white-space:normal;max-width:86px;line-height:1.2}
+.zebricek .z-turnaj a:hover span{text-decoration:underline}
+.zebricek .z-turnaj small{font-weight:500;color:var(--muted)}
+.z-mimo{color:var(--muted);text-decoration:line-through}
+.z-jamky td,.z-jamky th{padding-left:6px!important;padding-right:6px!important}
+.zebricek .j{display:inline-block;min-width:28px;padding:2px 4px;border-radius:6px;text-align:center}
+.zebricek .j-eagle{background:#0B6F4F;color:#fff;font-weight:700}.zebricek .j-birdie{background:#CDEFD9;color:#0B4A33;font-weight:600}.zebricek .j-nad{color:#9A3412}
+.soutez-legenda{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}
+.z-vzorek{display:inline-block;width:18px;height:14px;margin-right:8px;border-left:4px solid var(--c);vertical-align:-1px}
+.soutez-dalsi{margin-top:32px}.soutez-dalsi h2{font-size:22px;margin:0 0 12px}.soutez-dalsi div{display:flex;flex-wrap:wrap;gap:10px}
+.soutez-dalsi .pill{text-decoration:none;font-size:14px}.soutez-dalsi .pill:hover{text-decoration:underline}
+.tour-souteze{display:flex;flex-direction:column;gap:8px}.tour-souteze a{font-weight:600;color:var(--ink)}
+@media (max-width:640px){
+  .zebricek .z-poradi{width:44px;min-width:44px}.zebricek .z-jmeno{left:44px;min-width:120px;max-width:130px}
+  table.zebricek td,table.zebricek th{padding:9px 6px}
+}
+.soutez-detail .card>p{margin:0}
+@media (max-width:640px){.zebricek .z-poradi{position:static}.zebricek .z-jmeno{left:0}}
