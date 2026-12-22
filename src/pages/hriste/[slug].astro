@@ -21,6 +21,7 @@ const minule = [...vse].reverse(); // od nejnovějšího
 const prvniMinule = new Set(minule.filter((t) => konec(t) < today).slice(0, NA_STRANKU));
 // filtr podle TOUR_GROUP; turnaj ve více tour patří do všech jejich skupin
 const skupiny = [...new Map(minule.flatMap((t) => t.toury).sort((a, b) => a.SEQ - b.SEQ).map((x) => [x.skupina, x])).keys()];
+const roky = [...new Set(minule.map((t) => t.DATUM_OD.slice(0, 4)))]; // od nejnovějšího
 const tvarJamek = (n: number) => (n === 1 ? 'jamka' : n >= 2 && n <= 4 ? 'jamky' : 'jamek');
 const maily = rozdel(h.RECEPCE_EMAIL);
 const telefony = rozdel(h.RECEPCE_TEL, true);
@@ -51,8 +52,14 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
       </section>
       <section class="card box hr-minule" hidden={vse.some((t) => konec(t) < today) ? undefined : true}>
         <h2>Turnaje v minulosti <span class="muted pocet-minule">({vse.filter((t) => konec(t) < today).length})</span></h2>
-        <form class="filterbar filterbar-rolety" hidden={skupiny.length < 2}>
-          <label>Tour
+        <form class="filterbar filterbar-rolety" hidden={skupiny.length < 2 && roky.length < 2}>
+          <label hidden={roky.length < 2}>Rok
+            <select name="rok" autocomplete="off">
+              <option value="">Všechny roky</option>
+              {roky.map((r) => <option value={r}>{r}</option>)}
+            </select>
+          </label>
+          <label hidden={skupiny.length < 2}>Tour
             <select name="group" autocomplete="off">
               <option value="">Všechny tour</option>
               {skupiny.map((g) => <option value={g}>{g}</option>)}
@@ -61,7 +68,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
         </form>
         <ul class="past-list">
           {minule.map((t) => (
-            <li data-end={konec(t)} data-groups={`|${t.toury.map((x) => x.skupina).join('|')}|`} hidden={!prvniMinule.has(t)}>
+            <li data-end={konec(t)} data-rok={t.DATUM_OD.slice(0, 4)} data-groups={`|${t.toury.map((x) => x.skupina).join('|')}|`} hidden={!prvniMinule.has(t)}>
               <span class="past-date">{datumKratke(t.DATUM_OD)}</span>
               <a class="pill tour-pill" href={t.tour.url} title={t.tour.NAZEV} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>{t.tour.kod}</a>
               <a href={t.url}>{nazevTurnaje(t)}</a>
@@ -94,16 +101,24 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   b.querySelectorAll<HTMLElement>('.hr-t').forEach((e) => { e.hidden = e.dataset.end! < today; });
   b.hidden = !b.querySelector('.hr-t:not([hidden])');
   b.querySelector('.pocet-budouci')!.textContent = `(${b.querySelectorAll('.hr-t:not([hidden])').length})`;
-  // turnaje v minulosti (podle dnešního data v prohlížeči): filtr TOUR_GROUP, stránkování, počet za nadpisem podle filtru
+  // turnaje v minulosti (podle dnešního data v prohlížeči): filtry Rok a TOUR_GROUP, stránkování, počet za nadpisem podle filtru
   const odehrane = [...m.querySelectorAll<HTMLElement>('.past-list > li')].filter((e) => e.dataset.end! < today);
-  const vyber = m.querySelector<HTMLSelectElement>('select')!;
-  const veSkupine = (e: HTMLElement, g: string) => !g || e.dataset.groups!.includes(`|${g}|`);
-  // skupiny, které tu zatím mají jen budoucí turnaje, v nabídce nejsou
-  [...vyber.options].forEach((o) => { if (!odehrane.some((e) => veSkupine(e, o.value))) o.remove(); });
-  m.querySelector<HTMLElement>('form')!.hidden = vyber.options.length < 3;
-  const obnovit = strankovani(m.querySelector<HTMLElement>('.strankovani')!, (e) => odehrane.includes(e) && veSkupine(e, vyber.value));
-  const prekreslit = () => { m.querySelector('.pocet-minule')!.textContent = `(${obnovit()})`; };
-  vyber.addEventListener('change', prekreslit);
+  const rok = m.querySelector<HTMLSelectElement>('select[name=rok]')!, tour = m.querySelector<HTMLSelectElement>('select[name=group]')!;
+  const vyhovuje = (e: HTMLElement, r: string, g: string) => (!r || e.dataset.rok === r) && (!g || e.dataset.groups!.includes(`|${g}|`));
+  const existuje = (r: string, g: string) => odehrane.some((e) => vyhovuje(e, r, g));
+  // roky a skupiny, které tu zatím mají jen budoucí turnaje, v nabídce nejsou; filtr s jedinou možností se neukáže
+  [...rok.options].forEach((o) => { if (!existuje(o.value, '')) o.remove(); });
+  [...tour.options].forEach((o) => { if (!existuje('', o.value)) o.remove(); });
+  [rok, tour].forEach((x) => { x.closest('label')!.hidden = x.options.length < 3; });
+  m.querySelector<HTMLElement>('form')!.hidden = rok.options.length < 3 && tour.options.length < 3;
+  const obnovit = strankovani(m.querySelector<HTMLElement>('.strankovani')!, (e) => odehrane.includes(e) && vyhovuje(e, rok.value, tour.value));
+  const prekreslit = () => {
+    // volby, které by s druhým filtrem nic nenašly, nejdou vybrat
+    [...rok.options].forEach((o) => { o.disabled = !existuje(o.value, tour.value); });
+    [...tour.options].forEach((o) => { o.disabled = !existuje(rok.value, o.value); });
+    m.querySelector('.pocet-minule')!.textContent = `(${obnovit()})`;
+  };
+  [rok, tour].forEach((x) => x.addEventListener('change', prekreslit));
   m.hidden = !odehrane.length;
-  prekreslit();
+  if (odehrane.length) prekreslit();
 </script>
