@@ -26,8 +26,10 @@ const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' :
 const jas = (hex: string) => { const x = hex.replace('#', ''); const p = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g) ?? []).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return p.length === 3 ? 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] : 1; };
 const tmava = jas(s.bg2) < jas(s.bg) ? s.bg2 : s.bg;
 const zahlavi = jas(tmava) > 0.09 ? `color-mix(in srgb, ${tmava} 60%, #000)` : tmava;
+// sloupec Celkem: doplňková barva palety, text bílý, dokud je na ní čitelný
+const textSouctu = 1.05 / (jas(s.bg2) + 0.05) >= 3.9 ? '#fff' : '#12211A';
 const zolici = !!z?.radky.some((r) => r.zolik);
-const tridaBunky = (b: NonNullable<Bunka>) => ['r', b.zolik ? 'z-zolik' : !s.TOP_N || !b.zapocteno ? '' : b.posledni ? 'z-posledni' : 'z-top', !b.zapocteno && 'z-mimo'].filter(Boolean).join(' ');
+const tridaBunky = (b: NonNullable<Bunka>) => [b.zolik ? 'z-zolik' : !s.TOP_N || !b.zapocteno ? '' : b.posledni ? 'z-posledni' : 'z-top', !b.zapocteno && 'z-mimo'].filter(Boolean).join(' ') || undefined;
 const parametry: [string, string][] = [
   ['Rok', String(s.ROK)],
   ['Počet turnajů', String(s.turnaje.length)],
@@ -53,7 +55,7 @@ const parametry: [string, string][] = [
       {z && <a class="btn soutez-na-zebricek" href="#zebricek">Žebříček ↓</a>}
     </div>
   </section>
-  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2};--zh:${zahlavi}`}>
+  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2};--zh:${zahlavi};--fs:${textSouctu}`}>
     <div class="wrap detail soutez-detail">
       <main>
         {s.POPIS && <section class="card box"><h2>O soutěži</h2><div class="html-text soutez-popis" set:html={naHtml(s.POPIS)} /></section>}
@@ -116,20 +118,20 @@ const parametry: [string, string][] = [
             <div class="tabulka-wrap" tabindex="0" role="region" aria-label={`Žebříček ${s.NAZEV}`}>
               <table class:list={['vysledky', 'zebricek', `z-${z.typ.toLowerCase()}`]}>
                 <thead><tr>
-                  <th class="z-poradi">#</th><th class="z-jmeno">Hráč</th><th class="r" title={jamky ? 'Odehraných kol' : 'Odehraných turnajů'}>{jamky ? 'Kol' : 'Turnajů'}</th>
+                  <th class="z-poradi">#</th><th class="z-jmeno">Hráč</th>{jamky && <th title="Odehraných kol">Kol</th>}
                   {z.sloupce.map((c) => c.turnaj
-                    ? <th class="r z-turnaj"><a href={c.turnaj.url} title={nazevTurnaje(c.turnaj)}><span>{c.nadpis}</span><small>{denMesic(c.turnaj.DATUM_OD)}</small></a></th>
-                    : <th class="r" title={c.popis}>{c.nadpis}</th>)}
-                  <th class="r z-celkem">Celkem</th>
+                    ? <th class="z-turnaj"><a href={c.turnaj.url} title={nazevTurnaje(c.turnaj)}><span>{c.nadpis}</span><small>{denMesic(c.turnaj.DATUM_OD)}</small></a></th>
+                    : <th title={c.popis}>{c.nadpis}</th>)}
+                  <th class="z-celkem">Celkem</th>
                 </tr></thead>
                 <tbody>
                   {z.radky.map((r, i) => (
                     <tr class={s.POCET_CEN && r.poradi <= s.POCET_CEN ? 'z-cena' : undefined} hidden={i >= NA_STRANKU}>
-                      <td class="z-poradi">{r.poradi}.</td><td class="z-jmeno jmeno">{r.zolik && <span class="z-kolecko" role="img" aria-label="Použil žolíka" title="Použil žolíka" />}<a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a>{r.hcp != null && <span class="z-hcp"> ({hcpText(r.hcp)})</span>}</td><td class="r">{r.odehrano}</td>
+                      <td class="z-poradi">{r.poradi}.</td><td class="z-jmeno jmeno">{r.zolik && <span class="z-kolecko" role="img" aria-label="Použil žolíka" title="Použil žolíka" />}<a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a>{r.hcp != null && <span class="z-hcp"> ({hcpText(r.hcp)})</span>}</td>{jamky && <td>{r.odehrano}</td>}
                       {z.sloupce.map((_, j) => { const b = r.bunky[j]; return jamky
-                        ? <td class="r">{b ? <span class={`j ${barvaJamky(b.h)}`}>{rel(b.h)}</span> : '–'}</td>
-                        : <td class={b ? tridaBunky(b) : 'r'} title={b?.zolik ? 'Žolík' : undefined}>{b ? b.h : ''}</td>; })}
-                      <td class="r z-celkem"><strong>{jamky ? rel(r.celkem) : r.celkem}</strong></td>
+                        ? <td>{b ? <span class={`j ${barvaJamky(b.h)}`}>{rel(b.h)}</span> : '–'}</td>
+                        : <td class={b ? tridaBunky(b) : undefined} title={b?.zolik ? 'Žolík' : undefined}>{b ? b.h : ''}</td>; })}
+                      <td class="z-celkem"><strong>{jamky ? rel(r.celkem) : r.celkem}</strong></td>
                     </tr>
                   ))}
                 </tbody>
