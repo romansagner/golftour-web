@@ -62,10 +62,11 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
   const smer = asc ? 1 : -1;
   const idTurnaju = new Set(s.turnaje.map((t) => t.TURNAJ_ID));
   const smi = smiHrat(s, hraci);
-  // karty bez jediného skóre (hráč nenastoupil) se nepočítají; týmové turnaje (texas) mají jen součty bez jamek:
-  // na eklektik nestačí a do Ladies a Senior Men se týmový výsledek nepočítá (rozhodnutí Romana 23. 12. 2026)
+  // karty bez jediného skóre (hráč nenastoupil) se nepočítají; texas má na kartě hráče body týmu bez jamek:
+  // počítá se do soutěží tour a do Order of Merit, ne do eklektiku, Ladies a Senior Men (rozhodnutí Romana 23. 12. 2026)
   const jenJednotlivci = typ === 'JAMKY' || /ladies|ženy|senior/i.test(s.NAZEV);
-  const maSkore = (k: Skorekarta) => k.rany.some(Boolean) || (!jenJednotlivci && Number(k.radek.SKORE_CELKEM) > 0);
+  const tymova = (k: Skorekarta) => /texas|scramble/i.test(String(k.radek.TYP_HRY ?? '')) || !k.rany.some(Boolean);
+  const maSkore = (k: Skorekarta) => (k.rany.some(Boolean) || Number(k.radek.SKORE_CELKEM) > 0) && !(jenJednotlivci && tymova(k));
   const kartyHrace = (h: Hrac) => h.karty.filter((k) => idTurnaju.has(k.turnaj.TURNAJ_ID) && maSkore(k) && smi(h, k));
 
   let f: Vzorec | null = null;
