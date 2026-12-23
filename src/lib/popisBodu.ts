@@ -27,7 +27,7 @@ export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
     .replace(/\(\s*([^()+*/-]+?)\s*\)/g, '$1').replace(/\s*\*\s*/g, ' × ').replace(/\s*\+\s*/g, ' + ').replace(/\s+/g, ' ').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(').trim();
   const mista = [...new Set([...skupiny.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
   return {
-    uvod: `Body za jeden turnaj se počítají ze skóre karty. ${s.TOP_N ? `Do žebříčku se sčítá ${s.TOP_N} nejlepších výsledků hráče.`.replace(/sčítá ([2-4]) nejlepších výsledků/, 'sčítají $1 nejlepší výsledky').replace('1 nejlepších výsledků', '1 nejlepší výsledek') : 'Do žebříčku se sčítají všechny turnaje.'}`,
+    uvod: `Body za jeden turnaj se počítají ze skóre karty a zaokrouhlují na celé číslo. ${s.TOP_N ? `Do žebříčku se sčítá ${s.TOP_N} nejlepších výsledků hráče.`.replace(/sčítá ([2-4]) nejlepších výsledků/, 'sčítají $1 nejlepší výsledky').replace('1 nejlepších výsledků', '1 nejlepší výsledek') : 'Do žebříčku se sčítají všechny turnaje.'}`,
     vzorec: vzorec || null, mista, bonusy: [...skupiny].map(([tour, body]) => ({ tour, body })),
   };
 }

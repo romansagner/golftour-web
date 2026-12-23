@@ -2,7 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import { data, naHtml, naOdrazky, denMesic, nazevTurnaje, type Soutez } from '../../../lib/db';
-import { zebricek, NEODEHRANO } from '../../../lib/soutez';
+import { zebricek, NEODEHRANO, type Bunka } from '../../../lib/soutez';
 import { popisBodu } from '../../../lib/popisBodu';
 import { hcpText } from '../../../lib/vykony';
 import { IKONY } from '../../../lib/ikony';
@@ -20,9 +20,14 @@ const odehrano = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k
 const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
 const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
 const turnajuTour = (id: number) => turnaje.filter((t) => t.tourIds.includes(id)).length;
-const body = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const rel = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' : n === 0 ? 'j-par' : 'j-nad');
+// záhlaví tabulky: tmavší z barev palety; když je i ta světlá, ztmaví se
+const jas = (hex: string) => { const x = hex.replace('#', ''); const p = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g) ?? []).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return p.length === 3 ? 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] : 1; };
+const tmava = jas(s.bg2) < jas(s.bg) ? s.bg2 : s.bg;
+const zahlavi = jas(tmava) > 0.09 ? `color-mix(in srgb, ${tmava} 60%, #000)` : tmava;
+const zolici = !!z?.radky.some((r) => r.zolik);
+const tridaBunky = (b: NonNullable<Bunka>) => ['r', b.zolik ? 'z-zolik' : !s.TOP_N || !b.zapocteno ? '' : b.posledni ? 'z-posledni' : 'z-top', !b.zapocteno && 'z-mimo'].filter(Boolean).join(' ');
 const parametry: [string, string][] = [
   ['Rok', String(s.ROK)],
   ['Počet turnajů', String(s.turnaje.length)],
@@ -48,7 +53,7 @@ const parametry: [string, string][] = [
       {z && <a class="btn soutez-na-zebricek" href="#zebricek">Žebříček ↓</a>}
     </div>
   </section>
-  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2}`}>
+  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2};--zh:${zahlavi}`}>
     <div class="wrap detail soutez-detail">
       <main>
         {s.POPIS && <section class="card box"><h2>O soutěži</h2><div class="html-text soutez-popis" set:html={naHtml(s.POPIS)} /></section>}
@@ -111,7 +116,7 @@ const parametry: [string, string][] = [
             <div class="tabulka-wrap" tabindex="0" role="region" aria-label={`Žebříček ${s.NAZEV}`}>
               <table class:list={['vysledky', 'zebricek', `z-${z.typ.toLowerCase()}`]}>
                 <thead><tr>
-                  <th class="z-poradi">#</th><th class="z-jmeno">Hráč</th><th class="r">HCP</th><th class="r" title={jamky ? 'Odehraných kol' : 'Odehraných turnajů'}>{jamky ? 'Kol' : 'Turnajů'}</th>
+                  <th class="z-poradi">#</th><th class="z-jmeno">Hráč</th><th class="r" title={jamky ? 'Odehraných kol' : 'Odehraných turnajů'}>{jamky ? 'Kol' : 'Turnajů'}</th>
                   {z.sloupce.map((c) => c.turnaj
                     ? <th class="r z-turnaj"><a href={c.turnaj.url} title={nazevTurnaje(c.turnaj)}><span>{c.nadpis}</span><small>{denMesic(c.turnaj.DATUM_OD)}</small></a></th>
                     : <th class="r" title={c.popis}>{c.nadpis}</th>)}
@@ -120,11 +125,11 @@ const parametry: [string, string][] = [
                 <tbody>
                   {z.radky.map((r, i) => (
                     <tr class={s.POCET_CEN && r.poradi <= s.POCET_CEN ? 'z-cena' : undefined} hidden={i >= NA_STRANKU}>
-                      <td class="z-poradi">{r.poradi}.</td><td class="z-jmeno jmeno"><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a></td><td class="r">{hcpText(r.hcp)}</td><td class="r">{r.odehrano}</td>
+                      <td class="z-poradi">{r.poradi}.</td><td class="z-jmeno jmeno">{r.zolik && <span class="z-kolecko" role="img" aria-label="Použil žolíka" title="Použil žolíka" />}<a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a>{r.hcp != null && <span class="z-hcp"> ({hcpText(r.hcp)})</span>}</td><td class="r">{r.odehrano}</td>
                       {z.sloupce.map((_, j) => { const b = r.bunky[j]; return jamky
                         ? <td class="r">{b ? <span class={`j ${barvaJamky(b.h)}`}>{rel(b.h)}</span> : '–'}</td>
-                        : <td class={b && !b.zapocteno ? 'r z-mimo' : 'r'}>{b ? body(b.h) : ''}</td>; })}
-                      <td class="r z-celkem"><strong>{jamky ? rel(r.celkem) : body(r.celkem)}</strong></td>
+                        : <td class={b ? tridaBunky(b) : 'r'} title={b?.zolik ? 'Žolík' : undefined}>{b ? b.h : ''}</td>; })}
+                      <td class="r z-celkem"><strong>{jamky ? rel(r.celkem) : r.celkem}</strong></td>
                     </tr>
                   ))}
                 </tbody>
@@ -134,7 +139,13 @@ const parametry: [string, string][] = [
             <p class="empty" id="empty" hidden>Žádný hráč tomuto jménu neodpovídá.</p>
             <ul class="soutez-legenda muted">
               {s.POCET_CEN > 0 && <li><span class="z-vzorek" />{tvar(s.POCET_CEN, 'místo s cenou', 'místa s cenou', 'míst s cenou')}</li>}
+              {!jamky && s.TOP_N > 1 && <li><span class="z-vz z-top" />započítaný výsledek (Top {s.TOP_N})</li>}
+              {!jamky && s.TOP_N > 0 && z.typ !== 'SUMA' && <li><span class="z-vz z-posledni" />{s.TOP_N}. nejlepší výsledek, poslední započítaný</li>}
+              {z.typ === 'TURNAJE' && zolici && <li><span class="z-vz z-zolik" />turnaj se žolíkem</li>}
+              {zolici && <li><span class="z-kolecko" />hráč už žolíka použil</li>}
               {z.typ === 'TURNAJE' && s.TOP_N > 0 && <li><span class="z-mimo">85</span> výsledek, který se do součtu nepočítá</li>}
+              <li>V závorce za jménem je HCP hráče.</li>
+              {z.zkratky.length > 0 && <li class="z-zkratky">Hřiště: {z.zkratky.map(([n, k]) => `${k} = ${n}`).join(', ')}</li>}
               {jamky && <li>Čísla ukazují výsledek vůči paru jamky. Neodehraná jamka (–) se počítá jako +{NEODEHRANO}.</li>}
               {!jamky && <li>Při shodě součtu rozhoduje lepší nejlepší výsledek.</li>}
             </ul>

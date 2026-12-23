@@ -647,13 +647,13 @@ table.zebricek th{vertical-align:bottom}
 .zebricek .z-jmeno{position:sticky;left:56px;z-index:1;min-width:170px}
 .zebricek .z-celkem{position:sticky;right:0;z-index:1;font-size:16px;box-shadow:-1px 0 0 var(--line)}
 table.zebricek th.z-celkem{font-size:12px}
-.zebricek tr.z-cena td,.z-vzorek{background:color-mix(in srgb,var(--c) 10%,#fff)}
+.zebricek tr.z-cena .z-poradi,.zebricek tr.z-cena .z-jmeno,.z-vzorek{background:color-mix(in srgb,var(--c) 10%,#fff)}
 .zebricek tr.z-cena .z-poradi{box-shadow:inset 4px 0 0 var(--c)}
 .zebricek .z-turnaj{text-transform:none;letter-spacing:0}
 .zebricek .z-turnaj a{display:inline-flex;flex-direction:column;align-items:flex-end;color:var(--ink);text-decoration:none;white-space:normal;max-width:86px;line-height:1.2}
 .zebricek .z-turnaj a:hover span{text-decoration:underline}
 .zebricek .z-turnaj small{font-weight:500;color:var(--muted)}
-.z-mimo{color:var(--muted);text-decoration:line-through}
+.z-mimo{color:var(--muted);font-style:italic}
 .z-jamky td,.z-jamky th{padding-left:6px!important;padding-right:6px!important}
 .zebricek .j{display:inline-block;min-width:28px;padding:2px 4px;border-radius:6px;text-align:center}
 .zebricek .j-eagle{background:#0B6F4F;color:#fff;font-weight:700}.zebricek .j-birdie{background:#CDEFD9;color:#0B4A33;font-weight:600}.zebricek .j-nad{color:#9A3412}
@@ -668,3 +668,15 @@ table.zebricek th.z-celkem{font-size:12px}
 }
 .soutez-detail .card>p{margin:0}
 @media (max-width:640px){.zebricek .z-poradi{position:static}.zebricek .z-jmeno{left:0}}
+table.zebricek thead th{background:var(--zh);color:#fff;border-bottom:0}
+table.zebricek th.z-turnaj a,table.zebricek th.z-turnaj small{color:#fff}
+.zebricek .z-turnaj a{font-size:13px;font-weight:700;letter-spacing:.03em}
+table.zebricek td.z-top,.z-vz.z-top{background:#DDF3D6}
+table.zebricek td.z-posledni,.z-vz.z-posledni{background:#FBD5E0}
+table.zebricek td.z-zolik,.z-vz.z-zolik{background:#FFE873}
+.zebricek td.z-zolik.z-mimo{color:#4A4636}
+.z-vz{display:inline-block;width:18px;height:14px;margin-right:8px;border-radius:3px;vertical-align:-1px}
+.z-kolecko{display:inline-block;width:12px;height:12px;margin-right:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A3,#E2AE1C 60%,#B07F0A);box-shadow:0 0 0 1px #9A6E08;vertical-align:-1px}
+.zebricek .z-hcp{color:var(--muted);white-space:nowrap}
+.soutez-legenda .z-zkratky{flex-basis:100%}
+@media (min-width:641px){.zebricek .z-jmeno{white-space:nowrap}}
