@@ -6,12 +6,27 @@
 import { vzorec, type Vzorec } from './vzorec';
 import { hlavniVysledek, type Hrac, type Skorekarta, type Soutez, type Turnaj, type Vysledek } from './db';
 
-export type Bunka = { h: number; zapocteno: boolean } | null;
-export interface RadekZebricku { hrac: Hrac; hcp: number | null; odehrano: number; bunky: Bunka[]; celkem: number; poradi: number; }
-export interface Zebricek { typ: 'TURNAJE' | 'TOP' | 'SUMA' | 'JAMKY'; sloupce: { nadpis: string; popis?: string; turnaj?: Turnaj }[]; radky: RadekZebricku[]; }
+/** posledni = N-tý (poslední započítaný) výsledek z Top N, zolik = hráč na turnaj použil žolíka */
+export type Bunka = { h: number; zapocteno: boolean; posledni?: boolean; zolik?: boolean } | null;
+export interface RadekZebricku { hrac: Hrac; hcp: number | null; odehrano: number; bunky: Bunka[]; celkem: number; poradi: number; zolik: boolean; }
+export interface Zebricek { typ: 'TURNAJE' | 'TOP' | 'SUMA' | 'JAMKY'; sloupce: { nadpis: string; popis?: string; turnaj?: Turnaj }[]; zkratky: [string, string][]; radky: RadekZebricku[]; }
 
 /** Neodehraná jamka v eklektiku: stejná hodnota jako ve sloupcích SCORECARD_RELRAN_x */
 export const NEODEHRANO = 9;
+
+// Zkratky hřišť do záhlaví: první tři písmena (Pyšely -> PYŠ), výjimky ručně
+const ZKRATKY: Record<string, string> = { 'Karlovy Vary': 'KVA', 'Mladá Boleslav': 'MLB', 'Česká Lípa': 'ČLÍ', 'Mariánské Lázně': 'MLÁ', 'Františkovy Lázně': 'FLÁ' };
+/** Zkratka každého hřiště v tabulce; když by dvě hřiště měla stejnou, druhé vezme místo třetího písmene další v pořadí. */
+function zkratkyHrist(nazvy: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const n of new Set(nazvy)) {
+    const p = [...n.replace(/[^\p{L}\d]/gu, '').toLocaleUpperCase('cs')];
+    const moznosti = [ZKRATKY[n] ?? p.slice(0, 3).join(''), ...p.slice(3).map((x) => p[0] + p[1] + x)];
+    const obsazene = new Set(out.values());
+    out.set(n, moznosti.find((x) => !obsazene.has(x)) ?? moznosti[0]);
+  }
+  return out;
+}
 
 const typSloupcu = (s: Soutez): Zebricek['typ'] => {
   const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
@@ -61,12 +76,14 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
     const pro = String(k.radek.ZOLIK_TOUR ?? '').toUpperCase().split(/[,;]/).map((x) => x.trim()).filter(Boolean);
     return !pro.length || pro.some((x) => skupiny.includes(x));
   };
+  // žolík se ukazuje jen v soutěžích, které s ním ve vzorci počítají
+  const maZolika = (k: Skorekarta) => !!f?.sloupce.includes('SCORECARD_ZOLIK') && Number(k.radek.ZOLIK) > 0 && zolikPlati(k);
   const chybi = new Set<string>();
   const body = (k: Skorekarta, v: Vysledek | null): number => f!.spocti((nazev) => {
     const [, tabulka, sloupec] = nazev.match(/^([A-Z]+)_(.+)$/)!;
     const radek: any = tabulka === 'SCORECARD' ? k.radek : tabulka === 'VYSLEDKY' ? v : tabulka === 'TURNAJ' ? k.turnaj : k.turnaj.tour;
     if (radek && !(sloupec in radek)) chybi.add(nazev);
-    if (nazev === 'SCORECARD_ZOLIK' && !zolikPlati(k)) return 0;
+    if (nazev === 'SCORECARD_ZOLIK') return maZolika(k) ? hodnota(k.radek.ZOLIK) : 0;
     return hodnota(radek?.[sloupec]);
   });
 
@@ -78,7 +95,7 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
       const karty = kartyHrace(hrac);
       if (!karty.length) continue;
       const hcp = karty[0].HCP_PO ?? karty[0].HCP_PRED; // karty jsou od nejnovější
-      const spolecne = { hrac, hcp, odehrano: karty.length, poradi: 0 };
+      const spolecne = { hrac, hcp, odehrano: karty.length, poradi: 0, zolik: karty.some(maZolika) };
       if (typ === 'JAMKY') {
         const bunky = Array.from({ length: 18 }, (_, i): Bunka => {
           const rel = karty.flatMap((k) => (k.par[i] && k.rany[i] ? [k.rany[i]! - k.par[i]!] : []));
@@ -87,15 +104,17 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
         radky.push({ ...spolecne, bunky, celkem: bunky.reduce((a, b) => a + (b?.h ?? NEODEHRANO), 0), serazene: [] });
         continue;
       }
+      // body za turnaj na celá čísla (0,5 nahoru), součet se počítá ze zaokrouhlených
       const vysl = karty.map((k) => {
         const v = hrac.vysledky.filter((x) => x.TURNAJ_ID === k.turnaj.TURNAJ_ID);
-        return { id: k.turnaj.TURNAJ_ID, h: body(k, v.length ? hlavniVysledek(v) : null) };
+        return { id: k.turnaj.TURNAJ_ID, h: Math.round(body(k, v.length ? hlavniVysledek(v) : null)), zolik: maZolika(k) };
       }).sort((a, b) => smer * (a.h - b.h));
       const top = s.TOP_N ? vysl.slice(0, s.TOP_N) : vysl;
+      const bunka = (x: (typeof vysl)[number]): Bunka => ({ h: x.h, zapocteno: top.includes(x), posledni: !!s.TOP_N && vysl.indexOf(x) === s.TOP_N - 1, zolik: x.zolik });
       const celkem = top.reduce((a, x) => a + x.h, 0);
       const bunky: Bunka[] = typ === 'TURNAJE'
-        ? odehrane.map((t) => { const x = vysl.find((y) => y.id === t.TURNAJ_ID); return x ? { h: x.h, zapocteno: top.includes(x) } : null; })
-        : typ === 'TOP' ? top.map((x) => ({ h: x.h, zapocteno: true })) : [];
+        ? odehrane.map((t) => { const x = vysl.find((y) => y.id === t.TURNAJ_ID); return x ? bunka(x) : null; })
+        : typ === 'TOP' ? top.map(bunka) : [];
       if (typ === 'TOP' && !s.TOP_N) pocetTop = Math.max(pocetTop, top.length);
       radky.push({ ...spolecne, bunky, celkem, serazene: top.map((x) => x.h) });
     }
@@ -116,8 +135,10 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
   radky.sort((a, b) => porovnej(a, b) || a.hrac.prijmeniJmeno.localeCompare(b.hrac.prijmeniJmeno, 'cs'));
   radky.forEach((r, i) => { r.poradi = i && porovnej(radky[i - 1], r) === 0 ? radky[i - 1].poradi : i + 1; });
 
-  const sloupce: Zebricek['sloupce'] = typ === 'TURNAJE' ? odehrane.map((t) => ({ nadpis: t.hriste?.kratce ?? t.NAZEV, turnaj: t }))
+  const misto = (t: Turnaj) => t.hriste?.kratce ?? t.NAZEV;
+  const zkratky = zkratkyHrist(typ === 'TURNAJE' ? odehrane.map(misto) : []);
+  const sloupce: Zebricek['sloupce'] = typ === 'TURNAJE' ? odehrane.map((t) => ({ nadpis: zkratky.get(misto(t))!, turnaj: t }))
     : typ === 'JAMKY' ? Array.from({ length: 18 }, (_, i) => ({ nadpis: String(i + 1), popis: `Jamka ${i + 1}` }))
     : typ === 'TOP' ? Array.from({ length: pocetTop }, (_, i) => ({ nadpis: `Top ${i + 1}`, popis: `${i + 1}. nejlepší výsledek` })) : [];
-  return { typ, sloupce, radky };
+  return { typ, sloupce, radky, zkratky: [...zkratky] };
 }
