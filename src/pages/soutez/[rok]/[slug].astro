@@ -87,6 +87,9 @@ const parametry: [string, string][] = [
                 </table></div>
               </>
             )}
+            {pravidla.absolutni.length > 0 && (
+              <p>Absolutní vítěz turnaje má místo tohoto výpočtu pevný počet bodů: {pravidla.absolutni.map((a) => `${a.tour} ${a.body.toLocaleString('cs-CZ')}`).join(', ')}.</p>
+            )}
           </section>
         )}
       </main>

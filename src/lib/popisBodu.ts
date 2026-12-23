@@ -5,16 +5,24 @@ import type { Zebricek } from './soutez';
 const NAZVY: Record<string, string> = {
   SCORECARD_STBL_CELKEM: 'netto stableford', SCORECARD_BSTBL_CELKEM: 'brutto stableford', TURNAJ_KOEFICIENT: 'koeficient turnaje', SCORECARD_ZOLIK: 'žolík',
   SCORECARD_HIO: 'hole in one', SCORECARD_EAGLE: 'eagle', SCORECARD_BIRDIE: 'birdie', SCORECARD_PARY: 'par', SCORECARD_NEAREST: 'nearest to the pin', SCORECARD_LONGEST: 'longest drive',
-  SCORECARD_SKORE_CELKEM: 'počet ran', VYSLEDKY_PORADI: 'pořadí v turnaji',
+  SCORECARD_SKORE_CELKEM: 'počet ran', SCORECARD_ABS_VITEZ: 'absolutní vítěz', VYSLEDKY_PORADI: 'pořadí v turnaji',
 };
 const BONUS = /\+\s*KDYŽ\s*\(\s*\(\s*VYSLEDKY_PORADI\s*=\s*(\d+)\s*\)\s*A\s*\(\s*TOUR_GROUP\s*(=|<>)\s*\(?([^();]+)\)?\s*\)\s*;\s*(\d+)\s*;\s*0\s*\)/g;
 
-export interface PopisBodu { uvod: string; vzorec: string | null; mista: number[]; bonusy: { tour: string; body: Map<number, number> }[]; }
+// KDYŽ(SCORECARD_ABS_VITEZ=1; pevné body podle tour; běžný vzorec)
+const ABSOLUTNI = /^\s*KDYŽ\s*\(\s*\(?\s*SCORECARD_ABS_VITEZ\s*=\s*1\s*\)?\s*;((?:\s*KDYŽ\s*\(\s*\(?\s*TOUR_GROUP\s*=\s*[^();]+\)?\s*;\s*\d+\s*;)*\s*\d+[\s)]*);([\s\S]*)\)\s*$/;
+
+export interface PopisBodu { uvod: string; absolutni: { tour: string; body: number }[]; vzorec: string | null; mista: number[]; bonusy: { tour: string; body: Map<number, number> }[]; }
 
 export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
-  if (typ === 'JAMKY') return { uvod: 'Na každé z 18 jamek se bere nejlepší výsledek hráče vůči paru ze všech turnajů v roce. Celkem je součet těchto 18 jamek.', vzorec: null, mista: [], bonusy: [] };
+  if (typ === 'JAMKY') return { absolutni: [], uvod: 'Na každé z 18 jamek se bere nejlepší výsledek hráče vůči paru ze všech turnajů v roce. Celkem je součet těchto 18 jamek.', vzorec: null, mista: [], bonusy: [] };
   const skupiny = new Map<string, Map<number, number>>();
-  const zbytek = (s.FUNKCE ?? '').replace(BONUS, (_, misto, op, tour, body) => {
+  const abs = (s.FUNKCE ?? '').match(ABSOLUTNI);
+  const absolutni = abs ? [
+    ...[...abs[1].matchAll(/TOUR_GROUP\s*=\s*([^();]+?)\s*\)?\s*;\s*(\d+)/g)].map((m) => ({ tour: m[1], body: Number(m[2]) })),
+    { tour: 'ostatní', body: Number(abs[1].match(/(\d+)[\s)]*$/)![1]) },
+  ] : [];
+  const zbytek = (abs?.[2] ?? s.FUNKCE ?? '').replace(BONUS, (_, misto, op, tour, body) => {
     const seznam = tour.split(',').map((x: string) => x.trim());
     const klic = op === '=' ? seznam.join(', ') : 'ostatní';
     if (!skupiny.has(klic)) skupiny.set(klic, new Map());
@@ -27,6 +35,7 @@ export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
     .replace(/\(\s*([^()+*/-]+?)\s*\)/g, '$1').replace(/\s*\*\s*/g, ' × ').replace(/\s*\+\s*/g, ' + ').replace(/\s+/g, ' ').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(').trim();
   const mista = [...new Set([...skupiny.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
   return {
+    absolutni,
     uvod: `Body za jeden turnaj se počítají ze skóre karty a zaokrouhlují na celé číslo. ${s.TOP_N ? `Do žebříčku se sčítá ${s.TOP_N} nejlepších výsledků hráče.`.replace(/sčítá ([2-4]) nejlepších výsledků/, 'sčítají $1 nejlepší výsledky').replace('1 nejlepších výsledků', '1 nejlepší výsledek') : 'Do žebříčku se sčítají všechny turnaje.'}`,
     vzorec: vzorec || null, mista, bonusy: [...skupiny].map(([tour, body]) => ({ tour, body })),
   };
