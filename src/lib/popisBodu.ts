@@ -12,17 +12,20 @@ const BONUS = /\+\s*KDYŽ\s*\(\s*\(\s*VYSLEDKY_PORADI\s*=\s*(\d+)\s*\)\s*A\s*\(\
 // KDYŽ(SCORECARD_ABS_VITEZ=1; pevné body podle tour; běžný vzorec)
 const ABSOLUTNI = /^\s*KDYŽ\s*\(\s*\(?\s*SCORECARD_ABS_VITEZ\s*=\s*1\s*\)?\s*;((?:\s*KDYŽ\s*\(\s*\(?\s*TOUR_GROUP\s*=\s*[^();]+\)?\s*;\s*\d+\s*;)*\s*\d+[\s)]*);([\s\S]*)\)\s*$/;
 
-export interface PopisBodu { uvod: string; absolutni: { tour: string; body: number }[]; vzorec: string | null; mista: number[]; bonusy: { tour: string; body: Map<number, number> }[]; }
+export interface PopisBodu { uvod: string; absolutni: { tour: string; body: number }[]; levely: number[]; vzorec: string | null; mista: number[]; bonusy: { tour: string; body: Map<number, number> }[]; }
 
 export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
-  if (typ === 'JAMKY') return { absolutni: [], uvod: 'Na každé z 18 jamek se bere nejlepší výsledek hráče vůči paru ze všech turnajů v roce. Celkem je součet těchto 18 jamek.', vzorec: null, mista: [], bonusy: [] };
+  if (typ === 'JAMKY') return { absolutni: [], levely: [], uvod: 'Na každé z 18 jamek se bere nejlepší výsledek hráče vůči paru ze všech turnajů v roce. Celkem je součet těchto 18 jamek.', vzorec: null, mista: [], bonusy: [] };
   const skupiny = new Map<string, Map<number, number>>();
   const abs = (s.FUNKCE ?? '').match(ABSOLUTNI);
   const absolutni = abs ? [
     ...[...abs[1].matchAll(/TOUR_GROUP\s*=\s*([^();]+?)\s*\)?\s*;\s*(\d+)/g)].map((m) => ({ tour: m[1], body: Number(m[2]) })),
     { tour: 'ostatní', body: Number(abs[1].match(/(\d+)[\s)]*$/)![1]) },
   ] : [];
-  const zbytek = (abs?.[2] ?? s.FUNKCE ?? '').replace(BONUS, (_, misto, op, tour, body) => {
+  // KDYŽ(SCORECARD_ABS_VITEZ=1; TURNAJ_LEVEL; běžný vzorec): body vítěze jsou u každého turnaje v databázi
+  const podleLevelu = (s.FUNKCE ?? '').match(/^\s*KDYŽ\s*\(\s*\(?\s*SCORECARD_ABS_VITEZ\s*=\s*1\s*\)?\s*;\s*\(?\s*TURNAJ_LEVEL\s*\)?\s*;([\s\S]*)\)\s*$/);
+  const levely = podleLevelu ? [...new Set(s.turnaje.map((t) => Number((t as any).LEVEL)).filter((x) => x > 0))].sort((a, b) => a - b) : [];
+  const zbytek = (abs?.[2] ?? podleLevelu?.[1] ?? s.FUNKCE ?? '').replace(BONUS, (_, misto, op, tour, body) => {
     const seznam = tour.split(',').map((x: string) => x.trim());
     const klic = op === '=' ? seznam.join(', ') : 'ostatní';
     if (!skupiny.has(klic)) skupiny.set(klic, new Map());
@@ -35,7 +38,7 @@ export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
     .replace(/\(\s*([^()+*/-]+?)\s*\)/g, '$1').replace(/\s*\*\s*/g, ' × ').replace(/\s*\+\s*/g, ' + ').replace(/\s+/g, ' ').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(').trim();
   const mista = [...new Set([...skupiny.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b);
   return {
-    absolutni,
+    absolutni, levely,
     uvod: `Body za jeden turnaj se počítají ze skóre karty a zaokrouhlují na celé číslo. ${s.TOP_N ? `Do žebříčku se sčítá ${s.TOP_N} nejlepších výsledků hráče.`.replace(/sčítá ([2-4]) nejlepších výsledků/, 'sčítají $1 nejlepší výsledky').replace('1 nejlepších výsledků', '1 nejlepší výsledek') : 'Do žebříčku se sčítají všechny turnaje.'}`,
     vzorec: vzorec || null, mista, bonusy: [...skupiny].map(([tour, body]) => ({ tour, body })),
   };
