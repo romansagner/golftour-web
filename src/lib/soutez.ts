@@ -62,18 +62,23 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
   const smer = asc ? 1 : -1;
   const idTurnaju = new Set(s.turnaje.map((t) => t.TURNAJ_ID));
   const smi = smiHrat(s, hraci);
-  // karty bez jediného skóre (hráč nenastoupil) se nepočítají
-  const kartyHrace = (h: Hrac) => h.karty.filter((k) => idTurnaju.has(k.turnaj.TURNAJ_ID) && k.rany.some(Boolean) && smi(h, k));
+  // karty bez jediného skóre (hráč nenastoupil) se nepočítají; týmové turnaje (texas) mají jen součty bez jamek, na eklektik proto nestačí
+  const maSkore = (k: Skorekarta) => k.rany.some(Boolean) || (typ !== 'JAMKY' && Number(k.radek.SKORE_CELKEM) > 0);
+  const kartyHrace = (h: Hrac) => h.karty.filter((k) => idTurnaju.has(k.turnaj.TURNAJ_ID) && maSkore(k) && smi(h, k));
 
   let f: Vzorec | null = null;
   if (typ !== 'JAMKY') {
     try { f = vzorec(s.FUNKCE ?? ''); }
     catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
   }
-  // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR = skupiny tour oddělené čárkou (EPIC,BARCELO); prázdné = všechny
+  // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR_IDS = TOUR_ID oddělené středníkem (73;76),
+  // starší SCORECARD_ZOLIK_TOUR = skupiny tour (EPIC,BARCELO); obojí prázdné = všechny
+  const seznam = (x: unknown) => String(x ?? '').toUpperCase().split(/[,;]/).map((y) => y.trim()).filter(Boolean);
   const skupiny = s.toury.map((t) => t.skupina.toUpperCase());
   const zolikPlati = (k: Skorekarta) => {
-    const pro = String(k.radek.ZOLIK_TOUR ?? '').toUpperCase().split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    const ids = seznam(k.radek.ZOLIK_TOUR_IDS);
+    if (ids.length) return s.toury.some((t) => ids.includes(String(t.TOUR_ID)));
+    const pro = seznam(k.radek.ZOLIK_TOUR);
     return !pro.length || pro.some((x) => skupiny.includes(x));
   };
   // žolík se ukazuje jen v soutěžích, které s ním ve vzorci počítají
