@@ -650,7 +650,7 @@ table.zebricek th.z-celkem{font-size:12px}
 .zebricek tr.z-cena .z-poradi,.zebricek tr.z-cena .z-jmeno,.z-vzorek{background:color-mix(in srgb,var(--c) 10%,#fff)}
 .zebricek tr.z-cena .z-poradi{box-shadow:inset 4px 0 0 var(--c)}
 .zebricek .z-turnaj{text-transform:none;letter-spacing:0}
-.zebricek .z-turnaj a{display:inline-flex;flex-direction:column;align-items:flex-end;color:var(--ink);text-decoration:none;white-space:normal;max-width:86px;line-height:1.2}
+.zebricek .z-turnaj a{display:inline-flex;flex-direction:column;align-items:center;color:var(--ink);text-decoration:none;white-space:normal;max-width:86px;line-height:1.2}
 .zebricek .z-turnaj a:hover span{text-decoration:underline}
 .zebricek .z-turnaj small{font-weight:500;color:var(--muted)}
 .z-mimo{color:var(--muted);font-style:italic}
@@ -680,3 +680,7 @@ table.zebricek td.z-zolik,.z-vz.z-zolik{background:#FFE873}
 .zebricek .z-hcp{color:var(--muted);white-space:nowrap}
 .soutez-legenda .z-zkratky{flex-basis:100%}
 @media (min-width:641px){.zebricek .z-jmeno{white-space:nowrap}}
+table.zebricek th,table.zebricek td{text-align:center}
+table.zebricek .z-jmeno{text-align:left}
+table.zebricek th.z-celkem,table.zebricek td.z-celkem{width:104px;background:var(--c2);color:var(--fs);box-shadow:none}
+table.zebricek td.z-celkem{border-bottom-color:color-mix(in srgb,var(--fs) 22%,var(--c2))}
