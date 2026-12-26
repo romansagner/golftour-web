@@ -75,7 +75,7 @@ const n = odehrane.length;
     <h2>Pořadí v celoročních soutěžích {rok}</h2>
     <div class="tabulka-wrap"><table class="vysledky">
       <thead><tr><th>Pořadí</th><th>Soutěž</th><th class="r u-turnaju">Turnajů</th><th class="r">Celkem</th></tr></thead>
-      <tbody>{zebricky.map((u) => <tr><td class="poradi"><span class:list={['misto', u.poradi <= 3 && `m${u.poradi}`]}>{u.poradi}.</span> <span class="muted z-hracu">z {u.hracu}</span></td><td class="jmeno"><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a></td><td class="r u-turnaju">{u.odehrano}</td><td class="r"><strong>{u.celkem}</strong></td></tr>)}</tbody>
+      <tbody>{zebricky.map((u) => <tr><td class="poradi">{u.poradi ? <><span class:list={['misto', u.poradi <= 3 && `m${u.poradi}`]}>{u.poradi}.</span> <span class="muted z-hracu">z {u.hracu}</span></> : <span class="muted z-hracu">mimo pořadí</span>}</td><td class="jmeno"><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a></td><td class="r u-turnaju">{u.odehrano}</td><td class="r"><strong>{u.celkem}</strong></td></tr>)}</tbody>
     </table></div>
   </div>
 )}
