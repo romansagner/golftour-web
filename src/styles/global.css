@@ -732,3 +732,40 @@ table.zebricek tr:has(.z-logo) td{vertical-align:middle}
 .hrac-hriste .muted{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .hrac-hriste .prazdne{border-style:dashed;opacity:.6}
 @media (max-width:640px){.hrac-hriste{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hrac-hriste>*{padding:12px 4px}}
+
+/* detail hřiště: statistiky, průměr ran po jamkách, rekordy */
+.hr-staty{--c:#1E5A3F;--cd:#0E2A1F}
+.hr-staty,.hr-staty .okruh{display:flex;flex-direction:column;gap:16px}.hr-staty .okruh[hidden]{display:none}
+.hr-staty .hrac-staty{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hr-staty .hrac-staty .ico{color:var(--green)}
+.hr-pozn{margin:0;font-size:14px}
+.vykony.vykony-5{grid-template-columns:repeat(5,1fr)}
+.okruhy-volba{margin-top:8px}
+.jamky-extremy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.jamky-extremy div{padding:12px 16px;border-radius:12px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.jamky-extremy strong{font:700 24px 'Space Grotesk',sans-serif}
+.jamky-extremy .tezka{background:#FBE3DA;color:#6B230C}.jamky-extremy .lehka{background:#DCEBFA;color:#123F6B}
+.jamky-graf{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:4px;text-align:center;font-variant-numeric:tabular-nums}
+.jamky-graf li{display:flex;flex-direction:column}
+.j-sloupec{height:114px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;border-bottom:1px solid var(--muted)}
+.j-sloupec strong{font-size:13px;font-weight:600}
+.j-sloupec i{display:block;width:70%;max-width:24px;border-radius:4px 4px 0 0;background:#9DB5A8}
+.jamky-graf .tezka i{background:#C2410C}.jamky-graf .lehka i{background:#2B78C5}
+.jamky-graf .tezka .j-cislo,.jamky-graf .lehka .j-cislo{color:#fff;border-radius:6px}
+.jamky-graf .tezka .j-cislo{background:#C2410C}.jamky-graf .lehka .j-cislo{background:#2B78C5}
+.j-cislo{margin-top:6px;font:700 15px/1.6 'Space Grotesk',sans-serif}.j-par{font-size:12px;color:var(--muted)}
+.rekordy{list-style:none;margin:0;padding:0}
+.rekordy li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.rekordy li:last-child{padding-bottom:0}
+.rekord-hodnota{align-self:start;padding:8px 4px;border-radius:12px;background:var(--ink);color:#fff;text-align:center;display:flex;flex-direction:column}
+.rekord-hodnota strong{font:700 26px/1.1 'Space Grotesk',sans-serif;color:var(--lime)}.rekord-hodnota span{font-size:12px}
+.rekordy h4{margin:0 0 4px;font:600 16px 'Space Grotesk',sans-serif}
+.rekordy p{margin:0 0 4px;font-size:15px}.rekord-hrac{font-weight:600}
+.rekordy summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--green)}.rekordy details[open] summary{margin-bottom:6px}
+@media (max-width:640px){
+  .hr-staty .hrac-staty{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vykony.vykony-5{gap:6px}.vykony-5 div{padding:10px 2px}.vykony-5 strong{font-size:18px}
+  .jamky-graf{grid-template-columns:repeat(9,minmax(0,1fr));row-gap:14px;column-gap:2px}
+  .jamky-extremy div{padding:12px}
+  .rekordy li{grid-template-columns:68px minmax(0,1fr);gap:12px}
+}

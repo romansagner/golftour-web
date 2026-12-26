@@ -31,10 +31,12 @@ npm run build          # výsledný web ve složce dist/
 | `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
-| `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail s mapou a počasím |
+| `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
 
 Fotky hráčů (stránka hráče, vítězové turnajů, tour a soutěží) se berou z tabulky `ccgt_HRAC`: `HRAC_FOTO` je název souboru v `public/img/hrac/` (např. `5602-sagner-roman.jpg`), hráč se hledá podle `HRAC_GOLFER_ID`. Hráč s `default.jpg` nebo bez řádku v tabulce má u vítězů `default.jpg`, na stránce hráče se fotka vynechá. Vítěz se k hráči přiřazuje podle `TOUR_VITEZ_GOLFER_ID`, `TURNAJ_VITEZ_GOLFER_ID` a `SOUTEZ_VITEZ_GOLFER_ID`, bez vyplněného ID podle jména. Dokud tabulka neexistuje nebo je prázdná, hledá se soubor podle názvu `{GOLFER_ID}-{jmeno}.jpg`. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.
 
 Fotogalerie hřiště: `ccgt_HRISTE.HRISTE_GALLERY` je název složky v `public/img/hriste/gallery/` (velké fotky WebP max. 1920 px, náhledy 640 px se stejným názvem v podsložce `nahled/`). První fotka podle čísla v názvu je v záhlaví stránky hřiště.
+
+Statistiky hřiště počítá `src/lib/statistikaHriste.ts` ze skóre karet a výsledků. Resort s více okruhy (Konopiště, Kácov) má průměry a rekordy pro každý okruh zvlášť, okruh určuje `SCORECARD_PREDEPSANE_KOLO`.
 
 Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.
