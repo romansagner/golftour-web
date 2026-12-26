@@ -1,6 +1,10 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { imageMetadata } from 'astro/assets/utils';
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
+import Galerie from '../../components/Galerie.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
@@ -12,6 +16,12 @@ export async function getStaticPaths() {
   return hriste.map((h) => ({ params: { slug: h.slug }, props: { h } }));
 }
 const { h } = Astro.props as { h: Hriste };
+// záhlaví = první fotka galerie; příliš malá (pod 700 px) by byla přes celou šířku rozmazaná, pak první dost velká
+let uvodni: string | undefined;
+for (const f of h.galerie) {
+  const m = await imageMetadata(readFileSync(join(process.cwd(), 'public', decodeURIComponent(f.src))), f.src);
+  if (m.width >= 700) { uvodni = f.src; break; }
+}
 const { turnaje } = await data();
 const vse = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID); // vzestupně podle data
 const today = dnes();
@@ -29,7 +39,7 @@ const www = h.WWW?.trim() || null;
 const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
 ---
 <Base title={h.NAZEV} description={h.POPIS ?? undefined}>
-  <section class="hero hero-sm"><HeroSlides images={["hriste"]} />
+  <section class="hero hero-sm"><HeroSlides images={[uvodni ?? 'hriste']} />
     <div class="wrap">
       <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
       <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={96} /><h1>{h.NAZEV}</h1></div>
@@ -45,6 +55,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   <div class="wrap detail">
     <main>
       {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
+      <Galerie fotky={h.galerie} nazev={h.NAZEV} />
       {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}
       <section class="hr-budouci" hidden={vse.some((t) => konec(t) >= today) ? undefined : true}>
         <h2 style="font-size:26px;margin-bottom:16px">Budoucí turnaje na hřišti <span class="muted pocet-budouci">({vse.filter((t) => konec(t) >= today).length})</span></h2>

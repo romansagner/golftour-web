@@ -5,7 +5,11 @@ import mysql from 'mysql2/promise';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string; }
+export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
+  /** fotky ze složky HRISTE_GALLERY (public/img/hriste/gallery/{složka}/), prázdné = hřiště galerii nemá */
+  galerie: Fotka[]; }
+/** Fotka galerie: src = velká (max. 1920 px), nahled = zmenšenina ze složky nahled/ */
+export interface Fotka { src: string; nahled: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
@@ -67,6 +71,20 @@ function logoHriste(v: unknown): string | null {
   for (const x of [f, f.toLowerCase()]) if (existsSync(join(process.cwd(), 'public/img/hriste', x))) return `/img/hriste/${x}`;
   console.warn(`[hřiště] logo nenalezeno: ${v}`);
   return null;
+}
+
+// Fotogalerie hřiště: HRISTE_GALLERY = název složky v public/img/hriste/gallery/ (velikost písmen nerozhoduje).
+// Fotky jsou v přirozeném pořadí podle čísla v názvu (kacov-2 před kacov-11).
+const GALERIE = join(process.cwd(), 'public/img/hriste/gallery');
+function galerieHriste(v: unknown): Fotka[] {
+  const chce = String(v ?? '').trim().split(/[\\/]/).filter(Boolean).pop()?.toLowerCase();
+  if (!chce) return [];
+  const slozka = existsSync(GALERIE) ? readdirSync(GALERIE).find((d) => d.toLowerCase() === chce) : undefined;
+  if (!slozka) { console.warn(`[hřiště] galerie nenalezena: ${v}`); return []; }
+  const url = `/img/hriste/gallery/${encodeURIComponent(slozka)}`;
+  return readdirSync(join(GALERIE, slozka)).filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
+    .sort((a, b) => a.localeCompare(b, 'cs', { numeric: true }))
+    .map((f) => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/${existsSync(join(GALERIE, slozka, 'nahled', f)) ? 'nahled/' : ''}${encodeURIComponent(f)}` }));
 }
 
 // Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
@@ -253,7 +271,7 @@ async function load() {
 
     const hriste = (h as any[]).map((r): Hriste => {
       const [lat, lng] = parseGps(r.GPS);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), galerie: galerieHriste(r.GALLERY), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     });
     const tours = (t as any[]).map(bezPrefixu('TOUR')).filter(jeY)
       .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
