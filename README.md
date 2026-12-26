@@ -35,4 +35,6 @@ npm run build          # výsledný web ve složce dist/
 
 Fotky hráčů (vítězové turnajů a tour) jsou v `public/img/hrac/` s názvem `{GOLFER_ID}-{jmeno}.jpg` (např. `5602-sagner-roman.jpg`); bez fotky se u vítězů použije `default.jpg`, na stránce hráče se fotka vynechá. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.
 
+Fotogalerie hřiště: `ccgt_HRISTE.HRISTE_GALLERY` je název složky v `public/img/hriste/gallery/` (velké fotky WebP max. 1920 px, náhledy 640 px se stejným názvem v podsložce `nahled/`). První fotka podle čísla v názvu je v záhlaví stránky hřiště.
+
 Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.
