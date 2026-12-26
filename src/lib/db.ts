@@ -32,7 +32,7 @@ export interface Vysledek { VYSLEDKY_ID: number; CGF_ID: number; TURNAJ_ID: numb
 export interface Hrac { GOLFER_ID: number; jmeno: string;
   /** jméno pro přehled hráčů: "SÁGNER Roman" -> "Ságner Roman" */
   prijmeniJmeno: string;
-  /** fotka z public/img/hrac/, null = hráč fotku nemá */
+  /** fotka z ccgt_HRAC (soubor v public/img/hrac/), null = hráč vlastní fotku nemá (default.jpg) */
   foto: string | null; klub: string | null; clenske: string | null; hcp: number | null; url: string; vysledky: Vysledek[];
   /** skóre karty od nejnovější */
   karty: Skorekarta[]; }
@@ -213,7 +213,8 @@ export const skoreText = (v: Vysledek) => (v.SKORE == null || (!v.SKORE && (v.HR
 /** Pořadí k zobrazení: bez pořadí = hráč nedohrál (WD, DQ…), důvod je v KOLO1 */
 export const poradiText = (v: Vysledek) => v.PORADI || v.KOLO1 || '–';
 
-// Fotky hráčů: public/img/hrac/, název "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg); bez fotky default.jpg
+// Fotky hráčů: soubory v public/img/hrac/, který patří komu, říká ccgt_HRAC (HRAC_GOLFER_ID -> HRAC_FOTO); bez fotky default.jpg.
+// Dokud tabulka ccgt_HRAC není nebo je prázdná, hledá se soubor podle názvu "{GOLFER_ID}-{jmeno}.jpg" (např. 5602-sagner-roman.jpg).
 const HRAC_DIR = join(process.cwd(), 'public/img/hrac');
 const fotkyHracu = existsSync(HRAC_DIR) ? readdirSync(HRAC_DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)) : [];
 const FOTO_DEFAULT = '/img/hrac/default.jpg';
@@ -224,7 +225,7 @@ function fotoSoubor(v: unknown): string | null {
   if (!x) console.warn(`[hráč] fotka nenalezena: ${f}`);
   return x ? `/img/hrac/${encodeURIComponent(x)}` : null;
 }
-const fotoHrace = (id: number) => { const x = fotkyHracu.find((y) => y.startsWith(`${id}-`) || y.replace(/\.[^.]+$/, '') === String(id)); return x ? `/img/hrac/${encodeURIComponent(x)}` : null; };
+const fotoPodleNazvu = (id: number) => { const x = fotkyHracu.find((y) => y.startsWith(`${id}-`) || y.replace(/\.[^.]+$/, '') === String(id)); return x ? `/img/hrac/${encodeURIComponent(x)}` : null; };
 // Jméno bez ohledu na pořadí, velikost písmen a diakritiku: "Roman Ságner" = "SÁGNER Roman"
 const klicJmena = (s: string) => slugify(s).split('-').filter(Boolean).sort().join(' ');
 // Příjmení je ve výsledcích verzálkami; iniciály ("J.") a zbytek jména zůstanou beze změny
@@ -377,13 +378,21 @@ async function load() {
     // hráči: údaje (klub, členské číslo, HCP po) z nejnovějšího turnaje
     const hm = new Map<number, Vysledek[]>();
     for (const v of vysledky) if (v.GOLFER_ID) { if (!hm.has(v.GOLFER_ID)) hm.set(v.GOLFER_ID, []); hm.get(v.GOLFER_ID)!.push(v); }
+    // fotky hráčů (ccgt_HRAC); default.jpg = hráč vlastní fotku nemá
+    let fotky: Map<number, string | null> | null = null;
+    try {
+      const [x] = await conn.query('SELECT HRAC_GOLFER_ID, HRAC_FOTO FROM ccgt_HRAC');
+      if ((x as any[]).length) fotky = new Map((x as any[]).map((r) => { const f = fotoSoubor(r.HRAC_FOTO); return [Number(r.HRAC_GOLFER_ID), f === FOTO_DEFAULT ? null : f]; }));
+    } catch { console.warn('[hráč] tabulka ccgt_HRAC není k dispozici, fotky se hledají podle názvu souboru'); }
+    const fotoHrace = (id: number) => (fotky ? fotky.get(id) ?? null : fotoPodleNazvu(id));
     const hraci: Hrac[] = [...hm].map(([id, list]) => {
       list.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD) || (a.KATEGORIE_SEQ ?? 0) - (b.KATEGORIE_SEQ ?? 0));
       const p = list[0];
       return { GOLFER_ID: id, jmeno: p.JMENO, prijmeniJmeno: bezVerzalek(p.JMENO), foto: fotoHrace(id), klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list, karty: karty.get(id) ?? [] };
     });
     // vítězové turnajů a tour: hráč podle jména (pořadí jména nehraje roli), přednostně z výsledků daného turnaje / tour;
-    // fotka: VITEZ_FOTO, jinak fotka hráče podle GOLFER_ID, jinak default.jpg
+    // fotka: z ccgt_HRAC podle GOLFER_ID, jinak default.jpg. VITEZ_FOTO určuje fotku jen u vítěze, který není mezi hráči ve výsledcích
+    // (a dokud není tabulka ccgt_HRAC); číslo na jejím začátku dál rozlišuje jmenovce.
     const hById2 = new Map(hraci.map((x) => [x.GOLFER_ID, x]));
     const podleJmena = new Map<string, Hrac[]>();
     for (const x of hraci) { const k = klicJmena(x.jmeno); if (!podleJmena.has(k)) podleJmena.set(k, []); podleJmena.get(k)!.push(x); }
@@ -395,7 +404,7 @@ async function load() {
       // jmenovci a žádný nemá výsledek přímo v této tour: rozhodne, kdo z nich hrál v jejím ročníku
       if (!tu.length && kandidati.length > 1 && hraliRok) tu = kandidati.filter(hraliRok);
       const hrac = hById2.get(idZFotky) ?? (tu.length === 1 ? tu[0] : tu.length === 0 && kandidati.length === 1 ? kandidati[0] : null);
-      return { jmeno, url: hrac?.url ?? null, foto: fotoSoubor(fotoDb) ?? (hrac ? fotoHrace(hrac.GOLFER_ID) : null) ?? FOTO_DEFAULT };
+      return { jmeno, url: hrac?.url ?? null, foto: (hrac && fotky ? fotoHrace(hrac.GOLFER_ID) : fotoSoubor(fotoDb) ?? (hrac ? fotoHrace(hrac.GOLFER_ID) : null)) ?? FOTO_DEFAULT };
     };
     // absolutní vítěz: TURNAJ_VITEZ, a když chybí, hráč s ABS_VITEZ = 1 na skóre kartě
     const absolutni = new Map<number, string>();
