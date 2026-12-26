@@ -16,6 +16,10 @@ export interface PopisBodu { uvod: string; absolutni: { tour: string; body: numb
 
 export function popisBodu(s: Soutez, typ: Zebricek['typ']): PopisBodu {
   if (typ === 'JAMKY') return { absolutni: [], levely: [], uvod: 'Na každé z 18 jamek se bere nejlepší výsledek hráče vůči paru ze všech turnajů v roce. Celkem je součet těchto 18 jamek.', vzorec: null, mista: [], bonusy: [] };
+  if (typ === 'HRISTE') {
+    const sloupec = s.FUNKCE?.match(/SCORECARD_[A-Z_]+/)?.[0] ?? '';
+    return { absolutni: [], levely: [], uvod: `Z každého hřiště se bere jen nejlepší výsledek hráče (${NAZVY[sloupec] ?? sloupec}). Do žebříčku se sčítá ${s.TOP_N} nejlepších výsledků z ${s.TOP_N} různých hřišť. Týmové turnaje (texas) se nepočítají.`, vzorec: null, mista: [], bonusy: [] };
+  }
   const skupiny = new Map<string, Map<number, number>>();
   const abs = (s.FUNKCE ?? '').match(ABSOLUTNI);
   const absolutni = abs ? [
