@@ -10,11 +10,11 @@ export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAM
   galerie: Fotka[]; }
 /** Fotka galerie: src = velká (max. 1920 px), nahled = zmenšenina ze složky nahled/ */
 export interface Fotka { src: string; nahled: string; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
   toury: Tour[]; tourIds: number[];
-  VITEZ_BODY?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
+  VITEZ_BODY?: number | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
   /** pořadové číslo turnaje v rámci skupiny tour od prvního ročníku (ccgt_TURNAJ_TOUR.GLOBAL_SEQ hlavní tour) */
   cislo: number | null; vitez: Vitez | null;
   /** true = vítěz je absolutní vítěz turnaje (ne vítězná dvojice v texasu ani starý záznam bez bodů) */
@@ -390,14 +390,16 @@ async function load() {
       const p = list[0];
       return { GOLFER_ID: id, jmeno: p.JMENO, prijmeniJmeno: bezVerzalek(p.JMENO), foto: fotoHrace(id), klub: p.KLUB, clenske: p.CLENSKE_CISLO, hcp: p.HCP_PO ?? p.HCP, url: p.hracUrl!, vysledky: list, karty: karty.get(id) ?? [] };
     });
-    // vítězové turnajů a tour: hráč podle jména (pořadí jména nehraje roli), přednostně z výsledků daného turnaje / tour;
-    // fotka: z ccgt_HRAC podle GOLFER_ID, jinak default.jpg. VITEZ_FOTO určuje fotku jen u vítěze, který není mezi hráči ve výsledcích
-    // (a dokud není tabulka ccgt_HRAC); číslo na jejím začátku dál rozlišuje jmenovce.
+    // vítězové turnajů, tour a soutěží: hráč podle VITEZ_GOLFER_ID. Když není vyplněné, hledá se podle jména (pořadí jména nehraje roli),
+    // přednostně z výsledků daného turnaje / tour. Fotka je z ccgt_HRAC, jinak default.jpg.
+    // VITEZ_FOTO je starý sloupec určený ke smazání: do té doby číslo na jeho začátku rozlišuje jmenovce a určuje fotku vítěze mimo výsledky.
     const hById2 = new Map(hraci.map((x) => [x.GOLFER_ID, x]));
     const podleJmena = new Map<string, Hrac[]>();
     for (const x of hraci) { const k = klicJmena(x.jmeno); if (!podleJmena.has(k)) podleJmena.set(k, []); podleJmena.get(k)!.push(x); }
-    const najdiVitez = (jmeno: string | null, fotoDb: unknown, hraliTu: (x: Hrac) => boolean, hraliRok?: (x: Hrac) => boolean): Vitez | null => {
+    const najdiVitez = (jmeno: string | null, golferId: unknown, fotoDb: unknown, hraliTu: (x: Hrac) => boolean, hraliRok?: (x: Hrac) => boolean): Vitez | null => {
       if (!jmeno) return null;
+      const id = kladne(golferId);
+      if (id) return { jmeno, url: hById2.get(id)?.url ?? null, foto: fotoHrace(id) ?? FOTO_DEFAULT };
       const idZFotky = Number(String(fotoDb ?? '').match(/^\s*(\d+)-/)?.[1]) || 0;
       const kandidati = podleJmena.get(klicJmena(jmeno)) ?? [];
       let tu = kandidati.filter(hraliTu);
@@ -424,8 +426,8 @@ async function load() {
       z.VITEZ ??= abs ?? null;
       z.vitezAbsolutni = !!z.VITEZ && !z.VITEZ.includes(',') && (!!abs || !!z.VITEZ_BODY);
     }
-    for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
-    for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)), (x) => x.vysledky.some((v) => rokDatumu(v.turnaj.DATUM_OD) === Number(t.ROK)));
+    for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_GOLFER_ID, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
+    for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_GOLFER_ID, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)), (x) => x.vysledky.some((v) => rokDatumu(v.turnaj.DATUM_OD) === Number(t.ROK)));
     // soutěže (ccgt_SOUTEZ); bez tabulky web funguje dál bez soutěží
     let s0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_SOUTEZ'); s0 = x as any[]; }
@@ -443,7 +445,7 @@ async function load() {
         SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE), SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
         slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? '#FFFFFF',
         toury, turnaje: turnaje.filter((t) => t.tourIds.some((id) => ids.includes(id))),
-        vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.some((id) => ids.includes(id)))),
+        vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_GOLFER_ID, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.some((id) => ids.includes(id)))),
       };
     });
     // dvě soutěže se stejným názvem v roce: druhá dostane do adresy ID
