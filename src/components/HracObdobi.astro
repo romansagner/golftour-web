@@ -7,6 +7,7 @@ import type { UmisteniVSoutezi } from '../lib/soutez';
 import { VYKONY, celeKolo, hcpZmena, metry, pocty } from '../lib/vykony';
 import { RADY, type GrafData } from '../lib/grafVyvoje';
 import { IKONY } from '../lib/ikony';
+import HristeLogo from './HristeLogo.astro';
 interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; maKarty: boolean; }
 const { rok, vysledky, odehrane, karty, umisteni: zebricky, vitezstvi, maKarty } = Astro.props;
 const NA_STRANKU = 5;
@@ -79,6 +80,15 @@ const n = odehrane.length;
     </table></div>
   </div>
 )}
+{zebricky.map((u) => u.hriste && (
+  <div class="card box">
+    <h2><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a>: {u.celkem}</h2>
+    <p class="muted">Nejlepší netto stableford na {u.hriste.length} různých hřištích</p>
+    <div class="hrac-hriste">{u.hriste.map((b) => b?.turnaj
+      ? <a href={b.turnaj.url} title={nazevTurnaje(b.turnaj)}><HristeLogo h={b.turnaj.hriste} size={72} /><strong>{b.h}</strong><span class="muted">{b.turnaj.hriste?.kratce}</span></a>
+      : <div class="prazdne"><HristeLogo h={null} size={72} /><strong>–</strong><span class="muted">zatím neodehráno</span></div>)}</div>
+  </div>
+))}
 {vitezstvi.length > 0 && (
   <div class="card box">
     <h2>Celoroční vítězství v tour ({vitezstvi.length})</h2>

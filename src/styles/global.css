@@ -674,7 +674,7 @@ table.zebricek th.z-celkem{font-size:12px}
 .zebricek .j-eagle{background:#0B6F4F;color:#fff;font-weight:700}.zebricek .j-birdie{background:#CDEFD9;color:#0B4A33;font-weight:600}.zebricek .j-nad{color:#9A3412}
 .soutez-legenda{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}
 .z-vzorek{display:inline-block;width:18px;height:14px;margin-right:8px;border-left:4px solid var(--c);vertical-align:-1px}
-.soutez-dalsi{margin-top:32px}.soutez-dalsi h2{font-size:22px;margin:0 0 12px}.soutez-dalsi div{display:flex;flex-wrap:wrap;gap:10px}
+.soutez-dalsi{margin:0 0 28px}.soutez-dalsi h2{font-size:22px;margin:0 0 12px}.soutez-dalsi div{display:flex;flex-wrap:wrap;gap:10px}
 .soutez-dalsi .pill{text-decoration:none;font-size:14px}.soutez-dalsi .pill:hover{text-decoration:underline}
 .tour-souteze{display:flex;flex-direction:column;gap:8px}.tour-souteze a{font-weight:600;color:var(--ink)}
 @media (max-width:640px){
@@ -721,3 +721,14 @@ table.zebricek td.z-celkem{border-bottom-color:color-mix(in srgb,var(--fs) 22%,v
   .galerie-sipka{top:auto;bottom:16px;transform:none}.galerie-pocet{bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){.galerie-mrizka img{transition:none}}
+/* soutěž na různých hřištích: logo hřiště a výsledek v žebříčku a na stránce hráče */
+.zebricek .z-logo{display:inline-flex;flex-direction:column;align-items:center;gap:4px;color:inherit;text-decoration:none}
+table.zebricek tr:has(.z-logo) td{vertical-align:middle}
+.zebricek .z-logo:hover strong{text-decoration:underline}
+.hrac-hriste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.hrac-hriste>*{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border:1px solid var(--line);border-radius:12px;text-align:center;color:inherit;text-decoration:none}
+.hrac-hriste a:hover{border-color:currentColor}
+.hrac-hriste strong{font:700 28px/1 'Space Grotesk',sans-serif}
+.hrac-hriste .muted{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.hrac-hriste .prazdne{border-style:dashed;opacity:.6}
+@media (max-width:640px){.hrac-hriste{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hrac-hriste>*{padding:12px 4px}}

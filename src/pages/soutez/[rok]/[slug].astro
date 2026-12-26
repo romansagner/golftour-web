@@ -2,6 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import { data, naHtml, naOdrazky, denMesic, nazevTurnaje, type Soutez } from '../../../lib/db';
+import HristeLogo from '../../../components/HristeLogo.astro';
 import { zebricek, relText as rel, NEODEHRANO, type Bunka } from '../../../lib/soutez';
 import { popisBodu } from '../../../lib/popisBodu';
 import { hcpText } from '../../../lib/vykony';
@@ -14,7 +15,7 @@ const { s } = Astro.props as { s: Soutez };
 const { hraci, souteze, turnaje } = await data();
 const NA_STRANKU = 25;
 const z = zebricek(s, hraci);
-const jamky = z?.typ === 'JAMKY';
+const jamky = z?.typ === 'JAMKY', naHristich = z?.typ === 'HRISTE';
 const pravidla = z ? popisBodu(s, z.typ) : null;
 const odehrano = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k.turnaj === t))).length;
 const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
@@ -35,7 +36,7 @@ const parametry: [string, string][] = [
   ['Počet turnajů', String(s.turnaje.length)],
   ...(odehrano < s.turnaje.length ? [['Turnajů s výsledky', String(odehrano)] as [string, string]] : []),
   ...(z ? [['Hráčů v žebříčku', String(z.radky.filter((r) => r.poradi != null).length)] as [string, string]] : []),
-  ['Do žebříčku se počítá', jamky ? 'nejlepší výsledek na každé jamce' : s.TOP_N ? tvar(s.TOP_N, 'nejlepší výsledek', 'nejlepší výsledky', 'nejlepších výsledků') : 'všechny výsledky'],
+  ['Do žebříčku se počítá', jamky ? 'nejlepší výsledek na každé jamce' : s.TOP_N ? tvar(s.TOP_N, 'nejlepší výsledek', 'nejlepší výsledky', 'nejlepších výsledků') + (naHristich ? ' na různých hřištích' : '') : 'všechny výsledky'],
   ['Vyhrává', jamky || s.SORT === 'ASC' ? 'nejnižší součet' : 'nejvyšší součet'],
   ...(s.POCET_CEN ? [['Cen pro nejlepší hráče', String(s.POCET_CEN)] as [string, string]] : []),
 ];
@@ -63,6 +64,7 @@ const parametry: [string, string][] = [
         {s.toury.length > 0 && (
           <section class="card box">
             <h2>{s.toury.length > 1 ? 'Golfové tour v soutěži' : 'Golfová tour'}</h2>
+            <p>Soutěž se hraje v rámci turnajů {s.toury.length > 1 ? 'těchto tour' : 'této tour'}:</p>
             <ul class="soutez-tour">
               {s.toury.map((t) => (
                 <li><a href={t.url} style={`--tc:${t.bg}`}>
@@ -112,6 +114,14 @@ const parametry: [string, string][] = [
         </div>
       </aside>
     </div>
+    <div class="wrap">
+      {dalsi.length > 0 && (
+        <nav class="soutez-dalsi" aria-label={`Další soutěže ${s.ROK}`}>
+          <h2>Další soutěže {s.ROK}</h2>
+          <div>{dalsi.map((x) => <a class="pill" href={x.url} style={`background:${x.bg};color:${x.fg}`}>{x.NAZEV}</a>)}</div>
+        </nav>
+      )}
+    </div>
     <div class="wrap soutez-zebricek" id="zebricek">
       <section class="card box">
         <h2>Žebříček</h2>
@@ -136,7 +146,7 @@ const parametry: [string, string][] = [
                       <td class="z-poradi">{r.poradi ? `${r.poradi}.` : '–'}</td><td class="z-jmeno jmeno">{r.zolik && <span class="z-kolecko" role="img" aria-label="Použil žolíka" title="Použil žolíka" />}<a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a>{r.hcp != null && <span class="z-hcp"> ({hcpText(r.hcp)})</span>}</td>{jamky && <td>{r.odehrano}</td>}
                       {z.sloupce.map((_, j) => { const b = r.bunky[j]; return jamky
                         ? <td>{b ? <span class={`j ${barvaJamky(b.h)}`}>{rel(b.h)}</span> : '–'}</td>
-                        : <td class={b ? tridaBunky(b) : undefined} title={b?.zolik ? 'Žolík' : undefined}>{b ? b.h : ''}</td>; })}
+                        : <td class={b ? tridaBunky(b) : undefined} title={b?.zolik ? 'Žolík' : undefined}>{!b ? '' : z.typ === 'HRISTE' && b.turnaj ? <a class="z-logo" href={b.turnaj.url} title={nazevTurnaje(b.turnaj)}><HristeLogo h={b.turnaj.hriste} size={40} /><strong>{b.h}</strong></a> : b.h}</td>; })}
                       <td class="z-celkem"><strong>{jamky ? rel(r.celkem) : r.celkem}</strong></td>
                     </tr>
                   ))}
@@ -161,12 +171,6 @@ const parametry: [string, string][] = [
           </>
         ) : <p class="muted">Žebříček se zobrazí po prvních výsledcích.</p>}
       </section>
-      {dalsi.length > 0 && (
-        <nav class="soutez-dalsi" aria-label={`Další soutěže ${s.ROK}`}>
-          <h2>Další soutěže {s.ROK}</h2>
-          <div>{dalsi.map((x) => <a class="pill" href={x.url} style={`background:${x.bg};color:${x.fg}`}>{x.NAZEV}</a>)}</div>
-        </nav>
-      )}
     </div>
   </div>
 </Base>
