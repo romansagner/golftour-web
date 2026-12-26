@@ -2,7 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import { data, naHtml, naOdrazky, denMesic, nazevTurnaje, type Soutez } from '../../../lib/db';
-import { zebricek, NEODEHRANO, type Bunka } from '../../../lib/soutez';
+import { zebricek, relText as rel, NEODEHRANO, type Bunka } from '../../../lib/soutez';
 import { popisBodu } from '../../../lib/popisBodu';
 import { hcpText } from '../../../lib/vykony';
 import { IKONY } from '../../../lib/ikony';
@@ -20,7 +20,6 @@ const odehrano = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k
 const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
 const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
 const turnajuTour = (id: number) => turnaje.filter((t) => t.tourIds.includes(id)).length;
-const rel = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' : n === 0 ? 'j-par' : 'j-nad');
 // záhlaví tabulky: tmavší z barev palety; když je i ta světlá, ztmaví se
 const jas = (hex: string) => { const x = hex.replace('#', ''); const p = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g) ?? []).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return p.length === 3 ? 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] : 1; };

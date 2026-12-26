@@ -28,6 +28,9 @@ function zkratkyHrist(nazvy: string[]): Map<string, string> {
   return out;
 }
 
+/** Výsledek vůči paru: +3, −2, 0 */
+export const relText = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
 const typSloupcu = (s: Soutez): Zebricek['typ'] => {
   const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
   if (x.startsWith('JAMK') || (!x && /jamk/i.test(s.FUNKCE ?? ''))) return 'JAMKY';
@@ -149,4 +152,20 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
     : typ === 'JAMKY' ? Array.from({ length: 18 }, (_, i) => ({ nadpis: String(i + 1), popis: `Jamka ${i + 1}` }))
     : typ === 'TOP' ? Array.from({ length: pocetTop }, (_, i) => ({ nadpis: `Top ${i + 1}`, popis: `${i + 1}. nejlepší výsledek` })) : [];
   return { typ, sloupce, radky, zkratky: [...zkratky] };
+}
+
+/** Umístění jednoho hráče v celoroční soutěži; hracu = počet hráčů v žebříčku. */
+export interface UmisteniVSoutezi { soutez: Soutez; poradi: number; hracu: number; odehrano: number; celkem: string; }
+/** Umístění všech hráčů ve všech soutěžích podle GOLFER_ID, v pořadí soutěží z databáze. */
+export function umisteniVSoutezich(souteze: Soutez[], hraci: Hrac[]): Map<number, UmisteniVSoutezi[]> {
+  const out = new Map<number, UmisteniVSoutezi[]>();
+  for (const soutez of souteze) {
+    const z = zebricek(soutez, hraci);
+    for (const r of z?.radky ?? []) {
+      const id = r.hrac.GOLFER_ID;
+      if (!out.has(id)) out.set(id, []);
+      out.get(id)!.push({ soutez, poradi: r.poradi, hracu: z!.radky.length, odehrano: r.odehrano, celkem: z!.typ === 'JAMKY' ? relText(r.celkem) : r.celkem.toLocaleString('cs-CZ') });
+    }
+  }
+  return out;
 }

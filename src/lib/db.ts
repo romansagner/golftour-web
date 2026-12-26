@@ -360,16 +360,18 @@ async function load() {
     const hById2 = new Map(hraci.map((x) => [x.GOLFER_ID, x]));
     const podleJmena = new Map<string, Hrac[]>();
     for (const x of hraci) { const k = klicJmena(x.jmeno); if (!podleJmena.has(k)) podleJmena.set(k, []); podleJmena.get(k)!.push(x); }
-    const najdiVitez = (jmeno: string | null, fotoDb: unknown, hraliTu: (x: Hrac) => boolean): Vitez | null => {
+    const najdiVitez = (jmeno: string | null, fotoDb: unknown, hraliTu: (x: Hrac) => boolean, hraliRok?: (x: Hrac) => boolean): Vitez | null => {
       if (!jmeno) return null;
       const idZFotky = Number(String(fotoDb ?? '').match(/^\s*(\d+)-/)?.[1]) || 0;
       const kandidati = podleJmena.get(klicJmena(jmeno)) ?? [];
-      const tu = kandidati.filter(hraliTu);
+      let tu = kandidati.filter(hraliTu);
+      // jmenovci a žádný nemá výsledek přímo v této tour: rozhodne, kdo z nich hrál v jejím ročníku
+      if (!tu.length && kandidati.length > 1 && hraliRok) tu = kandidati.filter(hraliRok);
       const hrac = hById2.get(idZFotky) ?? (tu.length === 1 ? tu[0] : tu.length === 0 && kandidati.length === 1 ? kandidati[0] : null);
       return { jmeno, url: hrac?.url ?? null, foto: fotoSoubor(fotoDb) ?? (hrac ? fotoHrace(hrac.GOLFER_ID) : null) ?? FOTO_DEFAULT };
     };
     for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
-    for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)));
+    for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)), (x) => x.vysledky.some((v) => rokDatumu(v.turnaj.DATUM_OD) === Number(t.ROK)));
     // soutěže (ccgt_SOUTEZ); bez tabulky web funguje dál bez soutěží
     let s0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_SOUTEZ'); s0 = x as any[]; }
