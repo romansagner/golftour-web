@@ -4,14 +4,17 @@ import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import HracObdobi from '../../components/HracObdobi.astro';
+import { umisteniVSoutezich, type UmisteniVSoutezi } from '../../lib/soutez';
 import { hcpText, hcpZmena } from '../../lib/vykony';
 import type { KartaData } from '../../lib/skoreKarta';
-import { data, datumKratke, hlavniVysledek, nazevTurnaje, rokDatumu, type Hrac, type Hriste, type Vysledek } from '../../lib/db';
+import { data, datumKratke, hlavniVysledek, nazevTurnaje, rokDatumu, type Hrac, type Hriste, type Tour, type Vysledek } from '../../lib/db';
 export async function getStaticPaths() {
-  const { hraci } = await data();
-  return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h } }));
+  const { hraci, souteze, tours } = await data();
+  const umisteni = umisteniVSoutezich(souteze, hraci);
+  return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h, umisteni: umisteni.get(h.GOLFER_ID) ?? [], vitezstvi: tours.filter((t) => t.vitez?.url === h.url) } }));
 }
-const { h } = Astro.props as { h: Hrac };
+// umisteni = pořadí v celoročních soutěžích, vitezstvi = ročníky tour, které hráč vyhrál (TOUR_VITEZ), od nejnovějšího
+const { h, umisteni, vitezstvi } = Astro.props as { h: Hrac; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[] };
 // období pro filtr ROK: "" = vše, pak roky, ve kterých hráč hrál; každé období má předem vykreslené bloky, filtr je jen přepíná
 const roky = [...new Set(h.vysledky.map((v) => rokDatumu(v.turnaj.DATUM_OD)))].sort((a, b) => b - a);
 // nejnavštěvovanější hřiště (podle počtu turnajů)
@@ -72,7 +75,7 @@ const karty = h.karty.map((k): KartaData => {
   </div>
   <div class="wrap detail detail-hrac">
     <main>
-      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
+      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} umisteni={umisteni.filter((u) => u.soutez.ROK === o.rok)} vitezstvi={o.rok ? [] : vitezstvi} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
       {karty.length > 0 && (
         <div class="card box" id="skore-karta">
           <h2>Skóre karta</h2>

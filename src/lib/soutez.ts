@@ -8,8 +8,14 @@ import { hlavniVysledek, type Hrac, type Skorekarta, type Soutez, type Turnaj, t
 
 /** posledni = N-tý (poslední započítaný) výsledek z Top N, zolik = hráč na turnaj použil žolíka */
 export type Bunka = { h: number; zapocteno: boolean; posledni?: boolean; zolik?: boolean } | null;
-export interface RadekZebricku { hrac: Hrac; hcp: number | null; odehrano: number; bunky: Bunka[]; celkem: number; poradi: number; zolik: boolean; }
+export interface RadekZebricku { hrac: Hrac; hcp: number | null; odehrano: number; bunky: Bunka[]; celkem: number;
+  /** null = organizátor, je v tabulce podle bodů, ale mimo pořadí */
+  poradi: number | null; zolik: boolean; }
 export interface Zebricek { typ: 'TURNAJE' | 'TOP' | 'SUMA' | 'JAMKY'; sloupce: { nadpis: string; popis?: string; turnaj?: Turnaj }[]; zkratky: [string, string][]; radky: RadekZebricku[]; }
+
+// Organizátoři (GOLFER_ID) se o celoroční vítězství neucházejí: v žebříčcích zůstávají se svými body, ale bez pořadí,
+// a číslování je přeskočí (rozhodnutí Romana 26. 12. 2026): Ságner Roman, Kratochvíl Matyáš, Kratochvíl Martin
+const ORGANIZATORI = new Set([5602, 128444, 60030]);
 
 /** Neodehraná jamka v eklektiku: stejná hodnota jako ve sloupcích SCORECARD_RELRAN_x */
 export const NEODEHRANO = 9;
@@ -27,6 +33,9 @@ function zkratkyHrist(nazvy: string[]): Map<string, string> {
   }
   return out;
 }
+
+/** Výsledek vůči paru: +3, −2, 0 */
+export const relText = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 const typSloupcu = (s: Soutez): Zebricek['typ'] => {
   const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
@@ -103,7 +112,7 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
       const karty = kartyHrace(hrac);
       if (!karty.length) continue;
       const hcp = karty[0].HCP_PO ?? karty[0].HCP_PRED; // karty jsou od nejnovější
-      const spolecne = { hrac, hcp, odehrano: karty.length, poradi: 0, zolik: karty.some(maZolika) };
+      const spolecne = { hrac, hcp, odehrano: karty.length, poradi: null, zolik: karty.some(maZolika) };
       if (typ === 'JAMKY') {
         const bunky = Array.from({ length: 18 }, (_, i): Bunka => {
           const rel = karty.flatMap((k) => (k.par[i] && k.rany[i] ? [k.rany[i]! - k.par[i]!] : []));
@@ -141,7 +150,8 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
     return 0;
   };
   radky.sort((a, b) => porovnej(a, b) || a.hrac.prijmeniJmeno.localeCompare(b.hrac.prijmeniJmeno, 'cs'));
-  radky.forEach((r, i) => { r.poradi = i && porovnej(radky[i - 1], r) === 0 ? radky[i - 1].poradi : i + 1; });
+  const poradove = radky.filter((r) => !ORGANIZATORI.has(r.hrac.GOLFER_ID));
+  poradove.forEach((r, i) => { r.poradi = i && porovnej(poradove[i - 1], r) === 0 ? poradove[i - 1].poradi : i + 1; });
 
   const misto = (t: Turnaj) => t.hriste?.kratce ?? t.NAZEV;
   const zkratky = zkratkyHrist(typ === 'TURNAJE' ? odehrane.map(misto) : []);
@@ -149,4 +159,21 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
     : typ === 'JAMKY' ? Array.from({ length: 18 }, (_, i) => ({ nadpis: String(i + 1), popis: `Jamka ${i + 1}` }))
     : typ === 'TOP' ? Array.from({ length: pocetTop }, (_, i) => ({ nadpis: `Top ${i + 1}`, popis: `${i + 1}. nejlepší výsledek` })) : [];
   return { typ, sloupce, radky, zkratky: [...zkratky] };
+}
+
+/** Umístění jednoho hráče v celoroční soutěži; hracu = počet hráčů s pořadím, poradi null = organizátor mimo pořadí. */
+export interface UmisteniVSoutezi { soutez: Soutez; poradi: number | null; hracu: number; odehrano: number; celkem: string; }
+/** Umístění všech hráčů ve všech soutěžích podle GOLFER_ID, v pořadí soutěží z databáze. */
+export function umisteniVSoutezich(souteze: Soutez[], hraci: Hrac[]): Map<number, UmisteniVSoutezi[]> {
+  const out = new Map<number, UmisteniVSoutezi[]>();
+  for (const soutez of souteze) {
+    const z = zebricek(soutez, hraci);
+    const hracu = z?.radky.filter((r) => r.poradi != null).length ?? 0;
+    for (const r of z?.radky ?? []) {
+      const id = r.hrac.GOLFER_ID;
+      if (!out.has(id)) out.set(id, []);
+      out.get(id)!.push({ soutez, poradi: r.poradi, hracu, odehrano: r.odehrano, celkem: z!.typ === 'JAMKY' ? relText(r.celkem) : r.celkem.toLocaleString('cs-CZ') });
+    }
+  }
+  return out;
 }

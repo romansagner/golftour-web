@@ -1,13 +1,14 @@
 ---
-// Bloky osobní stránky hráče za jedno období (vše nebo jeden rok): statistiky, 5 nejlepších výsledků, odehrané turnaje, vývoj HCP.
+// Bloky osobní stránky hráče za jedno období (vše nebo jeden rok): statistiky, pořadí v soutěžích roku / vyhrané tour, 5 nejlepších výsledků, odehrané turnaje, vývoj HCP.
 // Umístění se počítá z hlavní kategorie (jeden výsledek za turnaj, viz hlavniVysledek); body a rány patří ke stejnému kolu
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
-import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Vysledek } from '../lib/db';
+import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Tour, type Vysledek } from '../lib/db';
+import type { UmisteniVSoutezi } from '../lib/soutez';
 import { VYKONY, celeKolo, hcpZmena, metry, pocty } from '../lib/vykony';
 import { RADY, type GrafData } from '../lib/grafVyvoje';
 import { IKONY } from '../lib/ikony';
-interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; maKarty: boolean; }
-const { rok, vysledky, odehrane, karty, maKarty } = Astro.props;
+interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; maKarty: boolean; }
+const { rok, vysledky, odehrane, karty, umisteni: zebricky, vitezstvi, maKarty } = Astro.props;
 const NA_STRANKU = 5;
 const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
 // výkony na jamkách ze všech skóre karet období; karty bez jediného skóre (hráč nenastoupil) se nepočítají
@@ -69,6 +70,21 @@ const n = odehrane.length;
     </>
   )}
 </div>
+{zebricky.length > 0 && (
+  <div class="card box">
+    <h2>Pořadí v celoročních soutěžích {rok}</h2>
+    <div class="tabulka-wrap"><table class="vysledky">
+      <thead><tr><th>Pořadí</th><th>Soutěž</th><th class="r u-turnaju">Turnajů</th><th class="r">Celkem</th></tr></thead>
+      <tbody>{zebricky.map((u) => <tr><td class="poradi">{u.poradi ? <><span class:list={['misto', u.poradi <= 3 && `m${u.poradi}`]}>{u.poradi}.</span> <span class="muted z-hracu">z {u.hracu}</span></> : <span class="muted z-hracu">mimo pořadí</span>}</td><td class="jmeno"><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a></td><td class="r u-turnaju">{u.odehrano}</td><td class="r"><strong>{u.celkem}</strong></td></tr>)}</tbody>
+    </table></div>
+  </div>
+)}
+{vitezstvi.length > 0 && (
+  <div class="card box">
+    <h2>Celoroční vítězství v tour ({vitezstvi.length})</h2>
+    <ul class="hrac-tour">{vitezstvi.map((t) => <li><a href={t.url} style={`--c:${t.bg};--fc:${t.fg}`}><span class="tour-vitez-ico" set:html={IKONY.pohar} /><strong>{t.NAZEV}</strong></a></li>)}</ul>
+  </div>
+)}
 {nejlepsi.length > 0 && (
   <div class="card box">
     <h2>5 nejlepších výsledků</h2>
