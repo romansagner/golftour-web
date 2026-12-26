@@ -4,6 +4,8 @@ const svg = (d: string, vb = '0 0 24 24') => `<svg class="ico" viewBox="${vb}" w
 export const IKONY = {
   // golfová jamka s praporkem
   jamka: svg('<path d="M12 18V3l7 3.5-7 3.5"/><ellipse cx="12" cy="19" rx="8" ry="2.5"/><ellipse cx="12" cy="19" rx="2" ry=".7" fill="currentColor"/>'),
+  // letící míček (longest drive)
+  odpal: svg('<path d="M3 20c2.5-9 7.5-14 14-14.5"/><circle cx="19" cy="6" r="2.5"/><path d="M3 20h18M12 18v2M17 18v2"/>'),
   spendlik: svg('<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'),
   kalendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   hory: svg('<path d="M2 20l7-12 4 7 3-4 6 9z"/>'),
