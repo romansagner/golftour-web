@@ -684,3 +684,25 @@ table.zebricek th,table.zebricek td{text-align:center}
 table.zebricek .z-jmeno{text-align:left}
 table.zebricek th.z-celkem,table.zebricek td.z-celkem{width:104px;background:var(--c2);color:var(--fs);box-shadow:none}
 table.zebricek td.z-celkem{border-bottom-color:color-mix(in srgb,var(--fs) 22%,var(--c2))}
+/* fotogalerie hřiště */
+.galerie-mrizka{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.galerie-mrizka a{display:block;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:var(--line)}
+.galerie-mrizka img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.galerie-mrizka a:hover img{transform:scale(1.05)}
+.galerie-mrizka a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.galerie-okno{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,20,14,.95);color:#fff}
+.galerie-okno[open]{display:grid;place-items:center}
+.galerie-okno::backdrop{background:none}
+.galerie-okno>img{max-width:calc(100vw - 160px);max-height:calc(100dvh - 96px);border-radius:8px}
+.galerie-okno button{position:absolute;display:grid;place-items:center;width:48px;height:48px;padding:0 0 4px;border:0;border-radius:50%;background:rgba(14,42,31,.8);color:#fff;font:400 32px/1 Inter,sans-serif;cursor:pointer}
+.galerie-okno button:hover{background:var(--green)}
+.galerie-okno button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.galerie-zavrit{top:16px;right:16px}
+.galerie-sipka{top:50%;transform:translateY(-50%)}.galerie-zpet{left:16px}.galerie-dal{right:16px}
+.galerie-pocet{position:absolute;bottom:12px;left:0;right:0;margin:0;text-align:center;font-size:15px;pointer-events:none}
+@media (max-width:640px){
+  .galerie-mrizka{grid-template-columns:1fr 1fr;gap:8px}
+  .galerie-okno>img{max-width:100vw;max-height:calc(100dvh - 150px);border-radius:0}
+  .galerie-sipka{top:auto;bottom:16px;transform:none}.galerie-pocet{bottom:28px}
+}
+@media (prefers-reduced-motion:reduce){.galerie-mrizka img{transition:none}}
