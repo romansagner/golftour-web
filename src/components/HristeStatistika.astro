@@ -1,0 +1,75 @@
+---
+// Statistiky hřiště pod blokem O hřišti: účast, výkony na jamkách, průměr ran po jamkách a rekordy (výpočet v statistikaHriste.ts).
+// Má-li resort více okruhů, průměry a rekordy se přepínají tlačítky.
+import { datumKratke, nazevTurnaje } from '../lib/db';
+import { IKONY } from '../lib/ikony';
+import type { Drzitel, StatistikaHriste } from '../lib/statistikaHriste';
+import { VYKONY } from '../lib/vykony';
+interface Props { s: StatistikaHriste; odehrane: number; budouci: number; }
+const { s, odehrane, budouci } = Astro.props;
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+const des = (n: number, mist = 1) => n.toLocaleString('cs-CZ', { minimumFractionDigits: mist, maximumFractionDigits: mist });
+const nadPar = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${des(Math.abs(n), 2)}`;
+const tvar = (n: number, a: string, b: string, c: string) => (n === 1 ? a : n >= 2 && n <= 4 ? b : c);
+const VIDET = 3; // kolik držitelů rekordu se ukáže hned
+const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+// "hráč turnaj"; datum zvlášť jen když není už v názvu turnaje
+const radek = ({ jmeno, url, turnaj }: Drzitel) => {
+  const nazev = nazevTurnaje(turnaj), datum = datumKratke(turnaj.DATUM_OD);
+  return `${url ? `<a class="rekord-hrac" href="${url}">${esc(jmeno)}</a>` : esc(jmeno)}, ${nazev.replace(/\s/g, '').includes(datum.replace(/\s/g, '')) ? '' : `<span class="muted">${datum}</span>, `}<a href="${turnaj.url}">${esc(nazev)}</a>`;
+};
+const casti = (d: Drzitel[]) => [d.slice(0, VIDET), d.slice(VIDET)];
+---
+<div class="card box hr-staty">
+  <h2>Statistiky hřiště</h2>
+  <div class="hrac-staty">
+    <div class="s-ikonou"><Fragment set:html={IKONY.pohar} /><strong class="stat-odehrane">{cislo(odehrane)}</strong><span>odehrané turnaje</span></div>
+    <div class="s-ikonou"><Fragment set:html={IKONY.kalendar} /><strong class="stat-budouci">{cislo(budouci)}</strong><span>budoucí turnaje</span></div>
+    {s.startu > 0 && <>
+      <div class="s-ikonou"><Fragment set:html={IKONY.golfista} /><strong>{cislo(s.hracu)}</strong><span>různých hráčů ({cislo(s.startu)} {tvar(s.startu, 'start', 'starty', 'startů')})</span></div>
+      <div><strong>{des(s.startu / s.sVysledky)}</strong><span>průměr hráčů na turnaj</span></div>
+    </>}
+  </div>
+  {s.startu > 0 && s.sVysledky < odehrane && <p class="muted hr-pozn">Hráči a další statistiky jsou z {s.sVysledky} {s.sVysledky === 1 ? 'turnaje, který má' : 'turnajů, které mají'} na webu výsledky.</p>}
+  {s.karet > 0 && <>
+    <h3 class="vykony-nadpis">Výkony na jamkách <span class="muted">(počet skóre karet: {cislo(s.karet)})</span></h3>
+    <div class="vykony vykony-5">{s.vykony.slice(0, 5).map((x, i) => <div class:list={{ nula: !x }}><strong>{cislo(x)}</strong><span>{VYKONY[i]}</span></div>)}</div>
+  </>}
+  {s.okruhy.length > 1 && <div class="pismena okruhy-volba" role="group" aria-label="Okruh">{s.okruhy.map((o, i) => <button type="button" data-okruh={i} aria-pressed={String(i === 0)}>{o.nazev}</button>)}</div>}
+  {s.okruhy.map((o, i) => {
+    const max = Math.max(...o.jamky.map((j) => j.nadPar), 0.01);
+    return <div class="okruh" data-panel={i} hidden={i > 0}>
+      <h3 class="vykony-nadpis">Průměrný počet ran na jamkách <span class="muted">({cislo(o.karet)} {tvar(o.karet, 'celé kolo', 'celá kola', 'celých kol')})</span></h3>
+      {o.nejtezsi && o.nejlehci && <div class="jamky-extremy">
+        <div class="tezka"><span>▲ Nejtěžší jamka</span><strong>č. {o.nejtezsi.cislo}</strong><span>par {o.nejtezsi.par}, průměr {des(o.nejtezsi.prumer, 2)} ({nadPar(o.nejtezsi.nadPar)})</span></div>
+        <div class="lehka"><span>▼ Nejlehčí jamka</span><strong>č. {o.nejlehci.cislo}</strong><span>par {o.nejlehci.par}, průměr {des(o.nejlehci.prumer, 2)} ({nadPar(o.nejlehci.nadPar)})</span></div>
+      </div>}
+      <ol class="jamky-graf">
+        {o.jamky.map((j) => <li class:list={{ tezka: j === o.nejtezsi, lehka: j === o.nejlehci }} title={`Jamka ${j.cislo}, par ${j.par}: průměr ${des(j.prumer, 2)} ran, ${nadPar(j.nadPar)} proti paru`}>
+          <span class="j-sloupec"><strong>{des(j.prumer, 2)}</strong><i style={`height:${Math.round((Math.max(j.nadPar, 0) / max) * 90)}px`}></i></span>
+          <span class="j-cislo">{j.cislo}</span><span class="j-par">par {j.par}</span>
+        </li>)}
+      </ol>
+      <p class="muted hr-pozn">Číslo nad sloupcem je průměr ran, výška sloupce ukazuje, o kolik je průměr nad parem. Škrtnuté jamky se nepočítají.</p>
+      <h3 class="vykony-nadpis">Rekordy</h3>
+      <ul class="rekordy">
+        {o.rekordy.map((r) => { const [hned, dalsi] = casti(r.drzitele); return <li>
+          <div class="rekord-hodnota"><strong>{cislo(r.hodnota)}</strong><span>{r.jednotka}</span></div>
+          <div>
+            <h4>{r.nazev}</h4>
+            {hned.map((d) => <p set:html={radek(d)} />)}
+            {dalsi.length > 0 && <details><summary>a {tvar(dalsi.length, 'další', 'další', 'dalších')} {dalsi.length}</summary>{dalsi.map((d) => <p set:html={radek(d)} />)}</details>}
+          </div>
+        </li>; })}
+      </ul>
+    </div>;
+  })}
+</div>
+<script>
+  const volby = [...document.querySelectorAll<HTMLButtonElement>('.okruhy-volba button')];
+  const panely = [...document.querySelectorAll<HTMLElement>('.hr-staty .okruh')];
+  volby.forEach((b) => b.addEventListener('click', () => {
+    volby.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    panely.forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.okruh; });
+  }));
+</script>
