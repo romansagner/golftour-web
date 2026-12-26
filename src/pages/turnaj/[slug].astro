@@ -46,7 +46,12 @@ const vysledkyZalozky = [...kategorie.values()]
     return { nadpis: k.KATEGORIE_NAZEV || 'Výsledky', obsah: `${param}<div class="tabulka-wrap"><table class="vysledky"><thead>${hlava}</thead><tbody>${radky}</tbody></table></div>${list.length > NA_STRANKU ? `<nav class="strankovani" data-strankovani="${NA_STRANKU}" aria-label="Stránkování výsledků"></nav>` : ''}` };
   });
 const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
-const vitezBlok = !!(t.vitez || t.HOUSKY || t.KOLACKY);
+// Longest Drive a Nearest to Pin: jen soutěže, u kterých známe vítěze
+const vedlejsi = [
+  { nazev: 'Longest Drive', ikona: IKONY.odpal, vitezove: t.longest },
+  { nazev: 'Nearest to Pin', ikona: IKONY.jamka, vitezove: t.nearest },
+].filter((x) => x.vitezove.length > 0);
+const vitezBlok = !!(t.vitez || vedlejsi.length || t.HOUSKY || t.KOLACKY);
 const zalozky = [
   { nadpis: 'Program', ikona: IKONY.kalendar, obsah: naOdrazky(t.PROGRAM) },
   { nadpis: 'Propozice', ikona: IKONY.pohar, obsah: naOdrazky(t.PROPOZICE) },
@@ -114,7 +119,7 @@ const zalozky = [
         <div class="card box vitez-box">
           {t.vitez && (
             <div class="vitez-hlava">
-              <span class="vitez-stitek"><Fragment set:html={IKONY.pohar} />Vítěz turnaje</span>
+              <span class="vitez-stitek"><Fragment set:html={IKONY.pohar} />{t.vitezAbsolutni ? 'Absolutní vítěz' : 'Vítěz turnaje'}</span>
               {t.vitez.url
                 ? <a href={t.vitez.url} class="vitez-foto-link"><img class="vitez-foto" src={t.vitez.foto} alt={t.vitez.jmeno} width="132" height="132" loading="lazy" /></a>
                 : <img class="vitez-foto" src={t.vitez.foto} alt={t.vitez.jmeno} width="132" height="132" loading="lazy" />}
@@ -123,6 +128,21 @@ const zalozky = [
                 {t.VITEZ_BODY && <span class="vitez-body"> ({t.VITEZ_BODY} {tvarBody(t.VITEZ_BODY)})</span>}
               </p>
             </div>
+          )}
+          {vedlejsi.length > 0 && (
+            <dl class="vedlejsi">
+              {vedlejsi.map((x) => (
+                <div>
+                  <dt><Fragment set:html={x.ikona} />{x.nazev}</dt>
+                  {x.vitezove.map((v) => (
+                    <dd>
+                      <span>{v.url ? <a href={v.url}>{v.jmeno}</a> : <strong>{v.jmeno}</strong>}</span>
+                      {v.cm ? <strong class="vedlejsi-cm">{v.cm} cm</strong> : v.pohlavi && <small>{v.pohlavi.toLowerCase()}</small>}
+                    </dd>
+                  ))}
+                </div>
+              ))}
+            </dl>
           )}
           {(t.HOUSKY || t.KOLACKY) && (
             <div class="pecivo">

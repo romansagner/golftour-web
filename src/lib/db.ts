@@ -12,7 +12,13 @@ export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOU
   toury: Tour[]; tourIds: number[];
   VITEZ_BODY?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
   /** pořadové číslo turnaje v rámci skupiny tour od prvního ročníku (ccgt_TURNAJ_TOUR.GLOBAL_SEQ hlavní tour) */
-  cislo: number | null; vitez: Vitez | null; }
+  cislo: number | null; vitez: Vitez | null;
+  /** true = vítěz je absolutní vítěz turnaje (ne vítězná dvojice v texasu ani starý záznam bez bodů) */
+  vitezAbsolutni: boolean;
+  /** vítězové Longest Drive (muži, ženy) a Nearest to Pin (cm od jamky) ze skóre karet; bez údaje prázdné */
+  longest: VitezSouteze[]; nearest: VitezSouteze[]; }
+/** Vítěz vedlejší soutěže turnaje; cm jen u Nearest to Pin. */
+export interface VitezSouteze { jmeno: string; url: string | null; pohlavi: string | null; cm: number | null; }
 /** Vítěz turnaje / tour: jméno z DB, kruhová fotka (public/img/hrac/) a odkaz na profil hráče, pokud ho najdeme ve výsledcích. */
 export interface Vitez { jmeno: string; foto: string; url: string | null; }
 
@@ -295,7 +301,7 @@ async function load() {
         const vz = vazby.filter((v) => Number(v.TURNAJ_ID) === r.TURNAJ_ID);
         const seq = kladne((vz.find((v) => Number(v.TOUR_ID) === tour.TOUR_ID) ?? vz.find((v) => String(v.HLAVNI).toUpperCase() === 'Y'))?.GLOBAL_SEQ);
         const vitez = String(r.VITEZ ?? '').trim();
-        return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, VITEZ_BODY: kladne(r.VITEZ_BODY), HOUSKY: kladne(r.HOUSKY), KOLACKY: kladne(r.KOLACKY), cislo: seq, vitez: null,
+        return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, VITEZ_BODY: kladne(r.VITEZ_BODY), HOUSKY: kladne(r.HOUSKY), KOLACKY: kladne(r.KOLACKY), cislo: seq, vitez: null, vitezAbsolutni: false, longest: [], nearest: [],
           tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
@@ -336,8 +342,11 @@ async function load() {
     try { const [x] = await conn.query('SELECT * FROM ccgt_SCORECARD'); k0 = x as any[]; }
     catch { console.warn('[skóre karty] tabulka ccgt_SCORECARD není k dispozici'); }
     const karty = new Map<number, Skorekarta[]>();
+    // vítězové turnaje ze skóre karet: ABS_VITEZ = 1, LONGEST = 1, NEAREST = vzdálenost od jamky v cm (0 = nevyhrál)
+    const oceneni: { turnaj: Turnaj; r: any }[] = [];
     for (const r of k0.map(bezPrefixu('SCORECARD'))) {
       const turnaj = zById.get(Number(r.TURNAJ_ID)), gid = Number(r.GOLFER_ID);
+      if (turnaj && (Number(r.ABS_VITEZ) === 1 || kladne(r.LONGEST) || kladne(r.NEAREST))) oceneni.push({ turnaj, r });
       if (!turnaj || !gid) continue;
       const jamky = (sada: string) => Array.from({ length: 18 }, (_, i) => num(r[`${sada}_${i + 1}`]));
       if (!karty.has(gid)) karty.set(gid, []);
@@ -368,6 +377,24 @@ async function load() {
       const hrac = hById2.get(idZFotky) ?? (tu.length === 1 ? tu[0] : tu.length === 0 && kandidati.length === 1 ? kandidati[0] : null);
       return { jmeno, url: hrac?.url ?? null, foto: fotoSoubor(fotoDb) ?? (hrac ? fotoHrace(hrac.GOLFER_ID) : null) ?? FOTO_DEFAULT };
     };
+    // absolutní vítěz: TURNAJ_VITEZ, a když chybí, hráč s ABS_VITEZ = 1 na skóre kartě
+    const absolutni = new Map<number, string>();
+    for (const { turnaj, r } of oceneni) {
+      const jmeno = bezVerzalek(String(r.JMENO ?? '').trim());
+      if (!jmeno) continue;
+      const v = { jmeno, url: hById2.get(Number(r.GOLFER_ID))?.url ?? null, pohlavi: txt(r.POHLAVI) };
+      if (Number(r.ABS_VITEZ) === 1) absolutni.set(turnaj.TURNAJ_ID, jmeno);
+      if (kladne(r.LONGEST)) turnaj.longest.push({ ...v, cm: null });
+      if (kladne(r.NEAREST)) turnaj.nearest.push({ ...v, cm: kladne(r.NEAREST) });
+    }
+    for (const z of turnaje) {
+      z.longest.sort((a, b) => (a.pohlavi ?? '').localeCompare(b.pohlavi ?? '', 'cs'));
+      z.nearest.sort((a, b) => a.cm! - b.cm!);
+      const abs = absolutni.get(z.TURNAJ_ID);
+      if (abs && z.VITEZ && klicJmena(abs) !== klicJmena(z.VITEZ)) console.warn(`[turnaj ${z.TURNAJ_ID}] TURNAJ_VITEZ (${z.VITEZ}) nesouhlasí s absolutním vítězem na skóre kartě (${abs})`);
+      z.VITEZ ??= abs ?? null;
+      z.vitezAbsolutni = !!z.VITEZ && !z.VITEZ.includes(',') && (!!abs || !!z.VITEZ_BODY);
+    }
     for (const z of turnaje) z.vitez = najdiVitez(z.VITEZ, z.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.TURNAJ_ID === z.TURNAJ_ID));
     for (const t of tours) t.vitez = najdiVitez(t.VITEZ, t.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.includes(t.TOUR_ID)));
     // soutěže (ccgt_SOUTEZ); bez tabulky web funguje dál bez soutěží
