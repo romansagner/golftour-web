@@ -38,6 +38,8 @@ const parametry: [string, string][] = [
   ...(z ? [['Hráčů v žebříčku', String(z.radky.filter((r) => r.poradi != null).length)] as [string, string]] : []),
   ['Do žebříčku se počítá', jamky ? 'nejlepší výsledek na každé jamce' : s.TOP_N ? tvar(s.TOP_N, 'nejlepší výsledek', 'nejlepší výsledky', 'nejlepších výsledků') + (naHristich ? ' na různých hřištích' : '') : 'všechny výsledky'],
   ['Vyhrává', jamky || s.SORT === 'ASC' ? 'nejnižší součet' : 'nejvyšší součet'],
+  // eklektik: každá rána pod par v celkovém výsledku je jeden vyhraný míček
+  ...(jamky ? [['Míčků, které hráči aktuálně vyhrávají', z!.radky.reduce((n, r) => n + Math.max(0, -r.celkem), 0).toLocaleString('cs-CZ')] as [string, string]] : []),
   ...(s.POCET_CEN ? [['Cen pro nejlepší hráče', String(s.POCET_CEN)] as [string, string]] : []),
 ];
 ---
