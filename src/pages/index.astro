@@ -1,56 +1,132 @@
 ---
+// Homepage: bloky a jejich pořadí podle GT_MANAGER.xlsx, list CONTROL, sloupce K a L. Roky a datum startu: src/data/homepage.json
 import HeroSlider from '../components/HeroSlider.astro';
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
-import TourCard from '../components/TourCard.astro';
 import TurnajCard from '../components/TurnajCard.astro';
-import { data, dnes } from '../lib/db';
-const { tours, turnaje, hriste, slidy } = await data();
-const today = dnes();
-let nejblizsi = turnaje.filter((t) => (t.DATUM_DO ?? t.DATUM_OD) >= today).slice(0, 4);
-const probehle = nejblizsi.length === 0;
-if (probehle) nejblizsi = turnaje.slice(-4).reverse();
-const posledniRok = tours[0]?.ROK;
-const toursRoku = tours.filter((t) => t.ROK === posledniRok);
+import GalerieCard from '../components/GalerieCard.astro';
+import nastaveni from '../data/homepage.json';
+import novinky from '../data/novinky.json';
+import { data, dnes, datumKratke } from '../lib/db';
+import { leaderboardy, nejblizsiSerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
+const { rokOd, rokSezony, rokVysledku, start, serie } = nastaveni;
+const d = await data();
+const { turnaje, slidy, galerie } = d;
+const prvni = turnaje.find((t) => t.DATUM_OD === start);
+const nejblizsi = nejblizsiSerie(turnaje, serie, dnes());
+const zebricky = leaderboardy(d.souteze, d.hraci, serie, rokVysledku);
+const celkem = statistikyCelkem(turnaje, d.hraci, dnes(), rokSezony - rokOd + 1);
+const rok = statistikyRoku(d, rokVysledku, dnes());
+const clanky = [...novinky.clanky].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
 ---
 <Base title="GolfTour.cz">
   {slidy.length > 0 && <HeroSlider slidy={slidy} />}
-  <section class:list={['hero', slidy.length > 0 && 'hero-pod-sliderem']}>{slidy.length === 0 && <HeroSlides images={["home-1", "home-2", "home-3"]} />}
+  <section class="hero hp-start">{slidy.length === 0 && <HeroSlides images={["home-1", "home-2", "home-3"]} />}
     <div class="wrap">
-      <span class="pill tag">SEZÓNA {posledniRok} · {toursRoku.length} TOUR · {turnaje.filter((t) => t.tour.ROK === posledniRok).length} TURNAJŮ</span>
-      <h1>Hrajte golf, který má&nbsp;náboj.</h1>
-      <p>Turnajové série pro firmy i jednotlivce na nejlepších hřištích v Česku. Pořádáme od roku 2008.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:12px">
-        <a class="btn btn-lime" href="/tour/">Golfové tour</a>
-        <a class="btn btn-line" href="/kalendar/">Kalendář turnajů</a>
+      <h1 data-start-nadpis data-po={`Golf Tour ${rokSezony} je v plném proudu`}>Golf Tour {rokSezony} startuje za</h1>
+      <div class="countdown" data-start={`${start}T${prvni?.START ?? '08:00'}:00`} data-end={`${rokSezony}-12-31T23:59:59`} hidden>
+        <span class="cd-label" hidden></span>
+        <span class="cd-units">
+          <span><b data-u="d">–</b><small>dní</small></span>
+          <span><b data-u="h">–</b><small>hodin</small></span>
+          <span><b data-u="m">–</b><small>minut</small></span>
+          <span><b data-u="s">–</b><small>sekund</small></span>
+        </span>
+        <span class="cd-msg" hidden></span>
+      </div>
+      <a class="btn btn-lime" href="/kalendar/">Kalendář turnajů</a>
+    </div>
+  </section>
+
+  {nejblizsi.length > 0 && <section class="section wrap" data-nejblizsi>
+    <div class="section-head"><h2>Nejbližší turnaje</h2><a class="hp-vse" href="/kalendar/">Celý kalendář →</a></div>
+    <div class="grid grid-4">
+      {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajCard t={t} /><a class="hp-tour" href={t.tour.url}>Celá {t.tour.kod} tour {t.tour.ROK} →</a></div>))}
+    </div>
+  </section>}
+
+  {zebricky.length > 0 && <section class="section hp-pruh">
+    <div class="wrap">
+      <div class="section-head"><h2>Leaderboard {rokVysledku}</h2><a class="hp-vse" href="/soutez/">Všechny soutěže →</a></div>
+      <div class="grid grid-4 hp-posun">
+        {zebricky.map(({ soutez: s, serie: nazev, radky }) => (
+          <article class="card lb" style={`--c:${s.bg};--fc:${s.fg}`}>
+            <h3><a href={s.url}>{nazev}</a><small>Top 5</small></h3>
+            <ol>
+              {radky.map((r) => (
+                <li><span class="lb-poradi">{r.poradi}</span><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a><strong>{cislo(r.celkem)}</strong></li>
+              ))}
+            </ol>
+            <a class="lb-vse" href={s.url}>Celý žebříček →</a>
+          </article>
+        ))}
       </div>
     </div>
-  </section>
+  </section>}
 
-  <section class="section wrap">
-    <div class="section-head">
-      <h2>{probehle ? 'Poslední turnaje' : 'Nejbližší turnaje'}</h2>
-      <a href="/kalendar/" style="font-weight:600">Celý kalendář →</a>
+  <section class="section hp-cisla">
+    <div class="wrap">
+      <h2>Golf Tour v číslech</h2>
+      <dl>{celkem.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
     </div>
-    <div class="grid">{nejblizsi.map((t) => <TurnajCard t={t} />)}</div>
   </section>
 
-  <section class="section wrap" style="padding-top:0">
-    <div class="section-head"><h2>Golfové tour {posledniRok}</h2><a href="/tour/" style="font-weight:600">Všechny ročníky →</a></div>
-    <div class="grid">
-      {toursRoku.map((t) => (
-        <TourCard t={t} turnaje={turnaje} nadpis="kod" />
+  {clanky.length > 0 && <section class="section wrap">
+    <div class="section-head"><h2>Novinky</h2></div>
+    <div class="grid grid-4 hp-posun">
+      {clanky.map((c) => (
+        <a class="card novinka" href={c.odkaz}>
+          <span class="novinka-foto"><img src={c.foto} alt="" loading="lazy" decoding="async" />{c.ukazka && <span class="pill">UKÁZKA</span>}</span>
+          <span class="novinka-text"><time class="muted" datetime={c.datum}>{datumKratke(c.datum)}</time><strong>{c.nadpis}</strong><span>{c.perex}</span></span>
+        </a>
       ))}
     </div>
+  </section>}
+
+  <section class="section wrap hp-navazuje">
+    <div class="section-head"><h2>Statistiky {rokVysledku}</h2></div>
+    {rok.map((radek, i) => (
+      <dl class={`hp-staty hp-staty-${i + 1}`}>{radek.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
+    ))}
   </section>
 
-  <section style="background:var(--ink);color:#fff">
-    <div class="wrap section" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:space-between">
-      <div style="flex:1 1 380px">
-        <h2 style="font-size:40px">Hrajeme na {hriste.filter((h) => h.FLAG === 'Y').length} hřištích</h2>
-        <p style="color:#D7E5DC;font-size:17px">U každého hřiště najdete popis, mapu s navigací a aktuální počasí.</p>
+  {galerie.length > 0 && <section class="section wrap hp-navazuje">
+    <div class="section-head"><h2>Fotogalerie</h2><a class="hp-vse" href="/galerie/">Všechny galerie →</a></div>
+    <div class="grid grid-4 hp-posun">{galerie.slice(0, 4).map((g) => <GalerieCard g={g} />)}</div>
+  </section>}
+
+  <section class="section hp-partner">
+    <div class="wrap">
+      <div>
+        <h2>Staňte se partnery Golf Tour</h2>
+        <p>Představte svou značku hráčům přímo na turnajích i na tomto webu. Rádi s vámi připravíme spolupráci na míru.</p>
       </div>
-      <a class="btn btn-lime" href="/hriste/">Přehled hřišť</a>
+      <a class="btn btn-lime" href="/kontakt/#napiste-nam">Chci se zapojit</a>
     </div>
   </section>
+
+  <section class="section wrap hp-loga">
+    <h2>Naši partneři</h2>
+    <img src="/img/partner/partneri_2026_v1.webp" width="1500" height="3036" alt="Loga partnerů Golf Tour 2026" loading="lazy" decoding="async" />
+  </section>
 </Base>
+<script>
+  import { odpocet } from '../lib/odpocet';
+  const el = document.querySelector<HTMLElement>('.countdown');
+  if (el) {
+    const nadpis = document.querySelector<HTMLElement>('[data-start-nadpis]')!;
+    // po startu sezóny odpočet zmizí a nadpis se změní, i když se web mezitím nesestavil znovu
+    new MutationObserver(() => { if (el.classList.contains('done')) { nadpis.textContent = nadpis.dataset.po!; el.hidden = true; } }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    odpocet(el, '', '');
+  }
+  // web je statický: z každé série se ukáže první turnaj, který ještě neskončil, karty jdou podle data
+  const blok = document.querySelector<HTMLElement>('[data-nejblizsi]');
+  if (blok) {
+    const dnes = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+    const karty = [...blok.querySelectorAll<HTMLElement>('.hp-turnaj')], videno = new Set<string>();
+    for (const k of karty) { const s = k.dataset.serie!; k.hidden = k.dataset.do! < dnes || videno.has(s); if (!k.hidden) videno.add(s); }
+    blok.hidden = !videno.size;
+    karty.filter((k) => !k.hidden).sort((a, b) => a.dataset.do!.localeCompare(b.dataset.do!)).forEach((k) => k.parentElement!.append(k));
+  }
+</script>

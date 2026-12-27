@@ -1,0 +1,69 @@
+{
+  "_popis": "Novinky na homepage, zobrazí se 8 nejnovějších. ukazka = true: vzorový článek (na kartě je štítek UKÁZKA), po dodání skutečných článků smazat.",
+  "clanky": [
+    {
+      "datum": "2026-12-27",
+      "nadpis": "Sezóna 2027 startuje 28. dubna v Kácově",
+      "perex": "Novou sezónu otevře týmový TEXAS 2 na Panorama Golf Resortu Kácov. Počítá se do sérií MASTERS i EPIC.",
+      "foto": "/img/hriste/gallery/Kacov/kacov-1.webp",
+      "odkaz": "/kalendar/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-12-22",
+      "nadpis": "Kalendář turnajů 2027 je na webu",
+      "perex": "Termíny a hřiště všech sérií najdete na jednom místě, s filtrem podle tour a měsíce.",
+      "foto": "/img/hriste/gallery/Albatross/albatross-1.webp",
+      "odkaz": "/kalendar/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-12-18",
+      "nadpis": "MAXX Golf Tour 2026 vyhrál Václav Kuna",
+      "perex": "Podívejte se na konečné pořadí, body z jednotlivých turnajů a použité žolíky.",
+      "foto": "/img/hriste/gallery/Oaks/oaks-1.webp",
+      "odkaz": "/soutez/2026/maxx-golf-tour/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-12-14",
+      "nadpis": "Fotogalerie z turnajů 2026",
+      "perex": "Tisíce fotek ze sezóny 2026 jsou rozdělené podle turnajů a sérií.",
+      "foto": "/img/hriste/gallery/Penati/penati-1.webp",
+      "odkaz": "/galerie/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-12-10",
+      "nadpis": "Každý hráč má svůj profil",
+      "perex": "Výsledky, skóre karty, vývoj handicapu i umístění v celoročních soutěžích.",
+      "foto": "/img/hriste/gallery/Konopiste/konopiste-1.webp",
+      "odkaz": "/hrac/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-12-05",
+      "nadpis": "Top 5 Mix: pět hřišť, pět nejlepších výsledků",
+      "perex": "Soutěž, ve které rozhoduje pět nejlepších výsledků z pěti různých hřišť.",
+      "foto": "/img/hriste/gallery/Karlstejn/karlstejn-1.webp",
+      "odkaz": "/soutez/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-11-28",
+      "nadpis": "S Golf Tour do Thajska, Beleku i Skotska",
+      "perex": "Zahraniční turnaje série WORLD 2027 začínají koncem ledna v Thajsku.",
+      "foto": "/img/hriste/gallery/Marianky/mar-lazne-1.webp",
+      "odkaz": "/tour/",
+      "ukazka": true
+    },
+    {
+      "datum": "2026-11-20",
+      "nadpis": "Rekordy a statistiky hřišť",
+      "perex": "Nejlepší výsledky, nejtěžší jamky a rekordy najdete u každého hřiště, kde jsme hráli.",
+      "foto": "/img/hriste/gallery/Pysely/pysely-1.webp",
+      "odkaz": "/hriste/",
+      "ukazka": true
+    }
+  ]
+}

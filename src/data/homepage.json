@@ -1,0 +1,8 @@
+{
+  "_popis": "Nastavení homepage. rokSezony = tour a nejbližší turnaje, rokVysledku = leaderboard a Statistiky; po rozjezdu nové sezóny stačí změnit rok. start = datum, ke kterému běží odpočet.",
+  "rokOd": 2008,
+  "rokSezony": 2027,
+  "rokVysledku": 2026,
+  "start": "2027-04-28",
+  "serie": ["MAXX", "MASTERS", "EPIC", "BARCELO"]
+}
