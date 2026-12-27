@@ -47,6 +47,9 @@ export interface Soutez { SOUTEZ_ID: number; NAZEV: string; ROK: number; POPIS: 
   /** SOUTEZ_COLORS: hlavní barva; doplňková; text na hlavní */
   bg: string; bg2: string; fg: string; toury: Tour[]; turnaje: Turnaj[]; vitez: Vitez | null; }
 
+/** Slide hlavního slideru na homepage (ccgt_SLIDER). Bez buttonu je odkazem celý slide. */
+export interface Slide { SLIDER_ID: number; nadpis1: string | null; nadpis2: string | null; obrazek: string; link: string | null; button: string | null; }
+
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function parseGps(gps: string | null): [number | null, number | null] {
@@ -112,6 +115,15 @@ function obrazek(v: unknown): string | null {
   if (existsSync(join(process.cwd(), 'public/img', f))) return `/img/${f.split('/').map(encodeURIComponent).join('/')}`;
   console.warn(`[obrázek] nenalezen: public/img/${f}`);
   return null;
+}
+
+// Odkaz z DB: plná URL, adresa bez protokolu ("www.golftour.cz/…") nebo stránka tohoto webu ("/tour/2027/maxx/")
+function odkaz(v: unknown): string | null {
+  const x = String(v ?? '').trim();
+  if (!x) return null;
+  if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(x)) return x;
+  if (/^[a-z][a-z\d+.-]*:(?!\d)/i.test(x)) { console.warn(`[odkaz] nepodporovaný odkaz: ${x}`); return null; }
+  return /^[^/\s]+\.[a-z]{2,}([/:?#]|$)/i.test(x) ? `https://${x}` : `/${x}`;
 }
 
 // Stát hřiště: STAT (dříve COUNTRY) může být kód (CZ) i název (Česko)
@@ -233,7 +245,7 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -451,7 +463,15 @@ async function load() {
     // dvě soutěže se stejným názvem v roce: druhá dostane do adresy ID
     const adresy = new Set<string>();
     for (const x of souteze) { if (adresy.has(x.url)) { x.slug += `-${x.SOUTEZ_ID}`; x.url = `/soutez/${x.ROK}/${x.slug}/`; } adresy.add(x.url); }
-    return { hriste, tours, turnaje, vysledky, hraci, souteze };
+    // slider na homepage (ccgt_SLIDER): jen FLAG = Y, vzestupně podle SEQ; bez tabulky má homepage původní záhlaví
+    let sl0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_SLIDER'); sl0 = x as any[]; }
+    catch { console.warn('[slider] tabulka ccgt_SLIDER není k dispozici'); }
+    const slidy = sl0.map(bezPrefixu('SLIDER')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.SLIDER_ID) - Number(b.SLIDER_ID)).flatMap((r): Slide[] => {
+      const obr = obrazek(r.FILE);
+      return obr ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
+    });
+    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy };
   } finally {
     await conn.end();
   }
