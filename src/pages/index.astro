@@ -3,12 +3,14 @@
 import HeroSlider from '../components/HeroSlider.astro';
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
-import TurnajCard from '../components/TurnajCard.astro';
+import Krivky from '../components/Krivky.astro';
+import TurnajFotoCard from '../components/TurnajFotoCard.astro';
 import GalerieCard from '../components/GalerieCard.astro';
 import nastaveni from '../data/homepage.json';
 import novinky from '../data/novinky.json';
 import { data, dnes, datumKratke } from '../lib/db';
-import { leaderboardy, nejblizsiSerie, posledniGalerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
+import { IKONY } from '../lib/ikony';
+import { fotkaTurnaje, leaderboardy, nejblizsiSerie, posledniGalerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
 const { rokOd, rokSezony, rokVysledku, start, serie } = nastaveni;
 const d = await data();
 const { turnaje, slidy } = d;
@@ -24,6 +26,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 <Base title="GolfTour.cz">
   {slidy.length > 0 && <HeroSlider slidy={slidy} />}
   <section class="hero hp-start">{slidy.length === 0 && <HeroSlides images={["home-1", "home-2", "home-3"]} />}
+    <Krivky />
     <div class="wrap">
       <h1 data-start-nadpis data-po={`Golf Tour ${rokSezony} je v plném proudu`}>Golf Tour {rokSezony} startuje za</h1>
       <div class="countdown" data-start={`${start}T${prvni?.START ?? '08:00'}:00`} data-end={`${rokSezony}-12-31T23:59:59`} hidden>
@@ -42,8 +45,8 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 
   {nejblizsi.length > 0 && <section class="section wrap" data-nejblizsi>
     <div class="section-head"><h2>Nejbližší turnaje</h2><a class="hp-vse" href="/kalendar/">Celý kalendář →</a></div>
-    <div class="grid grid-4">
-      {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajCard t={t} /><a class="hp-tour" href={t.tour.url}>Celá {t.tour.kod} tour {t.tour.ROK} →</a></div>))}
+    <div class="grid grid-4 hp-posun">
+      {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajFotoCard t={t} foto={fotkaTurnaje(t, d.galerie)} /><a class="hp-tour" href={t.tour.url}>Celá {t.tour.kod} tour {t.tour.ROK} →</a></div>))}
     </div>
   </section>}
 
@@ -67,6 +70,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
   </section>}
 
   <section class="section hp-cisla">
+    <Krivky varianta="vrstevnice" />
     <div class="wrap">
       <h2>Golf Tour v číslech od roku {rokOd}</h2>
       <dl>{celkem.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
@@ -90,7 +94,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
     <div class="wrap">
       <h2>Statistiky {rokVysledku}</h2>
       {rok.map((radek, i) => (
-        <dl class={`hp-staty hp-staty-${i + 1}`}>{radek.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
+        <dl class={`hp-staty hp-staty-${i + 1}`}>{radek.map(([popis, n, ikona]) => <div><dt>{popis}</dt><dd>{ikona && <Fragment set:html={IKONY[ikona]} />}{cislo(n)}</dd></div>)}</dl>
       ))}
     </div>
   </section>

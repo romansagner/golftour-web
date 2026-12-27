@@ -1,9 +1,10 @@
 // Výpočty pro homepage (při sestavení webu)
-import { rokDatumu, type Galerie, type Hrac, type Soutez, type Turnaj } from './db';
+import { rokDatumu, type Fotka, type Galerie, type Hrac, type Soutez, type Turnaj } from './db';
+import type { IKONY } from './ikony';
 import { zebricek, type RadekZebricku } from './soutez';
 import { pocty } from './vykony';
 
-export type Cislo = [popis: string, hodnota: number];
+export type Cislo = [popis: string, hodnota: number, ikona?: keyof typeof IKONY];
 const jeSerie = (skupina: string, serie: string) => skupina.trim().toUpperCase() === serie;
 
 /** Příští turnaje každé série podle hlavní tour (turnaj ve dvou sériích je jen v hlavní). Víc turnajů dopředu,
@@ -11,6 +12,10 @@ const jeSerie = (skupina: string, serie: string) => skupina.trim().toUpperCase()
 export const nejblizsiSerie = (turnaje: Turnaj[], serie: string[], dnes: string): Turnaj[][] =>
   serie.map((s) => turnaje.filter((t) => jeSerie(t.tour.skupina, s) && (t.DATUM_DO ?? t.DATUM_OD) >= dnes).slice(0, 8))
     .filter((x) => x.length).sort((a, b) => a[0].DATUM_OD.localeCompare(b[0].DATUM_OD));
+
+/** Fotka do karty turnaje: hlavní fotka hřiště, jinak úvodní fotka nejnovější galerie z téhož hřiště. */
+export const fotkaTurnaje = (t: Turnaj, galerie: Galerie[]): Fotka | null =>
+  t.hriste?.foto ?? galerie.find((g) => g.hriste && g.hriste === t.hriste)?.cover ?? null;
 
 /** Poslední fotogalerie každé série v daném roce, od nejnovější (galerie z db.ts jsou už seřazené od nejnovější). */
 export const posledniGalerie = (galerie: Galerie[], serie: string[], rok: number): Galerie[] =>
@@ -49,13 +54,13 @@ export function statistikyRoku({ turnaje, hraci, souteze }: { turnaje: Turnaj[];
   for (const k of karty) pocty(k.par, k.rany).slice(0, 6).forEach((n, i) => { v[i] += n; });
   return [
     [
-      ['odehraných turnajů', probehle(zRoku, dnes).length],
-      ['odehraných her', karty.length],
-      ['hráčů', hraci.filter((h) => h.vysledky.some((x) => vRoce(x.turnaj))).length],
-      ['GolfCoinů', secti(soucty(/golfcoin|order of merit/i))],
+      ['odehraných turnajů', probehle(zRoku, dnes).length, 'jamka'],
+      ['odehraných her', karty.length, 'golfista'],
+      ['hráčů', hraci.filter((h) => h.vysledky.some((x) => vRoce(x.turnaj))).length, 'hraci'],
+      ['GolfCoinů', secti(soucty(/golfcoin|order of merit/i)), 'mince'],
       // míčky = součet záporných výsledků eklektiku s opačným znaménkem
-      ['Eklektik míčků', -secti(soucty(/eklektik/i).filter((n) => n < 0))],
-      ['Kollinger housek', secti(zRoku.map((t) => Number(t.HOUSKY) || 0))],
+      ['Eklektik míčků', -secti(soucty(/eklektik/i).filter((n) => n < 0)), 'micek'],
+      ['Kollinger housek', secti(zRoku.map((t) => Number(t.HOUSKY) || 0)), 'pecivo'],
     ],
     [['Hole in One', v[0]], ['Eagle', v[1]], ['Birdie', v[2]], ['Parů', v[3]], ['Bogey', v[4]], ['Double bogey', v[5]]],
   ];
