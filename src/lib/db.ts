@@ -2,13 +2,16 @@
 // Připojení se bere z proměnných prostředí DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
 // (lokálně ze souboru .env, na Cloudflare z nastavení buildu).
 import mysql from 'mysql2/promise';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { imageMetadata } from 'astro/assets/utils';
 import fotkyGalerii from '../data/galerie.json';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
   /** fotky ze složky HRISTE_GALLERY (public/img/hriste/gallery/{složka}/), prázdné = hřiště galerii nemá */
-  galerie: Fotka[]; }
+  galerie: Fotka[];
+  /** hlavní fotka (záhlaví stránky hřiště, karty fotogalerií), null = hřiště nemá dost velkou fotku */
+  foto: Fotka | null; }
 /** Fotka galerie: src = velká (max. 1920 px), nahled = zmenšenina ze složky nahled/ */
 export interface Fotka { src: string; nahled: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
@@ -56,6 +59,8 @@ export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: n
   /** název a hřiště do karty a záhlaví (z turnaje, bez turnaje nadpis galerie) */
   nazev: string; hriste: Hriste | null;
   fotky: Fotka[];
+  /** úvodní fotka karty: hlavní fotka hřiště, jinak vybraná fotka z galerie (uvodni v galerie.json), jinak první */
+  cover: Fotka;
   /** počet fotek v původní složce; větší než fotky.length = na webu je jen výběr */
   celkem: number;
   /** ccgt_LOOKUP, LU_TYPE = foto, LU_NUM1 = GAL_FOTO_ID; null = fotograf není vyplněný */
@@ -109,15 +114,25 @@ function galerieHriste(v: unknown): Fotka[] {
     .map((f) => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/${existsSync(join(GALERIE, slozka, 'nahled', f)) ? 'nahled/' : ''}${encodeURIComponent(f)}` }));
 }
 
-// Fotogalerie turnaje: GAL_ADRESAR je cesta v počítači ("_aaa\\gallery\\turnaje\\2026\\AK\\26.05.18_PODEBRADY"), na webu složka
-// public/img/gallery/turnaje/2026/AK/… Seznam fotek je v src/data/galerie.json (klíč = cesta za "gallery/").
-const slozkyGalerii = new Map(Object.entries(fotkyGalerii as Record<string, { celkem: number; fotky: string[] }>).map(([k, v]) => [k.toLowerCase(), { slozka: k, ...v }]));
-function galerieTurnaje(v: unknown): { fotky: Fotka[]; celkem: number } | null {
+// Hlavní fotka hřiště = první fotka galerie; příliš malá (pod 700 px) by byla přes celou šířku rozmazaná, pak první dost velká
+async function hlavniFotka(galerie: Fotka[]): Promise<Fotka | null> {
+  for (const f of galerie) {
+    const m = await imageMetadata(readFileSync(join(process.cwd(), 'public', decodeURIComponent(f.src))), f.src);
+    if (m.width >= 700) return f;
+  }
+  return null;
+}
+
+// Fotogalerie turnaje: GAL_ADRESAR je cesta v počítači ("_aaa\\gallery\\turnaje\\2026\\AK\\26.05.18_PODEBRADY"), na webu
+// /foto/turnaje/2026/AK/… z úložiště R2 (src/worker.ts). Seznam fotek je v src/data/galerie.json (klíč = cesta za "gallery/").
+const slozkyGalerii = new Map(Object.entries(fotkyGalerii as Record<string, { celkem: number; fotky: string[]; uvodni?: string }>).map(([k, v]) => [k.toLowerCase(), { slozka: k, ...v }]));
+function galerieTurnaje(v: unknown): { fotky: Fotka[]; celkem: number; uvodni: Fotka } | null {
   const cesta = String(v ?? '').trim().replace(/[\\/]+/g, '/').replace(/^.*?gallery\//i, '').replace(/^\/|\/$/g, '');
   const g = slozkyGalerii.get(cesta.toLowerCase());
   if (!g?.fotky.length) return null;
-  const url = `/img/gallery/${g.slozka.split('/').map(encodeURIComponent).join('/')}`;
-  return { celkem: g.celkem, fotky: g.fotky.map((f) => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/nahled/${encodeURIComponent(f)}` })) };
+  const url = `/foto/${g.slozka.split('/').map(encodeURIComponent).join('/')}`;
+  const fotka = (f: string): Fotka => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/nahled/${encodeURIComponent(f)}` });
+  return { celkem: g.celkem, fotky: g.fotky.map(fotka), uvodni: fotka(g.uvodni ?? g.fotky[0]) };
 }
 
 // Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
@@ -312,10 +327,11 @@ async function load() {
       .filter((r) => r.DATUM_OD)
       .sort((a, b) => String(a.DATUM_OD).localeCompare(String(b.DATUM_OD)));
 
-    const hriste = (h as any[]).map((r): Hriste => {
+    const hriste = await Promise.all((h as any[]).map(async (r): Promise<Hriste> => {
       const [lat, lng] = parseGps(r.GPS);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), galerie: galerieHriste(r.GALLERY), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
-    });
+      const galerie = galerieHriste(r.GALLERY);
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), galerie, foto: await hlavniFotka(galerie), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
+    }));
     const tours = (t as any[]).map(bezPrefixu('TOUR')).filter(jeY)
       .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
       .map((r): Tour => {
@@ -520,7 +536,7 @@ async function load() {
       const nazev = turnaj ? nazevTurnaje(turnaj) : nadpis;
       const fotograf = fotografove.get(Number(r.FOTO_ID)) ?? null;
       if (kladne(r.FOTO_ID) && !fotograf) chybiFotograf.add(Number(r.FOTO_ID));
-      return [{ GAL_ID: Number(r.GAL_ID), nadpis, datum: den, rok: rokDatumu(den), tour, turnaj, nazev, hriste: turnaj?.hriste ?? null, ...f, fotograf,
+      return [{ GAL_ID: Number(r.GAL_ID), nadpis, datum: den, rok: rokDatumu(den), tour, turnaj, nazev, hriste: turnaj?.hriste ?? null, fotky: f.fotky, celkem: f.celkem, cover: turnaj?.hriste?.foto ?? f.uvodni, fotograf,
         url: `/galerie/${r.GAL_ID}-${slugify(`${tour.kod} ${turnaj?.hriste?.NAZEV ?? ''} ${den}`)}/` }];
     }).sort((a, b) => b.datum.localeCompare(a.datum) || b.GAL_ID - a.GAL_ID);
     if (chybiFotograf.size) console.warn(`[galerie] fotograf není v ccgt_LOOKUP (LU_TYPE = foto): LU_NUM1 = ${[...chybiFotograf].join(', ')}`);

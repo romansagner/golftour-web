@@ -1,9 +1,11 @@
 {
-  // Cloudflare Workers – statický web ze složky ./dist
+  // Cloudflare Workers – statický web ze složky ./dist, fotky galerií turnajů z R2 (src/worker.ts)
   "name": "golftour-web",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-12-08",
   "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
-  // náhledy větví / PR (wrangler preview v Cloudflare Workers Builds)
-  "previews": {}
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/foto/*"] },
+  "r2_buckets": [{ "binding": "FOTO", "bucket_name": "golftour-foto" }],
+  // náhledy větví / PR (wrangler preview v Cloudflare Workers Builds); úložiště se z hlavního nastavení nepřebírá, web z něj jen čte
+  "previews": { "r2_buckets": [{ "binding": "FOTO", "bucket_name": "golftour-foto" }] }
 }

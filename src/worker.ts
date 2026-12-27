@@ -1,0 +1,34 @@
+// Cloudflare Worker: fotky galerií turnajů z úložiště R2 (bucket golftour-foto) na adrese /foto/<cesta v bucketu>.
+// Všechno ostatní jsou statické soubory z ./dist, Worker se pro ně nespouští (wrangler.jsonc, run_worker_first).
+interface Objekt { httpEtag: string; writeHttpMetadata(h: Headers): void; body?: ReadableStream; }
+interface Env {
+  FOTO: { get(klic: string, o: { onlyIf: Headers }): Promise<Objekt | null>; };
+  ASSETS: { fetch(r: Request): Promise<Response>; };
+}
+const CESTA = '/foto/';
+
+export default {
+  async fetch(req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith(CESTA)) return env.ASSETS.fetch(req);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+
+    // stejná fotka se z R2 čte jen jednou, další návštěvníci ji dostanou z mezipaměti Cloudflare (bez parametrů v adrese)
+    const cache = (caches as unknown as { default: Cache }).default;
+    const klicCache = new Request(url.origin + url.pathname, { headers: req.headers });
+    const ulozena = await cache.match(klicCache);
+    if (ulozena) return ulozena;
+
+    let klic: string;
+    try { klic = decodeURIComponent(url.pathname.slice(CESTA.length)); } catch { return new Response('Fotka nenalezena', { status: 404 }); }
+    const foto = klic ? await env.FOTO.get(klic, { onlyIf: req.headers }) : null;
+    if (!foto) return new Response('Fotka nenalezena', { status: 404 });
+    const headers = new Headers();
+    foto.writeHttpMetadata(headers); // Content-Type a Cache-Control uložené při nahrání
+    headers.set('ETag', foto.httpEtag);
+    if (!foto.body) return new Response(null, { status: 304, headers }); // prohlížeč už fotku má
+    const odpoved = new Response(foto.body, { headers });
+    if (req.method === 'GET') ctx.waitUntil(cache.put(klicCache, odpoved.clone()));
+    return odpoved;
+  },
+};

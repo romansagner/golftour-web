@@ -1,7 +1,4 @@
 ---
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { imageMetadata } from 'astro/assets/utils';
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Galerie from '../../components/Galerie.astro';
@@ -19,12 +16,6 @@ export async function getStaticPaths() {
   return hriste.map((h) => ({ params: { slug: h.slug }, props: { h, statistika: statistiky.get(h.HRISTE_ID)! } }));
 }
 const { h, statistika } = Astro.props as { h: Hriste; statistika: StatistikaHriste };
-// záhlaví = první fotka galerie; příliš malá (pod 700 px) by byla přes celou šířku rozmazaná, pak první dost velká
-let uvodni: string | undefined;
-for (const f of h.galerie) {
-  const m = await imageMetadata(readFileSync(join(process.cwd(), 'public', decodeURIComponent(f.src))), f.src);
-  if (m.width >= 700) { uvodni = f.src; break; }
-}
 const { turnaje } = await data();
 const vse = turnaje.filter((t) => t.HRISTE_ID === h.HRISTE_ID); // vzestupně podle data
 const today = dnes();
@@ -42,7 +33,7 @@ const www = h.WWW?.trim() || null;
 const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
 ---
 <Base title={h.NAZEV} description={h.POPIS ?? undefined}>
-  <section class="hero hero-sm"><HeroSlides images={[uvodni ?? 'hriste']} />
+  <section class="hero hero-sm"><HeroSlides images={[h.foto?.src ?? 'hriste']} />
     <div class="wrap">
       <div class="crumbs"><a href="/hriste/">Hřiště</a> / {h.NAZEV}</div>
       <div style="display:flex;gap:20px;align-items:center;margin:8px 0 12px"><HristeLogo h={h} size={96} /><h1>{h.NAZEV}</h1></div>

@@ -5,7 +5,7 @@ interface Props { g: Galerie; }
 const { g } = Astro.props;
 ---
 <a class="card tour-card galerie-card" href={g.url} style={`--c:${g.tour.bg};--fc:${g.tour.fg}`} data-rok={g.rok} data-group={g.tour.skupina}>
-  <span class="tour-card-cover"><img src={g.fotky[0].nahled} alt="" loading="lazy" decoding="async" /></span>
+  <span class="tour-card-cover"><img src={g.cover.nahled} alt="" loading="lazy" decoding="async" /></span>
   <span class="tour-card-head">
     <HristeLogo h={g.hriste} size={56} />
     <strong>{g.nazev}</strong>
