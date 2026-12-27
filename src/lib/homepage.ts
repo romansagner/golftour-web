@@ -2,6 +2,7 @@
 import { rokDatumu, type Fotka, type Galerie, type Hrac, type Soutez, type Turnaj } from './db';
 import type { IKONY } from './ikony';
 import { zebricek, type RadekZebricku } from './soutez';
+import { jeZastupne } from './statistikaHriste';
 import { pocty } from './vykony';
 
 export type Cislo = [popis: string, hodnota: number, ikona?: keyof typeof IKONY];
@@ -21,11 +22,11 @@ export const fotkaTurnaje = (t: Turnaj, galerie: Galerie[]): Fotka | null =>
 export const posledniGalerie = (galerie: Galerie[], serie: string[], rok: number): Galerie[] =>
   serie.flatMap((s) => galerie.find((g) => g.rok === rok && jeSerie(g.tour.skupina, s)) ?? []).sort((a, b) => b.datum.localeCompare(a.datum));
 
-/** Žebříčky celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto tu nejsou. */
+/** Top 5 celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto v Top 5 nejsou. */
 export function leaderboardy(souteze: Soutez[], hraci: Hrac[], serie: string[], rok: number) {
   return serie.flatMap((s): { soutez: Soutez; serie: string; radky: RadekZebricku[] }[] => {
     const soutez = souteze.find((x) => x.ROK === rok && x.toury.length === 1 && jeSerie(x.toury[0].skupina, s));
-    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null);
+    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null).slice(0, 5);
     return soutez && radky?.length ? [{ soutez, serie: soutez.toury[0].kod, radky }] : [];
   });
 }
@@ -38,6 +39,8 @@ export function statistikyCelkem(turnaje: Turnaj[], hraci: Hrac[], dnes: string,
   return [
     ['sezón', sezon],
     ['odehraných turnajů', probehle(turnaje, dnes).length],
+    // zástupné záznamy zemí (Golf Turecko, Golf ČR) nejsou konkrétní hřiště, proto se nepočítají
+    ['navštívených hřišť', new Set(probehle(turnaje, dnes).flatMap((t) => (t.hriste && !jeZastupne(t.hriste) ? t.hriste.HRISTE_ID : []))).size],
     ['hráčů', hraci.length],
     ['odehraných kol', hraci.reduce((a, h) => a + h.karty.filter(odehrana).length, 0)],
   ];

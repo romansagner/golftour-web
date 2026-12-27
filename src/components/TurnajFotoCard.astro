@@ -1,6 +1,7 @@
 ---
 // Karta turnaje s fotkou hřiště (homepage, Nejbližší turnaje): datum v boxu přes fotku, pod ní pruh v barvě tour
-import { type Fotka, type Turnaj, nazevTurnaje, rokDatumu, terminBezRoku } from '../lib/db';
+import { type Fotka, type Turnaj, nazevTurnaje } from '../lib/db';
+import DatumNaFotce from './DatumNaFotce.astro';
 import HristeLogo from './HristeLogo.astro';
 interface Props { t: Turnaj; foto: Fotka | null; }
 const { t, foto } = Astro.props;
@@ -8,7 +9,7 @@ const { t, foto } = Astro.props;
 <a class="card tour-card turnaj-foto" href={t.url} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
   <span class="tour-card-cover">
     {foto ? <img src={foto.nahled} alt="" loading="lazy" decoding="async" /> : <span class="tour-card-cover-text">{t.tour.kod}</span>}
-    <span class="turnaj-foto-datum"><b>{terminBezRoku(t.DATUM_OD, t.DATUM_DO)}</b><span>{rokDatumu(t.DATUM_OD)}</span></span>
+    <DatumNaFotce od={t.DATUM_OD} konec={t.DATUM_DO} />
   </span>
   <span class="tour-card-head">
     <span class="turnaj-foto-nazev"><HristeLogo h={t.hriste} size={64} /><strong>{nazevTurnaje(t)}</strong></span>
