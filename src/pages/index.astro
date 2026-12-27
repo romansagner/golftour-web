@@ -3,7 +3,6 @@
 import HeroSlider from '../components/HeroSlider.astro';
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
-import TourCard from '../components/TourCard.astro';
 import TurnajCard from '../components/TurnajCard.astro';
 import GalerieCard from '../components/GalerieCard.astro';
 import nastaveni from '../data/homepage.json';
@@ -12,11 +11,9 @@ import { data, dnes, datumKratke } from '../lib/db';
 import { leaderboardy, nejblizsiSerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
 const { rokOd, rokSezony, rokVysledku, start, serie } = nastaveni;
 const d = await data();
-const { tours, turnaje, slidy, galerie } = d;
+const { turnaje, slidy, galerie } = d;
 const prvni = turnaje.find((t) => t.DATUM_OD === start);
 const nejblizsi = nejblizsiSerie(turnaje, serie, dnes());
-// tour, která ještě nemá v kalendáři žádný turnaj, se na homepage neukazuje
-const toursRoku = tours.filter((t) => t.ROK === rokSezony && turnaje.some((z) => z.tourIds.includes(t.TOUR_ID)));
 const zebricky = leaderboardy(d.souteze, d.hraci, serie, rokVysledku);
 const celkem = statistikyCelkem(turnaje, d.hraci, dnes(), rokSezony - rokOd + 1);
 const rok = statistikyRoku(d, rokVysledku, dnes());
@@ -45,14 +42,9 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
   {nejblizsi.length > 0 && <section class="section wrap" data-nejblizsi>
     <div class="section-head"><h2>Nejbližší turnaje</h2><a class="hp-vse" href="/kalendar/">Celý kalendář →</a></div>
     <div class="grid grid-4">
-      {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajCard t={t} /></div>))}
+      {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajCard t={t} /><a class="hp-tour" href={t.tour.url}>Celá {t.tour.kod} tour {t.tour.ROK} →</a></div>))}
     </div>
   </section>}
-
-  <section class="section wrap hp-navazuje">
-    <div class="section-head"><h2>Golfové tour {rokSezony}</h2><a class="hp-vse" href="/tour/">Všechny ročníky →</a></div>
-    <div class="grid grid-4 hp-posun">{toursRoku.map((t) => <TourCard t={t} turnaje={turnaje} nadpis="kod" />)}</div>
-  </section>
 
   {zebricky.length > 0 && <section class="section hp-pruh">
     <div class="wrap">
@@ -60,7 +52,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
       <div class="grid grid-4 hp-posun">
         {zebricky.map(({ soutez: s, serie: nazev, radky }) => (
           <article class="card lb" style={`--c:${s.bg};--fc:${s.fg}`}>
-            <h3><a href={s.url}>{nazev}</a><small>Top 10</small></h3>
+            <h3><a href={s.url}>{nazev}</a><small>Top 5</small></h3>
             <ol>
               {radky.map((r) => (
                 <li><span class="lb-poradi">{r.poradi}</span><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a><strong>{cislo(r.celkem)}</strong></li>
@@ -112,6 +104,11 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
       </div>
       <a class="btn btn-lime" href="/kontakt/#napiste-nam">Chci se zapojit</a>
     </div>
+  </section>
+
+  <section class="section wrap hp-loga">
+    <h2>Naši partneři</h2>
+    <img src="/img/partner/partneri_2026_v1.webp" width="1500" height="3036" alt="Loga partnerů Golf Tour 2026" loading="lazy" decoding="async" />
   </section>
 </Base>
 <script>

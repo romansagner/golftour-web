@@ -12,11 +12,11 @@ export const nejblizsiSerie = (turnaje: Turnaj[], serie: string[], dnes: string)
   serie.map((s) => turnaje.filter((t) => jeSerie(t.tour.skupina, s) && (t.DATUM_DO ?? t.DATUM_OD) >= dnes).slice(0, 8))
     .filter((x) => x.length).sort((a, b) => a[0].DATUM_OD.localeCompare(b[0].DATUM_OD));
 
-/** Top 10 celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto v Top 10 nejsou. */
+/** Top 5 celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto v Top 5 nejsou. */
 export function leaderboardy(souteze: Soutez[], hraci: Hrac[], serie: string[], rok: number) {
   return serie.flatMap((s): { soutez: Soutez; serie: string; radky: RadekZebricku[] }[] => {
     const soutez = souteze.find((x) => x.ROK === rok && x.toury.length === 1 && jeSerie(x.toury[0].skupina, s));
-    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null).slice(0, 10);
+    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null).slice(0, 5);
     return soutez && radky?.length ? [{ soutez, serie: soutez.toury[0].kod, radky }] : [];
   });
 }
