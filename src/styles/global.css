@@ -845,6 +845,7 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .hp-start .cd-units>span{min-width:88px;padding:10px 14px}
 .hp-start .cd-units b{font-size:40px}.hp-start .cd-units small{font-size:13px}
 .hp-vse{font-weight:600}
+.hp-lb .hp-vse{color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.4)}.hp-lb .lb{color:var(--ink)}.hp-lb h2{margin:0}
 .hp-turnaj{display:grid;grid-template-rows:1fr auto;gap:12px}.hp-turnaj[hidden]{display:none}
 /* karta turnaje s fotkou hřiště */
 .turnaj-foto .tour-card-cover{position:relative;aspect-ratio:3/2}
@@ -858,29 +859,27 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .hp-loga{display:flex;flex-direction:column;align-items:center;gap:28px}
 .hp-loga h2{font-size:40px}
 .hp-loga img{width:100%;max-width:1000px;height:auto;border-radius:16px;background:#fff}
-.hp-pruh{background:#E6EDE3}
 .lb{overflow:hidden;display:flex;flex-direction:column}
 .lb h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 20px;background:var(--c);color:var(--fc,#fff);font-size:24px}
+.lb h3 small{font:600 14px Inter,sans-serif;letter-spacing:0}
 .lb h3 a{color:inherit;text-decoration:none}.lb h3 a:hover{text-decoration:underline}
-.lb ol{list-style:none;margin:0;padding:6px 20px;flex:1;min-height:220px}
-.lb li[hidden]{display:none}
-.lb li:not([hidden]){display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;font-size:15px}
-.lb li:not(:nth-child(5n+1)){border-top:1px solid var(--line)}
+.lb ol{list-style:none;margin:0;padding:6px 20px;flex:1}
+/* medaile 1.–3. místa: stejné barvy jako .misto u výsledků turnajů */
+.lb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.lb li+li{border-top:1px solid var(--line)}
 .lb li a{text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb li a:hover{text-decoration:underline}
 .lb li:first-child a{font-weight:600}
-.lb-poradi{color:var(--muted);text-align:right}
+.lb-poradi{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--muted)}
+.lb-poradi.m1,.lb-poradi.m2,.lb-poradi.m3{font-weight:700;font-size:14px}
+.lb-poradi.m1{background:#F5D76E;color:#5A4500}.lb-poradi.m2{background:#DADDE2;color:#3A3F47}.lb-poradi.m3{background:#E7B58A;color:#5A3210}
 .lb li strong,.lb-poradi{font-variant-numeric:tabular-nums}
-.lb-strany{--cd:var(--c);flex-direction:column;justify-content:center;gap:8px;padding:12px 10px 14px;border-top:1px solid var(--line)}
-.lb-strany[hidden]{display:none}
-.lb-strany .pismena{flex-wrap:nowrap;gap:3px;max-width:100%}
-.lb-strany .pismena button{flex:0 1 auto;width:30px;min-width:22px;height:32px;padding:0;font-size:13px}
 .lb-vse{padding:14px 20px;background:var(--c);color:var(--fc,#fff);font-weight:600;font-size:14px;text-decoration:none}.lb-vse:hover{text-decoration:underline}
 .hp-cisla{position:relative;overflow:hidden;background:var(--ink);color:#fff}.hp-cisla .wrap{position:relative}.hp-cisla .krivky{opacity:.22}
 .hp-cisla h2{font-size:40px;margin-bottom:28px}
-.hp-cisla dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.hp-cisla dl{margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
 .hp-cisla dl div,.hp-staty div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .hp-cisla dd,.hp-staty dd{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.hp-cisla dd{font-size:clamp(36px,5vw,64px);color:var(--lime)}
+.hp-cisla dd{font-size:clamp(36px,4.4vw,60px);color:var(--lime)}
 .hp-cisla dt{font-size:17px;color:#D7E5DC;margin-top:6px}
 .novinka{overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit}
 .novinka-foto{position:relative;display:block;aspect-ratio:3/2;overflow:hidden}
@@ -892,9 +891,9 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .novinka-text strong{font:700 19px/1.25 'Space Grotesk',sans-serif}
 .hp-staty{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .hp-staty+.hp-staty{margin-top:14px}
-.hp-staty div{padding:20px 18px;border-radius:16px}
+.hp-staty div{padding:20px 14px;border-radius:16px;text-align:center}
 .hp-staty dd{font-size:32px}.hp-staty dt{font-size:14px;margin-top:4px}
-.hp-staty .ico{display:block;width:36px;height:36px;stroke-width:1.6;margin-bottom:12px}
+.hp-staty .ico{display:block;width:36px;height:36px;stroke-width:1.6;margin:0 auto 12px}
 .hp-staty-1 div{background:var(--lime);color:var(--ink)}
 .hp-staty-2 div{background:var(--green);color:#fff}
 .hp-partner{position:relative;overflow:hidden;background:#C8102E;color:#fff}

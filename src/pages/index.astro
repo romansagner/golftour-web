@@ -50,19 +50,19 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
     </div>
   </section>}
 
-  {zebricky.length > 0 && <section class="section hp-pruh">
+  {zebricky.length > 0 && <section class="section hp-paralax hp-lb">
+    <div class="hp-paralax-foto" style="background-image:url('/img/slider/home-1.jpg')" aria-hidden="true"></div>
     <div class="wrap">
       <div class="section-head"><h2>Leaderboard {rokVysledku}</h2><a class="hp-vse" href="/soutez/">Všechny soutěže →</a></div>
       <div class="grid grid-4 hp-posun">
         {zebricky.map(({ soutez: s, serie: nazev, radky }) => (
           <article class="card lb" style={`--c:${s.bg};--fc:${s.fg}`}>
-            <h3><a href={s.url}>{nazev}</a></h3>
+            <h3><a href={s.url}>{nazev}</a><small>Top 5</small></h3>
             <ol>
-              {radky.map((r, i) => (
-                <li hidden={i >= 5}><span class="lb-poradi">{r.poradi}</span><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a><strong>{cislo(r.celkem)}</strong></li>
+              {radky.map((r) => (
+                <li><span class:list={["lb-poradi", r.poradi! <= 3 && `m${r.poradi}`]}>{r.poradi}</span><a href={r.hrac.url}>{r.hrac.prijmeniJmeno}</a><strong>{cislo(r.celkem)}</strong></li>
               ))}
             </ol>
-            <nav class="strankovani lb-strany" data-strankovani="5" aria-label={`Stránky žebříčku ${nazev}`} hidden={radky.length <= 5}></nav>
             <a class="lb-vse" href={s.url}>Celý žebříček →</a>
           </article>
         ))}
@@ -116,8 +116,6 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 </Base>
 <script>
   import { odpocet } from '../lib/odpocet';
-  import { strankovani } from '../lib/strankovani';
-  document.querySelectorAll<HTMLElement>('.lb-strany').forEach((n) => strankovani(n));
   const el = document.querySelector<HTMLElement>('.countdown');
   if (el) {
     const nadpis = document.querySelector<HTMLElement>('[data-start-nadpis]')!;

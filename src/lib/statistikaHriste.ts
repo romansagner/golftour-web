@@ -21,6 +21,9 @@ export interface StatistikaHriste {
 interface Zapis { karta: Skorekarta; gid: number; jmeno: string; url: string | null; }
 interface Vstup { vysledky: Vysledek[]; hraci: { GOLFER_ID: number; prijmeniJmeno: string; url: string; karty: Skorekarta[] }[]; }
 
+/** Zástupný záznam pro celou zemi (Golf Turecko, Golf ČR), ne skutečné hřiště: v adrese má jen stát. */
+export const jeZastupne = (h: Hriste) => !!h.ADRESA && h.ADRESA.trim() === String(h.STAT ?? '').trim();
+
 const soucet = (x: (number | null)[]) => x.reduce<number>((a, y) => a + (y ?? 0), 0);
 const kolo = (k: Skorekarta) => String(k.radek.PREDEPSANE_KOLO ?? '').trim();
 /** "Radecký 2016" -> "Radecký", "Cihelny 2013 - par 70" -> "Cihelny", "DD 2010 - Panorama + Jezírka" -> "Panorama + Jezírka" */
@@ -87,8 +90,7 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
   for (const h of hriste) {
     const u = starty.get(h.HRISTE_ID);
     // zástupné „hřiště“ za celou zemi (Golf Itálie…; adresa = stát) je víc hřišť dohromady: jen účast
-    const zastupne = !!h.ADRESA && h.ADRESA.trim() === String(h.STAT ?? '').trim();
-    const vsechny = zastupne ? [] : zapisy.get(h.HRISTE_ID) ?? [];
+    const vsechny = jeZastupne(h) ? [] : zapisy.get(h.HRISTE_ID) ?? [];
     // karty z kola, které patří jinému hřišti = výsledky přiřazené k nesprávnému turnaji; do jamek a rekordů nesmí
     const karty = vsechny.filter((z) => domov.get(kolo(z.karta)) === h.HRISTE_ID);
     if (karty.length < vsechny.length) console.warn(`[hřiště] ${h.NAZEV}: ${vsechny.length - karty.length} skóre karet je z jiného hřiště, turnaje ${[...new Set(vsechny.filter((z) => !karty.includes(z)).map((z) => z.karta.turnaj.TURNAJ_ID))].join(', ')}`);
