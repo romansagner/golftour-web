@@ -807,3 +807,22 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
   .slider-ovladani{position:static;translate:none;justify-content:center;background:none;padding:4px 0}
 }
 @media (prefers-reduced-motion:reduce){.slide,.slide.aktivni{transition:none}}
+
+/* fotogalerie turnajů: ukázka na stránce turnaje, karty přehledu, detail */
+.galerie-mrizka.galerie-radek{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){.galerie-mrizka.galerie-radek{grid-template-columns:repeat(3,minmax(0,1fr))}.galerie-radek a:nth-child(n+4){display:none}}
+.galerie-cela{align-self:flex-start}
+.galerie-card[hidden]{display:none}
+.galerie-card .tour-card-cover{aspect-ratio:3/2}
+.galerie-card .tour-card-head{flex-direction:row;align-items:center;gap:14px;padding:16px 18px;flex:1}
+.galerie-card .tour-card-head .logo-box{flex:none}
+.galerie-card .tour-card-head strong{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.galerie-card .tour-card-body{flex:none;flex-direction:row;justify-content:space-between;align-items:center;padding:14px 18px;font-size:14px}
+.galerie-card .tour-card-body .more{margin:0}
+.galerie-turnaj{font-size:22px;font-weight:600;color:var(--fc,#fff);text-underline-offset:4px}
+.galerie-hero h1{line-height:1.1}
+.galerie-hero .turnaj-titul>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fotograf{display:flex;flex-direction:column;gap:4px;font-size:16px}
+.fotograf-udaje{display:flex;flex-wrap:wrap;gap:4px 18px}
+.fotograf a{color:inherit}
+@media (max-width:640px){.galerie-turnaj{font-size:18px}}

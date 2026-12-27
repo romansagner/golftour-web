@@ -1,0 +1,40 @@
+---
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import Galerie from '../../components/Galerie.astro';
+import HristeLogo from '../../components/HristeLogo.astro';
+import { data, datumDlouhe, type Galerie as FotoGalerie } from '../../lib/db';
+export async function getStaticPaths() {
+  const { galerie } = await data();
+  return galerie.map((g) => ({ params: { slug: g.url.split('/')[2] }, props: { g } }));
+}
+const { g } = Astro.props as { g: FotoGalerie };
+// údaj o fotografovi: HTML z DB beze změny, v prostém textu se z e-mailu, webu a telefonu udělá odkaz
+const udaj = (x: string) => (/<[a-z][\s\S]*>/i.test(x) ? x : x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+  .replace(/[^\s@/,;]+@[^\s@/,;]+\.[a-z]{2,}|(?:https?:\/\/|www\.)[^\s,;]+|\+\d[\d ]{8,}\d/gi, (m) =>
+    `<a href="${(m.includes('@') && !/^http/i.test(m) ? `mailto:${m}` : m.startsWith('+') ? `tel:${m.replace(/ /g, '')}` : /^http/i.test(m) ? m : `https://${m}`).replace(/"/g, '%22')}">${m}</a>`));
+const f = g.fotograf;
+---
+<Base title={`${g.nadpis} – ${g.nazev}`} description={`Fotogalerie z turnaje ${g.nazev}, ${datumDlouhe(g.datum)}.`}>
+  <section class="hero hero-sm galerie-hero" style={`--fc:${g.tour.fg}`}><HeroSlides images={["home-3"]} tint={g.tour.bg} />
+    <div class="wrap">
+      <div class="crumbs"><a href="/galerie/">Fotogalerie</a> / <a href={g.tour.url}>{g.tour.NAZEV}</a></div>
+      <div class="turnaj-titul">
+        <HristeLogo h={g.hriste} size={88} />
+        <div>
+          <h1>{g.nadpis}</h1>
+          {g.turnaj && <a class="galerie-turnaj" href={g.turnaj.url}>{g.nazev}</a>}
+        </div>
+      </div>
+      {f && (
+        <div class="fotograf">
+          <span>Fotograf{f.jmeno && <>: <strong>{f.jmeno}</strong></>}</span>
+          {f.udaje.length > 0 && <span class="fotograf-udaje">{f.udaje.map((x) => <span set:html={udaj(x)} />)}</span>}
+        </div>
+      )}
+    </div>
+  </section>
+  <div class="wrap tour-barvy" style={`--c:${g.tour.bg};--fc:${g.tour.fg};padding-top:40px;padding-bottom:72px`}>
+    <Galerie fotky={g.fotky} celkem={g.celkem} nazev={g.nazev} />
+  </div>
+</Base>
