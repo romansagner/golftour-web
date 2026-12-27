@@ -4,6 +4,7 @@
 import mysql from 'mysql2/promise';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import fotkyGalerii from '../data/galerie.json';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
   /** fotky ze složky HRISTE_GALLERY (public/img/hriste/gallery/{složka}/), prázdné = hřiště galerii nemá */
@@ -50,6 +51,18 @@ export interface Soutez { SOUTEZ_ID: number; NAZEV: string; ROK: number; POPIS: 
 /** Slide hlavního slideru na homepage (ccgt_SLIDER). Bez buttonu je odkazem celý slide. */
 export interface Slide { SLIDER_ID: number; nadpis1: string | null; nadpis2: string | null; obrazek: string; link: string | null; button: string | null; }
 
+/** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
+export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
+  /** název a hřiště do karty a záhlaví (z turnaje, bez turnaje nadpis galerie) */
+  nazev: string; hriste: Hriste | null;
+  fotky: Fotka[];
+  /** počet fotek v původní složce; větší než fotky.length = na webu je jen výběr */
+  celkem: number;
+  /** ccgt_LOOKUP, LU_TYPE = foto, LU_NUM1 = GAL_FOTO_ID; null = fotograf není vyplněný */
+  fotograf: Fotograf | null; }
+/** jmeno = LU_TXT1, udaje = LU_TXT2 a LU_TXT3 (info, kontakt), popis = LU_TEXT1 */
+export interface Fotograf { jmeno: string | null; udaje: string[]; popis: string | null; }
+
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function parseGps(gps: string | null): [number | null, number | null] {
@@ -94,6 +107,17 @@ function galerieHriste(v: unknown): Fotka[] {
   return readdirSync(join(GALERIE, slozka)).filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
     .sort((a, b) => a.localeCompare(b, 'cs', { numeric: true }))
     .map((f) => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/${existsSync(join(GALERIE, slozka, 'nahled', f)) ? 'nahled/' : ''}${encodeURIComponent(f)}` }));
+}
+
+// Fotogalerie turnaje: GAL_ADRESAR je cesta v počítači ("_aaa\\gallery\\turnaje\\2026\\AK\\26.05.18_PODEBRADY"), na webu složka
+// public/img/gallery/turnaje/2026/AK/… Seznam fotek je v src/data/galerie.json (klíč = cesta za "gallery/").
+const slozkyGalerii = new Map(Object.entries(fotkyGalerii as Record<string, { celkem: number; fotky: string[] }>).map(([k, v]) => [k.toLowerCase(), { slozka: k, ...v }]));
+function galerieTurnaje(v: unknown): { fotky: Fotka[]; celkem: number } | null {
+  const cesta = String(v ?? '').trim().replace(/[\\/]+/g, '/').replace(/^.*?gallery\//i, '').replace(/^\/|\/$/g, '');
+  const g = slozkyGalerii.get(cesta.toLowerCase());
+  if (!g?.fotky.length) return null;
+  const url = `/img/gallery/${g.slozka.split('/').map(encodeURIComponent).join('/')}`;
+  return { celkem: g.celkem, fotky: g.fotky.map((f) => ({ src: `${url}/${encodeURIComponent(f)}`, nahled: `${url}/nahled/${encodeURIComponent(f)}` })) };
 }
 
 // Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
@@ -245,7 +269,7 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -471,7 +495,34 @@ async function load() {
       const obr = obrazek(r.FILE);
       return obr ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
     });
-    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy };
+    // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií
+    let g0: any[] = [], l0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_GALLERY'); g0 = x as any[]; }
+    catch { console.warn('[galerie] tabulka ccgt_GALLERY není k dispozici'); }
+    try { const [x] = await conn.query('SELECT * FROM ccgt_LOOKUP'); l0 = x as any[]; }
+    catch { console.warn('[galerie] tabulka ccgt_LOOKUP není k dispozici'); }
+    const chybiFotograf = new Set<number>();
+    const fotografove = new Map<number, Fotograf>();
+    for (const r of l0.map(bezPrefixu('LU')).filter(jeY)) {
+      if (String(r.TYPE ?? '').trim().toLowerCase() !== 'foto' || !kladne(r.NUM1)) continue;
+      const f = { jmeno: txt(r.TXT1), udaje: [txt(r.TXT2), txt(r.TXT3)].filter((x) => x !== null), popis: txt(r.TEXT1) };
+      if (f.jmeno || f.udaje.length || f.popis) fotografove.set(Number(r.NUM1), f);
+    }
+    const galerie = g0.map(bezPrefixu('GAL')).filter(jeY).flatMap((r): Galerie[] => {
+      const turnaj = zById.get(Number(r.TURNAJ_ID)) ?? null;
+      const tour = tById.get(Number(r.TOUR_ID)) ?? turnaj?.tour;
+      const den = datum(r.DATUM) ?? turnaj?.DATUM_OD;
+      const f = galerieTurnaje(r.ADRESAR);
+      if (!tour || !den || !f) { console.warn(`[galerie ${r.GAL_ID}] nezobrazí se: ${!tour ? `tour ${r.TOUR_ID} není k dispozici` : !den ? 'chybí datum' : `složka bez fotek (${r.ADRESAR})`}`); return []; }
+      const nadpis = txt(r.NADPIS) ?? 'Fotogalerie';
+      const nazev = turnaj ? nazevTurnaje(turnaj) : nadpis;
+      const fotograf = fotografove.get(Number(r.FOTO_ID)) ?? null;
+      if (kladne(r.FOTO_ID) && !fotograf) chybiFotograf.add(Number(r.FOTO_ID));
+      return [{ GAL_ID: Number(r.GAL_ID), nadpis, datum: den, rok: rokDatumu(den), tour, turnaj, nazev, hriste: turnaj?.hriste ?? null, ...f, fotograf,
+        url: `/galerie/${r.GAL_ID}-${slugify(`${tour.kod} ${turnaj?.hriste?.NAZEV ?? ''} ${den}`)}/` }];
+    }).sort((a, b) => b.datum.localeCompare(a.datum) || b.GAL_ID - a.GAL_ID);
+    if (chybiFotograf.size) console.warn(`[galerie] fotograf není v ccgt_LOOKUP (LU_TYPE = foto): LU_NUM1 = ${[...chybiFotograf].join(', ')}`);
+    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie };
   } finally {
     await conn.end();
   }
@@ -504,6 +555,8 @@ export const terminBezRoku = (od: string, doo: string | null) => {
 export const rokDatumu = (s: string) => d(s).getUTCFullYear();
 export const mesicKratky = (s: string) => `${MES_KRATKE[d(s).getUTCMonth()]} ${d(s).getUTCFullYear()}`;
 export const mesicRok = (s: string) => { const x = d(s); return `${['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'][x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+/** 1 fotka, 2 fotky, 5 fotek */
+export const pocetFotek = (n: number) => `${n} ${n === 1 ? 'fotka' : n >= 2 && n <= 4 ? 'fotky' : 'fotek'}`;
 /** Čas turnaje k zobrazení: "start 8:30" nebo časové okno "9:00–18:00". */
 export const casTurnaje = (t: Turnaj) => (!t.CAS ? null : t.CAS.includes('–') ? t.CAS : `start ${t.CAS}`);
 /** Prostý text z HTML (popisky, meta description). */

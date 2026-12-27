@@ -1,18 +1,24 @@
 ---
 // Fotogalerie: mřížka náhledů, po kliknutí prohlížeč přes celou obrazovku (šipky, klávesnice, přejetí prstem).
 // Bez JavaScriptu odkaz otevře velkou fotku. Bez fotek se blok nezobrazí.
+// S odkazem na celou galerii (cela) se ukáže jen jeden řádek ukázkových fotek a pod ním odkaz.
 import type { Fotka } from '../lib/db';
-interface Props { fotky: Fotka[]; nazev: string; }
-const { fotky, nazev } = Astro.props;
+interface Props { fotky: Fotka[]; nazev: string; celkem?: number; cela?: { url: string; text: string }; }
+const { fotky: vsechny, nazev, celkem, cela } = Astro.props;
+const UKAZKA = 4;
+// ukázka: rovnoměrně z celé galerie, ne čtyři záběry po sobě
+const fotky = cela && vsechny.length > UKAZKA ? Array.from({ length: UKAZKA }, (_, i) => vsechny[Math.floor((i * vsechny.length) / UKAZKA)]) : vsechny;
+const pocet = celkem && celkem > vsechny.length ? `${vsechny.length} z ${celkem}` : vsechny.length;
 ---
 {fotky.length > 0 && (
   <section class="card box galerie">
-    <h2>Fotogalerie <span class="muted">({fotky.length})</span></h2>
-    <div class="galerie-mrizka">
+    <h2>Fotogalerie <span class="muted">({pocet})</span></h2>
+    <div class:list={['galerie-mrizka', cela && 'galerie-radek']}>
       {fotky.map((f, i) => (
         <a href={f.src}><img src={f.nahled} alt={`${nazev}, fotka ${i + 1} z ${fotky.length}`} loading="lazy" decoding="async" /></a>
       ))}
     </div>
+    {cela && <a class="btn btn-tour galerie-cela" href={cela.url}>{cela.text}</a>}
     <dialog class="galerie-okno" aria-label={`Fotogalerie ${nazev}`}>
       <img alt="" />
       <button type="button" class="galerie-zavrit" aria-label="Zavřít">×</button>

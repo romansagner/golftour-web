@@ -5,6 +5,7 @@ import Pocasi from '../../components/Pocasi.astro';
 import { IKONY } from '../../lib/ikony';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
+import Galerie from '../../components/Galerie.astro';
 import { hcpZmena } from '../../lib/vykony';
 import RegistraceForm from '../../components/RegistraceForm.astro';
 import { data, dnes, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, skoreText, poradiText, type Turnaj } from '../../lib/db';
@@ -13,7 +14,9 @@ export async function getStaticPaths() {
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
 }
 const { t } = Astro.props as { t: Turnaj };
-const { turnaje, vysledky } = await data();
+const { turnaje, vysledky, galerie } = await data();
+// fotogalerie turnaje podle TURNAJ_GALLERY_ID (jen galerie s FLAG = Y a fotkami)
+const fotogalerie = galerie.find((g) => g.GAL_ID === Number(t.GALLERY_ID));
 const vTour = turnaje.filter((z) => z.tourIds.includes(t.TOUR_ID)) // předchozí/následující v rámci hlavní tour;
 const i = vTour.findIndex((z) => z.TURNAJ_ID === t.TURNAJ_ID);
 const pred = vTour[i - 1], po = vTour[i + 1];
@@ -106,6 +109,7 @@ const zalozky = [
         </div>
       )}
       {vysledkyZalozky.length > 0 && <Zalozky id="vysledky" nadpis="Výsledky" zalozky={vysledkyZalozky} />}
+      {fotogalerie && <Galerie fotky={fotogalerie.fotky} celkem={fotogalerie.celkem} nazev={nazevTurnaje(t)} cela={{ url: fotogalerie.url, text: 'Celá fotogalerie →' }} />}
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>

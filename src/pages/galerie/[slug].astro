@@ -1,0 +1,43 @@
+---
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import Galerie from '../../components/Galerie.astro';
+import HristeLogo from '../../components/HristeLogo.astro';
+import { data, datumDlouhe, type Galerie as FotoGalerie } from '../../lib/db';
+export async function getStaticPaths() {
+  const { galerie } = await data();
+  return galerie.map((g) => ({ params: { slug: g.url.split('/')[2] }, props: { g } }));
+}
+const { g } = Astro.props as { g: FotoGalerie };
+// kontakt fotografa: e-mail, web a telefon jako odkaz, ostatní prostý text
+const kontakt = (x: string) =>
+  /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x) ? `mailto:${x}`
+  : /^https?:\/\/\S+$/i.test(x) ? x
+  : /^(www\.)?[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(x) ? `https://${x}`
+  : /^\+?[\d\s]{9,}$/.test(x) ? `tel:${x.replace(/\s/g, '')}` : null;
+const f = g.fotograf;
+---
+<Base title={`${g.nadpis} – ${g.nazev}`} description={`Fotogalerie z turnaje ${g.nazev}, ${datumDlouhe(g.datum)}.`}>
+  <section class="hero hero-sm galerie-hero" style={`--fc:${g.tour.fg}`}><HeroSlides images={["home-3"]} tint={g.tour.bg} />
+    <div class="wrap">
+      <div class="crumbs"><a href="/galerie/">Fotogalerie</a> / <a href={g.tour.url}>{g.tour.NAZEV}</a></div>
+      <div class="turnaj-titul">
+        <HristeLogo h={g.hriste} size={88} />
+        <div>
+          <h1>{g.nadpis}</h1>
+          {g.turnaj && <a class="galerie-turnaj" href={g.turnaj.url}>{g.nazev}</a>}
+        </div>
+      </div>
+      {f && (
+        <div class="fotograf">
+          <span>Fotograf{f.jmeno && <>: <strong>{f.jmeno}</strong></>}</span>
+          {f.udaje.length > 0 && <span class="fotograf-udaje">{f.udaje.map((x) => { const u = kontakt(x); return u ? <a href={u}>{x}</a> : <span>{x}</span>; })}</span>}
+          {f.popis && <span style="white-space:pre-line">{f.popis}</span>}
+        </div>
+      )}
+    </div>
+  </section>
+  <div class="wrap tour-barvy" style={`--c:${g.tour.bg};--fc:${g.tour.fg};padding-top:40px;padding-bottom:72px`}>
+    <Galerie fotky={g.fotky} celkem={g.celkem} nazev={g.nazev} />
+  </div>
+</Base>

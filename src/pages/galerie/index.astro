@@ -1,0 +1,53 @@
+---
+// Přehled fotogalerií z turnajů (ccgt_GALLERY) s filtry rok a tour (TOUR_GROUP); zobrazuje se vždy jeden rok
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import GalerieCard from '../../components/GalerieCard.astro';
+import { data } from '../../lib/db';
+const { galerie } = await data();
+const roky = [...new Set(galerie.map((g) => g.rok))].sort((a, b) => b - a);
+const skupiny = [...new Map(galerie.map((g) => [g.tour.skupina, g.tour])).values()].sort((a, b) => a.SEQ - b.SEQ).map((t) => t.skupina);
+---
+<Base title="Fotogalerie" description="Fotogalerie z golfových turnajů GolfTour.cz podle ročníku a tour.">
+  <section class="hero hero-sm"><HeroSlides images={["home-3"]} /><div class="wrap"><h1>Fotogalerie</h1><p>Fotky z turnajů podle ročníku a tour.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px">
+    {galerie.length > 0 ? (
+      <>
+        <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false" style="margin-top:32px">
+          <label>Rok
+            <select name="rok">{roky.map((r) => <option value={r}>{r}</option>)}</select>
+          </label>
+          <label>Tour
+            <select name="group">
+              <option value="">Všechny tour</option>
+              {skupiny.map((s) => <option value={s}>{s}</option>)}
+            </select>
+          </label>
+          <button type="reset" class="f-reset">Zrušit filtry</button>
+        </form>
+        <h2 style="font-size:32px;margin:32px 0 18px" id="nadpis" aria-live="polite">Fotogalerie {roky[0]}</h2>
+        <div class="grid grid-4">{galerie.map((g) => <GalerieCard g={g} />)}</div>
+        <p class="muted empty" id="empty" hidden>Pro tento rok a tour zatím fotogalerie nejsou.</p>
+      </>
+    ) : <p class="muted empty">Fotogalerie zatím nejsou k dispozici.</p>}
+  </div>
+</Base>
+<script>
+  const form = document.getElementById('filtry') as HTMLFormElement | null;
+  function render() {
+    const f = new FormData(form!);
+    const rok = String(f.get('rok')), group = String(f.get('group') ?? '');
+    let n = 0;
+    document.querySelectorAll<HTMLElement>('.galerie-card').forEach((c) => {
+      const ok = c.dataset.rok === rok && (!group || c.dataset.group === group);
+      c.hidden = !ok; if (ok) n++;
+    });
+    document.getElementById('nadpis')!.textContent = `Fotogalerie ${rok}${group ? ` · ${group}` : ''}`;
+    document.getElementById('empty')!.hidden = n > 0;
+  }
+  if (form) {
+    form.addEventListener('change', render);
+    form.addEventListener('reset', () => setTimeout(render));
+    render();
+  }
+</script>
