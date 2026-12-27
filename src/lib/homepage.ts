@@ -1,5 +1,5 @@
 // Výpočty pro homepage (při sestavení webu)
-import { rokDatumu, type Hrac, type Soutez, type Turnaj } from './db';
+import { rokDatumu, type Galerie, type Hrac, type Soutez, type Turnaj } from './db';
 import { zebricek, type RadekZebricku } from './soutez';
 import { pocty } from './vykony';
 
@@ -11,6 +11,10 @@ const jeSerie = (skupina: string, serie: string) => skupina.trim().toUpperCase()
 export const nejblizsiSerie = (turnaje: Turnaj[], serie: string[], dnes: string): Turnaj[][] =>
   serie.map((s) => turnaje.filter((t) => jeSerie(t.tour.skupina, s) && (t.DATUM_DO ?? t.DATUM_OD) >= dnes).slice(0, 8))
     .filter((x) => x.length).sort((a, b) => a[0].DATUM_OD.localeCompare(b[0].DATUM_OD));
+
+/** Poslední fotogalerie každé série v daném roce, od nejnovější (galerie z db.ts jsou už seřazené od nejnovější). */
+export const posledniGalerie = (galerie: Galerie[], serie: string[], rok: number): Galerie[] =>
+  serie.flatMap((s) => galerie.find((g) => g.rok === rok && jeSerie(g.tour.skupina, s)) ?? []).sort((a, b) => b.datum.localeCompare(a.datum));
 
 /** Top 5 celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto v Top 5 nejsou. */
 export function leaderboardy(souteze: Soutez[], hraci: Hrac[], serie: string[], rok: number) {

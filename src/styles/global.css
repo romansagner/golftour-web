@@ -828,13 +828,21 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 @media (max-width:640px){.galerie-turnaj{font-size:18px}}
 
 /* homepage */
-.hero.hp-start{min-height:0}
+.hero.hp-start{min-height:0;background:#D6007A}
+.hp-start .cd-units>span{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.hp-start .cd-units small{color:#fff}
+.btn-bila{background:#fff;color:var(--ink)}.btn-bila:hover{background:var(--ink);color:#fff}
+/* paralax: fotka stojí na místě a blok po ní přejíždí. clip-path + fixed funguje i na iPhonu, kde background-attachment:fixed ne */
+.hp-paralax{position:relative;clip-path:inset(0);color:#fff;background:var(--ink)}
+.hp-paralax-foto{position:fixed;inset:0;background-size:cover;background-position:center}
+.hp-paralax-foto::after{content:'';position:absolute;inset:0;background:rgba(14,42,31,.45)}
+.hp-paralax .wrap{position:relative}
+.hp-paralax h2{font-size:40px;margin-bottom:28px;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.hp-paralax-foto{position:absolute}}
 .hp-start .wrap{padding-top:36px;padding-bottom:36px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px}
 .hp-start h1{font-size:44px;max-width:none}
 .hp-start .cd-units>span{min-width:88px;padding:10px 14px}
 .hp-start .cd-units b{font-size:40px}.hp-start .cd-units small{font-size:13px}
 .hp-vse{font-weight:600}
-.hp-navazuje{padding-top:0}
 .hp-turnaj{display:grid;grid-template-rows:1fr auto;gap:12px}.hp-turnaj[hidden]{display:none}
 .hp-tour{font-weight:600;font-size:15px;padding:0 4px}
 .hp-loga{display:flex;flex-direction:column;align-items:center;gap:28px}
@@ -872,7 +880,7 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .hp-staty+.hp-staty{margin-top:14px}
 .hp-staty div{padding:20px 18px;border-radius:16px}
 .hp-staty dd{font-size:32px}.hp-staty dt{font-size:14px;margin-top:4px}
-.hp-staty-1 div{background:var(--lime)}
+.hp-staty-1 div{background:var(--lime);color:var(--ink)}
 .hp-staty-2 div{background:var(--green);color:#fff}
 .hp-partner{background:var(--green);color:#fff}
 .hp-partner .wrap{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:space-between}
@@ -883,7 +891,7 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 @media (max-width:640px){
   .hp-start h1{font-size:30px}
   .hp-start .cd-units>span{min-width:68px;padding:8px 6px}.hp-start .cd-units b{font-size:28px}
-  .hp-cisla h2,.hp-partner h2,.hp-loga h2{font-size:30px}
+  .hp-cisla h2,.hp-partner h2,.hp-loga h2,.hp-paralax h2{font-size:30px}
   .hp-cisla dl{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hp-staty{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hp-staty+.hp-staty{margin-top:10px}
   .hp-staty div{padding:16px 14px}.hp-staty dd{font-size:28px}

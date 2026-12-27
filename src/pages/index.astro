@@ -8,10 +8,11 @@ import GalerieCard from '../components/GalerieCard.astro';
 import nastaveni from '../data/homepage.json';
 import novinky from '../data/novinky.json';
 import { data, dnes, datumKratke } from '../lib/db';
-import { leaderboardy, nejblizsiSerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
+import { leaderboardy, nejblizsiSerie, posledniGalerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
 const { rokOd, rokSezony, rokVysledku, start, serie } = nastaveni;
 const d = await data();
-const { turnaje, slidy, galerie } = d;
+const { turnaje, slidy } = d;
+const galerie = posledniGalerie(d.galerie, serie, rokVysledku);
 const prvni = turnaje.find((t) => t.DATUM_OD === start);
 const nejblizsi = nejblizsiSerie(turnaje, serie, dnes());
 const zebricky = leaderboardy(d.souteze, d.hraci, serie, rokVysledku);
@@ -35,7 +36,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
         </span>
         <span class="cd-msg" hidden></span>
       </div>
-      <a class="btn btn-lime" href="/kalendar/">Kalendář turnajů</a>
+      <a class="btn btn-bila" href="/kalendar/">Kalendář turnajů</a>
     </div>
   </section>
 
@@ -67,7 +68,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 
   <section class="section hp-cisla">
     <div class="wrap">
-      <h2>Golf Tour v číslech</h2>
+      <h2>Golf Tour v číslech od roku {rokOd}</h2>
       <dl>{celkem.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
     </div>
   </section>
@@ -84,16 +85,19 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
     </div>
   </section>}
 
-  <section class="section wrap hp-navazuje">
-    <div class="section-head"><h2>Statistiky {rokVysledku}</h2></div>
-    {rok.map((radek, i) => (
-      <dl class={`hp-staty hp-staty-${i + 1}`}>{radek.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
-    ))}
+  <section class="section hp-paralax">
+    <div class="hp-paralax-foto" style="background-image:url('/img/slider/hriste.jpg')" aria-hidden="true"></div>
+    <div class="wrap">
+      <h2>Statistiky {rokVysledku}</h2>
+      {rok.map((radek, i) => (
+        <dl class={`hp-staty hp-staty-${i + 1}`}>{radek.map(([popis, n]) => <div><dt>{popis}</dt><dd>{cislo(n)}</dd></div>)}</dl>
+      ))}
+    </div>
   </section>
 
-  {galerie.length > 0 && <section class="section wrap hp-navazuje">
-    <div class="section-head"><h2>Fotogalerie</h2><a class="hp-vse" href="/galerie/">Všechny galerie →</a></div>
-    <div class="grid grid-4 hp-posun">{galerie.slice(0, 4).map((g) => <GalerieCard g={g} />)}</div>
+  {galerie.length > 0 && <section class="section wrap">
+    <div class="section-head"><h2>Nejnovější fotogalerie</h2><a class="hp-vse" href="/galerie/">Všechny galerie →</a></div>
+    <div class="grid grid-4 hp-posun">{galerie.map((g) => <GalerieCard g={g} />)}</div>
   </section>}
 
   <section class="section hp-partner">
