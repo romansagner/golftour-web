@@ -60,8 +60,8 @@ export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: n
   celkem: number;
   /** ccgt_LOOKUP, LU_TYPE = foto, LU_NUM1 = GAL_FOTO_ID; null = fotograf není vyplněný */
   fotograf: Fotograf | null; }
-/** jmeno = LU_TXT1, udaje = LU_TXT2 a LU_TXT3 (info, kontakt), popis = LU_TEXT1 */
-export interface Fotograf { jmeno: string | null; udaje: string[]; popis: string | null; }
+/** jmeno = LU_TXT1, udaje = LU_TXT2, LU_TXT3 a LU_TEXT1 (info, kontakt; text nebo HTML odkaz) */
+export interface Fotograf { jmeno: string | null; udaje: string[]; }
 
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -505,8 +505,10 @@ async function load() {
     const fotografove = new Map<number, Fotograf>();
     for (const r of l0.map(bezPrefixu('LU')).filter(jeY)) {
       if (String(r.TYPE ?? '').trim().toLowerCase() !== 'foto' || !kladne(r.NUM1)) continue;
-      const f = { jmeno: txt(r.TXT1), udaje: [txt(r.TXT2), txt(r.TXT3)].filter((x) => x !== null), popis: txt(r.TEXT1) };
-      if (f.jmeno || f.udaje.length || f.popis) fotografove.set(Number(r.NUM1), f);
+      // "-" = nevyplněno
+      const pole = (v: unknown) => (/^[-–—\s]*$/.test(String(v ?? '')) ? null : txt(v));
+      const f = { jmeno: pole(r.TXT1), udaje: [r.TXT2, r.TXT3, r.TEXT1].map(pole).filter((x) => x !== null) };
+      if (f.jmeno || f.udaje.length) fotografove.set(Number(r.NUM1), f);
     }
     const galerie = g0.map(bezPrefixu('GAL')).filter(jeY).flatMap((r): Galerie[] => {
       const turnaj = zById.get(Number(r.TURNAJ_ID)) ?? null;
