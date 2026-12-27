@@ -1,0 +1,10 @@
+---
+import { datumKratke } from '../lib/db';
+import type { Clanek } from '../lib/novinky';
+interface Props { c: Clanek; }
+const { c } = Astro.props;
+---
+<a class="card novinka" href={c.odkaz}>
+  <span class="novinka-foto"><img src={c.foto} alt="" loading="lazy" decoding="async" />{c.ukazka && <span class="pill">UKÁZKA</span>}</span>
+  <span class="novinka-text"><time class="muted" datetime={c.datum}>{datumKratke(c.datum)}</time><strong>{c.nadpis}</strong><span>{c.perex}</span></span>
+</a>
