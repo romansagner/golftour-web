@@ -1,0 +1,21 @@
+---
+// Dekorativní čárová grafika na pozadí sekce: svazky jemných křivek, které plynule přecházejí z jedné do druhé.
+// Rodič musí mít position:relative; barvu linek určuje color, sílu průhlednost v .krivky.
+interface Props { varianta?: 'vlny' | 'vrstevnice'; }
+const { varianta = 'vlny' } = Astro.props;
+type Krivka = number[]; // M x y C x y x y x y, S x y x y …
+// [první křivka svazku, poslední křivka, počet linek]; plátno 1440 × 400
+const SVAZKY: Record<string, [Krivka, Krivka, number][]> = {
+  vlny: [
+    [[-20, 330, 260, 60, 470, 420, 760, 230, 1180, -60, 1460, 120], [-20, 120, 220, 330, 520, 40, 820, 300, 1240, 380, 1460, 250], 16],
+  ],
+  vrstevnice: [
+    [[-20, 60, 240, 210, 420, -80, 700, 70, 1120, 260, 1460, 30], [-20, 390, 300, 180, 560, 480, 860, 300, 1160, 190, 1460, 400], 18],
+  ],
+};
+const cesty = SVAZKY[varianta].flatMap(([a, b, n]) => Array.from({ length: n }, (_, i) => {
+  const k = a.map((x, j) => Math.round(x + ((b[j] - x) * i) / (n - 1)));
+  return `M${k[0]} ${k[1]}C${k.slice(2, 8).join(' ')}S${k.slice(8).join(' ')}`;
+}));
+---
+<svg class="krivky" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d={cesty.join('')} /></svg>
