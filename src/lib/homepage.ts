@@ -21,11 +21,11 @@ export const fotkaTurnaje = (t: Turnaj, galerie: Galerie[]): Fotka | null =>
 export const posledniGalerie = (galerie: Galerie[], serie: string[], rok: number): Galerie[] =>
   serie.flatMap((s) => galerie.find((g) => g.rok === rok && jeSerie(g.tour.skupina, s)) ?? []).sort((a, b) => b.datum.localeCompare(a.datum));
 
-/** Top 5 celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto v Top 5 nejsou. */
+/** Žebříčky celoročních soutěží jednotlivých sérií; organizátoři jsou mimo pořadí, proto tu nejsou. */
 export function leaderboardy(souteze: Soutez[], hraci: Hrac[], serie: string[], rok: number) {
   return serie.flatMap((s): { soutez: Soutez; serie: string; radky: RadekZebricku[] }[] => {
     const soutez = souteze.find((x) => x.ROK === rok && x.toury.length === 1 && jeSerie(x.toury[0].skupina, s));
-    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null).slice(0, 5);
+    const radky = soutez && zebricek(soutez, hraci)?.radky.filter((r) => r.poradi != null);
     return soutez && radky?.length ? [{ soutez, serie: soutez.toury[0].kod, radky }] : [];
   });
 }

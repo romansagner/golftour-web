@@ -1,0 +1,13 @@
+---
+// Přehled všech článků, na homepage jsou jen čtyři nejnovější
+import HeroSlides from '../components/HeroSlides.astro';
+import Base from '../layouts/Base.astro';
+import NovinkaCard from '../components/NovinkaCard.astro';
+import { clanky } from '../lib/novinky';
+---
+<Base title="Novinky" description="Novinky a články ze světa Golf Tour: turnaje, výsledky a dění kolem sérií.">
+  <section class="hero hero-sm"><HeroSlides images={["home-2"]} /><div class="wrap"><h1>Novinky</h1><p>Všechny články o turnajích, výsledcích a dění kolem Golf Tour.</p></div></section>
+  <section class="section wrap">
+    {clanky.length > 0 ? <div class="grid grid-4">{clanky.map((c) => <NovinkaCard c={c} />)}</div> : <p class="muted empty">Zatím tu nejsou žádné články.</p>}
+  </section>
+</Base>

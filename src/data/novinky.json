@@ -1,5 +1,5 @@
 {
-  "_popis": "Novinky na homepage, zobrazí se 8 nejnovějších. ukazka = true: vzorový článek (na kartě je štítek UKÁZKA), po dodání skutečných článků smazat.",
+  "_popis": "Novinky: na homepage se zobrazí 4 nejnovější, na stránce /novinky/ všechny. ukazka = true: vzorový článek (na kartě je štítek UKÁZKA), po dodání skutečných článků smazat.",
   "clanky": [
     {
       "datum": "2026-12-27",
