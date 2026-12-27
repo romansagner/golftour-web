@@ -1,0 +1,76 @@
+---
+// Naši partneři na homepage: 1. řádek karusel hlavních partnerů (typ 2), 2. a 3. řádek běžící pás partnerů tour (typ 4) a produktových partnerů (typ 5)
+import type { Partner } from '../lib/db';
+import PartnerLogo from './PartnerLogo.astro';
+interface Props { partneri: Partner[]; }
+const { partneri } = Astro.props;
+// partner zapsaný na víc řádcích (např. pro další ročník) je v řádku jen jednou
+const typ = (n: number) => [...new Map(partneri.filter((p) => p.typ === n).map((p) => [p.logo ?? p.nazev, p] as const)).values()];
+const hlavni = typ(2);
+// sada se opakuje tolikrát, aby pás vyplnil i obrazovku širokou 4 000 px (dlaždice má na mobilu 136 px)
+const pasy = [{ nazev: 'Partneři tour', loga: typ(4) }, { nazev: 'Produktoví partneři', loga: typ(5) }].filter((x) => x.loga.length)
+  .map((x) => ({ ...x, kopie: Math.ceil(4000 / (x.loga.length * 136)) + 1 }));
+---
+{(hlavni.length > 0 || pasy.length > 0) && <section class="section hp-partneri" data-partneri>
+  <div class="wrap" style="width:100%">
+    <div class="section-head">
+      <h2>Naši partneři</h2>
+      <button type="button" class="partneri-pauza" data-pauza aria-label="Zastavit pohyb log"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico-pauza" d="M8 5v14M16 5v14" /><path class="ico-hrat" d="M8 5l11 7-11 7z" /></svg></button>
+    </div>
+  </div>
+  {hlavni.length > 0 && <div class="wrap" style="width:100%"><div class="karusel" role="group" aria-label="Hlavní partneři">
+    <button type="button" class="karusel-sipka vlevo" data-krok="-1" aria-label="Předchozí partneři" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <ul>{hlavni.map((p) => <li><PartnerLogo p={p} /></li>)}</ul>
+    <button type="button" class="karusel-sipka vpravo" data-krok="1" aria-label="Další partneři" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+  </div></div>}
+  {pasy.map((x, i) => (
+    <div class:list={['pas', i % 2 === 1 && 'opacne']} role="group" aria-label={x.nazev} style={`--kopie:${x.kopie};--trvani:${x.loga.length * 3}s`}>
+      <div class="pas-draha">{Array.from({ length: x.kopie }, (_, k) => <ul aria-hidden={k > 0 ? 'true' : undefined}>{x.loga.map((p) => <li><PartnerLogo p={p} kopie={k > 0} /></li>)}</ul>)}</div>
+    </div>
+  ))}
+</section>}
+
+<script>
+  const INTERVAL = 3500;
+  const blok = document.querySelector<HTMLElement>('[data-partneri]');
+  if (blok) {
+    const pauza = blok.querySelector<HTMLElement>('[data-pauza]')!;
+    const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stop = klid;
+    const nastav = (v: boolean) => { stop = v; blok.classList.toggle('stoji', v); pauza.setAttribute('aria-label', v ? 'Spustit pohyb log' : 'Zastavit pohyb log'); };
+    pauza.addEventListener('click', () => nastav(!stop));
+    nastav(stop);
+    // s omezeným pohybem se nic nehýbe samo, tlačítko by nemělo co spustit
+    pauza.hidden = klid;
+
+    const karusel = blok.querySelector<HTMLElement>('.karusel');
+    if (karusel) {
+      const pas = karusel.querySelector('ul')!;
+      const sipky = [...karusel.querySelectorAll<HTMLElement>('[data-krok]')];
+      const konec = () => pas.scrollWidth - pas.clientWidth;
+      const jdi = (krok: number) => {
+        const li = pas.children, sirka = li.length > 1 ? (li[1] as HTMLElement).offsetLeft - (li[0] as HTMLElement).offsetLeft : pas.clientWidth;
+        const x = pas.scrollLeft, naKonci = x >= konec() - 2, naZacatku = x <= 2;
+        pas.scrollTo({ left: krok > 0 && naKonci ? 0 : krok < 0 && naZacatku ? konec() : x + krok * sirka, behavior: klid ? 'auto' : 'smooth' });
+      };
+      const vejdeSe = () => sipky.forEach((s) => { s.hidden = konec() <= 2; });
+      vejdeSe();
+      addEventListener('resize', vejdeSe);
+      let naposled = 0;
+      const ruka = () => { naposled = Date.now(); };
+      sipky.forEach((s) => s.addEventListener('click', () => { ruka(); jdi(Number(s.dataset.krok)); }));
+      pas.addEventListener('touchstart', ruka, { passive: true });
+      pas.addEventListener('touchend', ruka, { passive: true });
+      setInterval(() => {
+        const zaneprazdneny = karusel.matches(':hover') || !!karusel.querySelector(':focus-visible') || Date.now() - naposled < 2 * INTERVAL;
+        if (!stop && !document.hidden && !zaneprazdneny) jdi(1);
+      }, INTERVAL);
+    }
+
+    // klávesnice: pás se zastaví a posune na vybrané logo
+    blok.querySelectorAll<HTMLElement>('.pas').forEach((p) => {
+      p.addEventListener('focusin', (e) => { const a = e.target as HTMLElement; if (a.matches(':focus-visible')) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+      p.addEventListener('focusout', () => setTimeout(() => { if (!p.querySelector(':focus-visible')) p.scrollLeft = 0; }));
+    });
+  }
+</script>

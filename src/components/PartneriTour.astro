@@ -1,0 +1,23 @@
+---
+// Partneři na stránce tour v sekcích podle PART_TYP; prázdná sekce se nezobrazí
+import type { Partner } from '../lib/db';
+import PartnerLogo from './PartnerLogo.astro';
+interface Props { partneri: Partner[]; }
+const { partneri } = Astro.props;
+const TYPY = [
+  { typ: 1, jeden: 'Titulární partner tour', vic: 'Titulární partneři tour', trida: 'titulni' },
+  { typ: 2, jeden: 'Hlavní partner tour', vic: 'Hlavní partneři tour', trida: 'velka' },
+  { typ: 3, jeden: 'Oficiální partner tour', vic: 'Oficiální partneři tour', trida: 'velka' },
+  { typ: 4, jeden: 'Partner tour', vic: 'Partneři tour', trida: '' },
+  { typ: 5, jeden: 'Produktový partner', vic: 'Produktoví partneři', trida: '' },
+];
+const sekce = TYPY.map((t) => ({ ...t, loga: partneri.filter((p) => p.typ === t.typ) })).filter((t) => t.loga.length);
+---
+{sekce.length > 0 && <div class="section wrap partneri-tour">
+  {sekce.map((s) => (
+    <section>
+      <h2>{s.loga.length === 1 ? s.jeden : s.vic}</h2>
+      <ul class={s.trida}>{s.loga.map((p) => <li><PartnerLogo p={p} /></li>)}</ul>
+    </section>
+  ))}
+</div>}

@@ -1,0 +1,8 @@
+---
+// Logo partnera s proklikem na jeho web na nové kartě; bez adresy jen logo, bez souboru loga název
+import type { Partner } from '../lib/db';
+interface Props { p: Partner; kopie?: boolean; }
+const { p, kopie = false } = Astro.props;
+const Tag = p.web ? 'a' : 'span';
+---
+<Tag class:list={['partner-logo', !p.logo && 'partner-text']} title={p.nazev} {...(p.web ? { href: p.web, target: '_blank', rel: 'noopener', tabindex: kopie ? -1 : undefined } : {})}>{p.logo ? <img src={p.logo} width="302" height="208" alt={p.nazev} loading="lazy" decoding="async" /> : p.nazev}</Tag>

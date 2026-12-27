@@ -2,6 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
+import PartneriTour from '../../../components/PartneriTour.astro';
 import Zalozky from '../../../components/Zalozky.astro';
 import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
 import { IKONY } from '../../../lib/ikony';
@@ -11,7 +12,8 @@ export async function getStaticPaths() {
   return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
 }
 const { tour } = Astro.props as { tour: Tour };
-const { turnaje, tours, souteze } = await data();
+const { turnaje, tours, souteze, partneri } = await data();
+const partneriTour = partneri.filter((p) => p.tourIds.includes(tour.TOUR_ID));
 const soutezeTour = souteze.filter((x) => x.toury.includes(tour));
 const list = turnaje.filter((z) => z.tourIds.includes(tour.TOUR_ID));
 const rocnik = Number(tour.ROCNIK) > 0 ? Number(tour.ROCNIK) : null;
@@ -149,6 +151,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       )}
     </aside>
   </div>
+  <PartneriTour partneri={partneriTour} />
 </Base>
 <script>
   import { vytvorMapu, type BodHriste } from '../../../lib/mapaHrist';
