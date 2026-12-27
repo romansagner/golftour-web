@@ -1,5 +1,9 @@
 ---
 import '../styles/global.css';
+import Socialni from '../components/Socialni.astro';
+import kontakt from '../data/kontakt.json';
+import { tel, telHref } from '../lib/telefon';
+const { firma } = kontakt;
 interface Props { title: string; description?: string; }
 const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. Kalendář, registrace, výsledky a žebříčky. Pořádáme od roku 2008.' } = Astro.props;
 const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a turnaje' : `${title} | GolfTour.cz`;
@@ -50,13 +54,21 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
     <slot />
     <footer class="site-footer">
       <div class="wrap">
-        <div>
-          <div class="brand"><b>GolfTour<span>.cz</span></b></div>
-          <p>© 2008–{new Date().getFullYear()} Epicon s.r.o.</p>
+        <div class="pata-blok">
+          <a class="brand" href="/"><img src="/img/GT_logo_no1tig_flat___white_fafafa.png" width="602" height="263" alt="GolfTour.cz" loading="lazy" /></a>
+          <p>Golfové tour a turnaje od roku 2008.</p>
         </div>
-        <nav aria-label="Patička" style="display:flex;gap:20px;flex-wrap:wrap">
+        <nav class="pata-blok pata-menu" aria-label="Patička">
           {nav.map(([href, label]) => <a href={href} {...ext(href)}>{label}</a>)}
         </nav>
+        <div class="pata-blok">
+          <strong>{firma.Osoba}</strong>
+          <a href={`mailto:${firma.Email}`}>{firma.Email}</a>
+          <a href={telHref(firma.Mobil)}>{tel(firma.Mobil)}</a>
+          <span>Epicon s.r.o., {firma.Adresa}</span>
+        </div>
+        <div class="pata-blok"><strong>Sledujte nás</strong><Socialni /></div>
+        <p class="pata-copy">© 2008–{new Date().getFullYear()} Epicon s.r.o.</p>
       </div>
     </footer>
     <script>
