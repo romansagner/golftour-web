@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import NovinkaCard from '../components/NovinkaCard.astro';
 import Krivky from '../components/Krivky.astro';
 import TurnajFotoCard from '../components/TurnajFotoCard.astro';
+import PartneriHomepage from '../components/PartneriHomepage.astro';
 import GalerieCard from '../components/GalerieCard.astro';
 import nastaveni from '../data/homepage.json';
 import { data, dnes } from '../lib/db';
@@ -109,10 +110,12 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
     </div>
   </section>
 
-  <section class="section wrap hp-loga">
+  <PartneriHomepage partneri={d.partneri} />
+  {/* záloha, dokud v databázi není tabulka ccgt_PARTNER */}
+  {d.partneri.length === 0 && <section class="section wrap hp-loga">
     <h2>Naši partneři</h2>
     <img src="/img/partner/partneri_2026_v1.webp" width="1500" height="3036" alt="Loga partnerů Golf Tour 2026" loading="lazy" decoding="async" />
-  </section>
+  </section>}
 </Base>
 <script>
   import { odpocet } from '../lib/odpocet';

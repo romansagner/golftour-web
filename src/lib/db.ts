@@ -54,6 +54,9 @@ export interface Soutez { SOUTEZ_ID: number; NAZEV: string; ROK: number; POPIS: 
 /** Slide hlavního slideru na homepage (ccgt_SLIDER). Bez buttonu je odkazem celý slide. */
 export interface Slide { SLIDER_ID: number; nadpis1: string | null; nadpis2: string | null; obrazek: string; link: string | null; button: string | null; }
 
+/** Partner tour (ccgt_PARTNER). Seznam je seřazený podle typu a uvnitř typu podle KREDIT sestupně; samotný KREDIT je interní a na web se nepředává. */
+export interface Partner { PART_ID: number; nazev: string; typ: number; tourIds: number[]; logo: string | null; web: string | null; }
+
 /** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
 export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
   /** název a hřiště do karty a záhlaví (z turnaje, bez turnaje nadpis galerie) */
@@ -284,7 +287,7 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -511,6 +514,16 @@ async function load() {
       const obr = obrazek(r.FILE);
       return obr ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
     });
+    // partneři tour (ccgt_PARTNER): jen FLAG = Y; bez tabulky web funguje dál bez partnerů
+    let pa0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_PARTNER'); pa0 = x as any[]; }
+    catch { console.warn('[partner] tabulka ccgt_PARTNER není k dispozici'); }
+    const partneri = pa0.map(bezPrefixu('PART')).filter((r) => jeY(r) && txt(r.NAZEV))
+      .sort((a, b) => Number(a.TYP) - Number(b.TYP) || Number(b.KREDIT ?? 0) - Number(a.KREDIT ?? 0) || Number(a.PART_ID) - Number(b.PART_ID))
+      .map((r): Partner => {
+        const soubor = txt(r.LOGO_FILE)?.split(/[\\/]/).pop();
+        return { PART_ID: Number(r.PART_ID), nazev: txt(r.NAZEV)!, typ: Number(r.TYP), tourIds: (String(r.TOUR_IDS ?? '').match(/\d+/g) ?? []).map(Number), logo: soubor ? obrazek(`partner/logo/${soubor}`) : null, web: odkaz(r.WEB) };
+      });
     // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií
     let g0: any[] = [], l0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_GALLERY'); g0 = x as any[]; }
@@ -540,7 +553,7 @@ async function load() {
         url: `/galerie/${r.GAL_ID}-${slugify(`${tour.kod} ${turnaj?.hriste?.NAZEV ?? ''} ${den}`)}/` }];
     }).sort((a, b) => b.datum.localeCompare(a.datum) || b.GAL_ID - a.GAL_ID);
     if (chybiFotograf.size) console.warn(`[galerie] fotograf není v ccgt_LOOKUP (LU_TYPE = foto): LU_NUM1 = ${[...chybiFotograf].join(', ')}`);
-    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie };
+    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie, partneri };
   } finally {
     await conn.end();
   }
