@@ -1,0 +1,98 @@
+---
+// Hlavní slider na homepage (ccgt_SLIDER). Grafika 1440 × 567 se zobrazuje celá, bez ořezu a ztmavení;
+// na širších obrazovkách je uprostřed a okraje vyplní její rozmazaná kopie.
+import type { Slide } from '../lib/db';
+interface Props { slidy: Slide[]; }
+const { slidy } = Astro.props;
+const vic = slidy.length > 1;
+// na mobilu je text pod obrázkem, protože grafika je tam jen asi 150 px vysoká
+const maText = (s: Slide) => !!(s.nadpis1 || s.nadpis2 || (s.button && s.link));
+const popis = (s: Slide, i: number) => [s.nadpis1, s.nadpis2].filter(Boolean).join(' – ') || `Golf Tour, slide ${i + 1}`;
+const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i.test(href) ? { target: '_blank', rel: 'noopener' } : {});
+---
+<section class="slider" aria-roledescription="carousel" aria-label="Aktuality Golf Tour" data-slider>
+  <div class="slider-okno">
+    {slidy.map((s, i) => {
+      const celyOdkaz = s.link && !s.button;
+      const Tag = celyOdkaz ? 'a' : 'div';
+      return (
+        <div class:list={['slide', i === 0 && 'aktivni']} role="group" aria-roledescription="slide" aria-label={`${i + 1} z ${slidy.length}`} data-slide>
+          <div class="slide-pozadi" style={`background-image:url("${s.obrazek}")`} />
+          <Tag class="slide-obsah" {...(celyOdkaz ? { href: s.link!, ...cil(s.link!) } : {})}>
+            <img src={s.obrazek} width="1440" height="567" alt={s.nadpis1 || s.nadpis2 ? '' : popis(s, i)} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
+            {maText(s) && (
+              <div class="slide-text">
+                {s.nadpis1 && <p class="slide-nadpis1">{s.nadpis1}</p>}
+                {s.nadpis2 && <p class="slide-nadpis2">{s.nadpis2}</p>}
+                {s.button && s.link && <a class="btn btn-lime" href={s.link} {...cil(s.link)}>{s.button}</a>}
+              </div>
+            )}
+          </Tag>
+        </div>
+      );
+    })}
+    {vic && (
+      <Fragment>
+        <button type="button" class="slider-sipka vlevo" data-krok="-1" aria-label="Předchozí slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button type="button" class="slider-sipka vpravo" data-krok="1" aria-label="Další slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      </Fragment>
+    )}
+  </div>
+  {vic && (
+    <div class="slider-ovladani">
+      {slidy.map((_, i) => <button type="button" class="slider-tecka" data-na={i} aria-label={`Slide ${i + 1}`} aria-current={i === 0 ? 'true' : undefined} />)}
+      <button type="button" class="slider-pauza" data-pauza aria-label="Zastavit střídání">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico-pauza" d="M8 5v14M16 5v14" /><path class="ico-hrat" d="M8 5l11 7-11 7z" /></svg>
+      </button>
+    </div>
+  )}
+</section>
+
+<script>
+  const INTERVAL = 6000;
+  document.querySelectorAll<HTMLElement>('[data-slider]').forEach((el) => {
+    const slidy = [...el.querySelectorAll<HTMLElement>('[data-slide]')];
+    const tecky = [...el.querySelectorAll<HTMLElement>('[data-na]')];
+    const pauza = el.querySelector<HTMLElement>('[data-pauza]');
+    if (slidy.length < 2 || !pauza) return;
+    let ted = 0, casovac = 0, kurzor = false;
+    let stop = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const naplanuj = () => {
+      clearTimeout(casovac);
+      const klavesnice = el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
+      if (!stop && !kurzor && !klavesnice && !document.hidden) casovac = window.setTimeout(() => jdi(ted + 1), INTERVAL);
+    };
+    const jdi = (n: number) => {
+      ted = (n + slidy.length) % slidy.length;
+      slidy.forEach((s, i) => s.classList.toggle('aktivni', i === ted));
+      tecky.forEach((t, i) => (i === ted ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+      naplanuj();
+    };
+    const nastavPauzu = (v: boolean) => {
+      stop = v;
+      el.classList.toggle('stoji', v);
+      pauza.setAttribute('aria-label', v ? 'Spustit střídání' : 'Zastavit střídání');
+      naplanuj();
+    };
+
+    el.querySelectorAll<HTMLElement>('[data-krok]').forEach((b) => b.addEventListener('click', () => jdi(ted + Number(b.dataset.krok))));
+    tecky.forEach((t) => t.addEventListener('click', () => jdi(Number(t.dataset.na))));
+    pauza.addEventListener('click', () => nastavPauzu(!stop));
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { kurzor = true; naplanuj(); } });
+    el.addEventListener('pointerleave', () => { kurzor = false; naplanuj(); });
+    el.addEventListener('focusin', naplanuj);
+    el.addEventListener('focusout', () => setTimeout(naplanuj));
+    document.addEventListener('visibilitychange', naplanuj);
+
+    // přejetí prstem doleva / doprava
+    let x = 0, y = 0;
+    el.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) jdi(ted + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    nastavPauzu(stop);
+  });
+</script>

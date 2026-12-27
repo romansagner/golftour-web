@@ -769,3 +769,41 @@ table.zebricek tr:has(.z-logo) td{vertical-align:middle}
   .jamky-extremy div{padding:12px}
   .rekordy li{grid-template-columns:68px minmax(0,1fr);gap:12px}
 }
+
+/* hlavní slider na homepage (ccgt_SLIDER) */
+.slider{position:relative;background:var(--ink);color:#fff}
+.slider-okno{position:relative;display:grid;overflow:hidden}
+.slide{grid-area:1/1;position:relative;visibility:hidden;opacity:0;transition:opacity .6s,visibility 0s .6s}
+.slide.aktivni{visibility:visible;opacity:1;transition:opacity .6s,visibility 0s}
+.slide-pozadi{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.7);display:none}
+@media (min-width:1441px){.slide-pozadi{display:block}}
+.slide-obsah{display:block;position:relative;max-width:1440px;margin:0 auto;color:#fff;text-decoration:none}
+.slide-obsah:hover{color:#fff}
+.slide-obsah img{display:block;width:100%;height:auto;aspect-ratio:1440/567;object-fit:cover}
+a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
+.slide-text{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:12px;padding:24px 84px 64px;background:linear-gradient(0deg,rgba(14,42,31,.85) 0%,rgba(14,42,31,.45) 45%,transparent 75%)}
+.slide-text p{margin:0;max-width:820px}
+.slide-nadpis1{font:700 clamp(28px,4vw,56px)/1.1 'Space Grotesk',sans-serif}
+.slide-nadpis2{font-size:clamp(16px,1.5vw,20px)}
+.slider-sipka{position:absolute;top:50%;translate:0 -50%;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(14,42,31,.6);color:#fff;cursor:pointer;display:grid;place-items:center}
+.slider-sipka.vlevo{left:18px}.slider-sipka.vpravo{right:18px}
+.slider-sipka:hover{background:var(--ink);color:var(--lime)}
+.slider svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.slider button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.slider-ovladani{position:absolute;left:50%;bottom:6px;translate:-50% 0;display:flex;align-items:center;padding:0 8px;border-radius:999px;background:rgba(14,42,31,.6)}
+.slider-tecka{width:28px;height:32px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.slider-tecka::before{content:'';width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.55)}
+.slider-tecka:hover::before{background:#fff}
+.slider-tecka[aria-current]::before{background:var(--lime);width:12px;height:12px}
+.slider-pauza{width:32px;height:32px;padding:0;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center}
+.slider-pauza svg{width:16px;height:16px}
+.slider-pauza .ico-hrat{display:none;fill:currentColor}
+.slider.stoji .ico-pauza{display:none}.slider.stoji .ico-hrat{display:block}
+.hero.hero-pod-sliderem{min-height:0}
+@media (max-width:700px){
+  .slide-text{position:static;padding:16px 20px 8px;gap:8px;background:none}
+  .slide-nadpis1{font-size:24px}
+  .slider-sipka{display:none}
+  .slider-ovladani{position:static;translate:none;justify-content:center;background:none;padding:4px 0}
+}
+@media (prefers-reduced-motion:reduce){.slide,.slide.aktivni{transition:none}}
