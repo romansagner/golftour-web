@@ -1,0 +1,7 @@
+---
+// Box s datem přes fotku karty: 28.4. a pod tím rok
+import { rokDatumu, terminBezRoku } from '../lib/db';
+interface Props { od: string; konec?: string | null; }
+const { od, konec = null } = Astro.props;
+---
+<span class="datum-na-fotce"><b>{terminBezRoku(od, konec)}</b><span>{rokDatumu(od)}</span></span>

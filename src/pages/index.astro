@@ -95,7 +95,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 
   {galerie.length > 0 && <section class="section wrap">
     <div class="section-head"><h2>Nejnovější fotogalerie</h2><a class="hp-vse" href="/galerie/">Všechny galerie →</a></div>
-    <div class="grid grid-4 hp-posun">{galerie.map((g) => <GalerieCard g={g} />)}</div>
+    <div class="grid grid-4 hp-posun">{galerie.map((g) => <GalerieCard g={g} datumNaFotce />)}</div>
   </section>}
 
   <section class="section hp-partner">
