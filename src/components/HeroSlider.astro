@@ -1,5 +1,5 @@
 ---
-// Hlavní slider na homepage (ccgt_SLIDER). Grafika 1440 × 567 se zobrazuje celá, bez ořezu a ztmavení;
+// Hlavní slider na homepage (ccgt_SLIDER). Grafika 1920 × 756 se zobrazuje celá, bez ořezu a ztmavení;
 // na širších obrazovkách je uprostřed a okraje vyplní její rozmazaná kopie.
 import type { Slide } from '../lib/db';
 interface Props { slidy: Slide[]; }
@@ -19,7 +19,7 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
         <div class:list={['slide', i === 0 && 'aktivni']} role="group" aria-roledescription="slide" aria-label={`${i + 1} z ${slidy.length}`} data-slide>
           <div class="slide-pozadi" style={`background-image:url("${s.obrazek}")`} />
           <Tag class="slide-obsah" {...(celyOdkaz ? { href: s.link!, ...cil(s.link!) } : {})}>
-            <img src={s.obrazek} width="1440" height="567" alt={s.nadpis1 || s.nadpis2 ? '' : popis(s, i)} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
+            <img src={s.obrazek} width="1920" height="756" alt={s.nadpis1 || s.nadpis2 ? '' : popis(s, i)} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
             {maText(s) && (
               <div class="slide-text">
                 {s.nadpis1 && <p class="slide-nadpis1">{s.nadpis1}</p>}

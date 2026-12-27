@@ -776,10 +776,10 @@ table.zebricek tr:has(.z-logo) td{vertical-align:middle}
 .slide{grid-area:1/1;position:relative;visibility:hidden;opacity:0;transition:opacity .6s,visibility 0s .6s}
 .slide.aktivni{visibility:visible;opacity:1;transition:opacity .6s,visibility 0s}
 .slide-pozadi{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.7);display:none}
-@media (min-width:1441px){.slide-pozadi{display:block}}
-.slide-obsah{display:block;position:relative;max-width:1440px;margin:0 auto;color:#fff;text-decoration:none}
+@media (min-width:1921px){.slide-pozadi{display:block}}
+.slide-obsah{display:block;position:relative;max-width:1920px;margin:0 auto;color:#fff;text-decoration:none}
 .slide-obsah:hover{color:#fff}
-.slide-obsah img{display:block;width:100%;height:auto;aspect-ratio:1440/567;object-fit:cover}
+.slide-obsah img{display:block;width:100%;height:auto;aspect-ratio:1920/756;object-fit:cover}
 a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .slide-text{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:12px;padding:24px 84px 64px;background:linear-gradient(0deg,rgba(14,42,31,.85) 0%,rgba(14,42,31,.45) 45%,transparent 75%)}
 .slide-text p{margin:0;max-width:820px}
