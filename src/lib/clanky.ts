@@ -1,4 +1,6 @@
 // Pomocné funkce pro články (ccgt_CLANEK)
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { naHtml, slugify } from './db';
 
 /** Klíč kategorie / tagu do adresy a filtru; stejný pro "Golf Tour" i "golf tour" */
@@ -16,7 +18,22 @@ export function unikatni(hodnoty: string[]): { klic: string; nazev: string; poce
   return [...m.values()].sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs'));
 }
 
-/** Tělo článku pro web: široké tabulky se na mobilu posouvají, obrázky se načítají postupně. */
-export const teloClanku = (v: string | null) => naHtml(v)
-  .replace(/<table[\s\S]*?<\/table>/gi, '<div class="tabulka">$&</div>')
-  .replace(/<img(?![^>]*\sloading=)/gi, '<img loading="lazy"');
+// Obrázky a odkazy převzaté ze starého webu mají relativní adresu ("images/aaa/…", "index.php/…"), proto se doplní jeho doména.
+// Soubor zkopírovaný do public/img/article/telo/ (cesta za "images/") má přednost.
+const STARY_WEB = 'https://www.golftour.cz/';
+function adresaZeStarehoWebu(x: string): string {
+  if (/^([a-z][a-z\d+.-]*:|\/\/|\/(?!images\/)|#)/i.test(x)) return x;
+  const cesta = x.replace(/^\/+/, '');
+  const f = cesta.replace(/^images\//i, '').split(/[?#]/)[0];
+  if (f && !f.includes('..') && existsSync(join(process.cwd(), 'public/img/article/telo', decodeURI(f)))) return `/img/article/telo/${f}`;
+  return STARY_WEB + cesta;
+}
+
+/** Tělo článku pro web: v prostém textu zůstanou konce řádků, široké tabulky se na mobilu posouvají, obrázky se načítají postupně. */
+export function teloClanku(v: string | null): string {
+  if (!/<[a-z][\s\S]*>/i.test(v ?? '')) return naHtml(v).replace(/\r?\n/g, '<br>');
+  return naHtml(v)
+    .replace(/(<(?:a|img)\b[^>]*?\s(?:src|href)=")([^"]*)(")/gi, (_, a, x, b) => a + adresaZeStarehoWebu(x) + b)
+    .replace(/<table[\s\S]*?<\/table>/gi, '<div class="tabulka">$&</div>')
+    .replace(/<img(?![^>]*\sloading=)/gi, '<img loading="lazy"');
+}
