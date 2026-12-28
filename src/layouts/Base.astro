@@ -32,6 +32,8 @@ const menu: Polozka[] = [
   { href: '/kontakt/', label: 'Kontakt', sekce: ['/kontakt/'] },
   { href: 'https://www.epictravel.cz/', label: 'Travel', sekce: [] },
 ];
+// tlačítko vpravo: zapojení firem, zatím vede na kontaktní formulář s předvybraným tématem
+const zapojitSe = '/kontakt/?tema=partnerstvi#napiste-nam';
 const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
 // patička: všechny stránky v jedné úrovni
 const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' ? p.odkazy! : [p]));
@@ -81,9 +83,9 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           ) : (
             <a class="nav-odkaz" href={p.href} {...ext(p.href)} aria-current={path === p.href ? 'page' : vSekci(p) ? 'true' : undefined}>{p.label}{p.href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>
           ))}
-          <a class="btn btn-lime nav-cta" href="/kalendar/">Přihlásit se na turnaj</a>
+          <a class="btn btn-lime nav-cta" href={zapojitSe}>Zapojit se</a>
         </nav>
-        <a class="btn btn-lime header-cta" href="/kalendar/">Přihlásit se na turnaj</a>
+        <a class="btn btn-lime header-cta" href={zapojitSe}>Zapojit se</a>
       </div>
     </header>
     <slot />

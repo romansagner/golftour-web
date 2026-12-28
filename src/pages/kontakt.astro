@@ -62,7 +62,7 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
           <label>E-mail<input type="email" name="email" required autocomplete="email" /></label>
           <label>Telefon<input type="tel" name="phone" autocomplete="tel" /></label>
           <label>Téma
-            <select name="tema"><option>Turnaj a registrace</option><option>Partnerství a reklama</option><option>Firemní turnaj na míru</option><option>Jiné</option></select>
+            <select name="tema"><option>Turnaj a registrace</option><option data-tema="partnerstvi">Partnerství a reklama</option><option>Firemní turnaj na míru</option><option>Jiné</option></select>
           </label>
           <label class="full">Zpráva<textarea name="message" rows="5" required></textarea></label>
         </div>
@@ -76,6 +76,10 @@ const inicialy = (j: string) => j.split(' ').map((x) => x[0]).join('');
   </div>
 </Base>
 <script>
+  // odkaz „Zapojit se“ v menu (?tema=partnerstvi) předvybere téma
+  const tema = new URLSearchParams(location.search).get('tema');
+  document.querySelectorAll<HTMLOptionElement>('#kontaktForm option[data-tema]').forEach((o) => { if (o.dataset.tema === tema) o.selected = true; });
+
   const form = document.getElementById('kontaktForm') as HTMLFormElement;
   const msg = document.getElementById('formMsg')!;
   form.addEventListener('submit', async (e) => {
