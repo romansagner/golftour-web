@@ -832,7 +832,7 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 @media (max-width:640px){.galerie-turnaj{font-size:18px}}
 
 /* homepage */
-.hero.hp-start{min-height:0;background:#FF6600}
+.hero.hp-start{min-height:0;background:#FF6600 linear-gradient(90deg,crimson,#FF6600)}
 .slider~.hero.hp-start{border-top:5px solid #fff}
 .krivky{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1;color:#fff;opacity:.38;pointer-events:none}.krivky path{vector-effect:non-scaling-stroke}
 .hp-start .cd-units>span{background:#000;border-color:#000}.hp-start .cd-units small{color:#fff}
