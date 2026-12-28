@@ -875,14 +875,6 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .partneri-tour ul{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .partneri-tour .velka{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .partneri-tour .titulni{grid-template-columns:repeat(auto-fill,minmax(260px,302px))}
-.karusel{position:relative;padding:0 64px}
-.karusel ul{list-style:none;margin:0;padding:4px 0;display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.karusel ul::-webkit-scrollbar{display:none}
-.karusel li{flex:0 0 calc((100% - 60px)/4);scroll-snap-align:start}
-.karusel-sipka{position:absolute;z-index:1;top:50%;translate:0 -50%;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff;cursor:pointer;display:grid;place-items:center}
-.karusel-sipka.vlevo{left:0}.karusel-sipka.vpravo{right:0}
-.karusel-sipka:hover{color:var(--lime)}
-.karusel-sipka[hidden]{display:none}
 .hp-partneri svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .partneri-pauza{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}
 .partneri-pauza[hidden]{display:none}
@@ -891,22 +883,21 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .partneri-pauza .ico-hrat{display:none;fill:currentColor}
 .stoji .partneri-pauza .ico-pauza{display:none}.stoji .partneri-pauza .ico-hrat{display:block}
 .hp-partneri button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-/* běžící pás: --kopie stejných sad vedle sebe, posun o jednu sadu, takže smyčka nemá šev */
+/* běžící pás: --kopie stejných sad vedle sebe, posun o jednu sadu, takže smyčka nemá šev;
+   doba smyčky se počítá ze šířky sady, takže všechny pásy plynou stejně rychle (60 px/s) */
+.pas-velky{--w:308;--m:20}.pas-stredni{--w:164;--m:16}.pas-maly{--w:116;--m:14}
 .pas{overflow:hidden;padding:4px 0}
-.pas-draha{display:flex;width:max-content;animation:pas var(--trvani) linear infinite}
-.pas.opacne .pas-draha{animation-direction:reverse}
+.pas-draha{display:flex;width:max-content;animation:pas calc(var(--pocet)*(var(--w) + var(--m))/60*1s) linear infinite}
 .pas ul{list-style:none;margin:0;padding:0;display:flex}
-.pas li{width:164px;margin-right:16px;flex:none}
-.pas .partner-text{font-size:16px}
+.pas li{width:calc(var(--w)*1px);margin-right:calc(var(--m)*1px);flex:none}
+.pas .partner-text{font-size:16px}.pas-maly .partner-text{font-size:14px;padding:8px}
 .pas:hover .pas-draha,.stoji .pas-draha{animation-play-state:paused}
 @keyframes pas{to{transform:translateX(calc(-100%/var(--kopie)))}}
 /* při ovládání klávesnicí a s omezeným pohybem se pás posouvá ručně */
 .pas:has(a:focus-visible){overflow-x:auto}.pas:has(a:focus-visible) .pas-draha{animation:none}
 @media (prefers-reduced-motion:reduce){.pas{overflow-x:auto}.pas-draha{animation:none}.pas ul[aria-hidden]{display:none}}
-@media (max-width:1000px){.karusel li{flex-basis:calc((100% - 40px)/3)}}
 @media (max-width:640px){
-  .karusel{padding:0}.karusel-sipka{display:none}.karusel ul{gap:12px}.karusel li{flex-basis:calc((100% - 12px)/2)}
-  .pas li{width:124px;margin-right:12px}
+  .pas-velky{--w:204;--m:12}.pas-stredni{--w:124;--m:12}.pas-maly{--w:92;--m:12}
   .partneri-tour h2{font-size:24px}
   .partneri-tour ul{gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.partneri-tour .velka{grid-template-columns:repeat(2,minmax(0,1fr))}.partneri-tour .titulni{grid-template-columns:minmax(0,302px)}
   .partner-text{font-size:15px}
