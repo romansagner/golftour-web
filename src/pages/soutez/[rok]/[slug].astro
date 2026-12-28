@@ -22,12 +22,6 @@ const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
 const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
 const turnajuTour = (id: number) => turnaje.filter((t) => t.tourIds.includes(id)).length;
 const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' : n === 0 ? 'j-par' : 'j-nad');
-// záhlaví tabulky: tmavší z barev palety; když je i ta světlá, ztmaví se
-const jas = (hex: string) => { const x = hex.replace('#', ''); const p = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g) ?? []).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return p.length === 3 ? 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2] : 1; };
-const tmava = jas(s.bg2) < jas(s.bg) ? s.bg2 : s.bg;
-const zahlavi = jas(tmava) > 0.09 ? `color-mix(in srgb, ${tmava} 60%, #000)` : tmava;
-// sloupec Celkem: doplňková barva palety, text bílý, dokud je na ní čitelný
-const textSouctu = 1.05 / (jas(s.bg2) + 0.05) >= 3.9 ? '#fff' : '#12211A';
 const organizatori = !!z?.radky.some((r) => r.poradi == null);
 const zolici = !!z?.radky.some((r) => r.zolik);
 const tridaBunky = (b: NonNullable<Bunka>) => [b.zolik ? 'z-zolik' : !s.TOP_N || !b.zapocteno ? '' : b.posledni ? 'z-posledni' : 'z-top', !b.zapocteno && 'z-mimo'].filter(Boolean).join(' ') || undefined;
@@ -58,7 +52,7 @@ const parametry: [string, string][] = [
       {z && <a class="btn soutez-na-zebricek" href="#zebricek">Žebříček ↓</a>}
     </div>
   </section>
-  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2};--zh:${zahlavi};--fs:${textSouctu}`}>
+  <div class="tour-barvy" style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2}`}>
     <div class="wrap detail soutez-detail">
       <main>
         {s.POPIS && <section class="card box"><h2>O soutěži</h2><div class="html-text soutez-popis" set:html={naHtml(s.POPIS)} /></section>}

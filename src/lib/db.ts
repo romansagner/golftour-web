@@ -83,8 +83,17 @@ function barva(v: unknown): string | null {
   const x = String(v ?? '').trim();
   if (/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(x)) return x.startsWith('#') ? x : `#${x}`;
   if (/^(rgb|hsl)a?\(/i.test(x)) return x;
-  if (/^[a-z]{3,20}$/i.test(x)) return x.toLowerCase(); // pojmenovaná CSS barva: WHITE, black, …
+  if (/^[a-z]{3,20}$/i.test(x)) return x.toLowerCase() === 'navyblue' ? 'navy' : x.toLowerCase(); // pojmenovaná CSS barva: WHITE, black, … (navyblue v CSS není)
   return null;
+}
+
+// Text na barvě pozadí, když ho databáze neurčuje: bílý, na světlém pozadí (yellow, gold, pink) černý.
+const SVETLE = new Set(['white', 'yellow', 'gold', 'pink', 'lime', 'cyan', 'aqua', 'khaki', 'beige', 'ivory', 'silver', 'lightblue', 'lightgreen', 'lightpink', 'lightyellow', 'lightgray', 'lightgrey']);
+function textNa(pozadi: string): string {
+  const x = pozadi.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  if (!x) return SVETLE.has(pozadi) ? '#000000' : '#FFFFFF';
+  const [r, g, b] = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g)!).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 2 ? '#FFFFFF' : '#000000';
 }
 
 // Krátký název hřiště do názvu turnaje: "Golf Konopiště" -> "Konopiště"
@@ -493,12 +502,13 @@ async function load() {
       const nazev = String(r.NAZEV ?? '').trim() || `Soutěž ${r.SOUTEZ_ID}`;
       const [bg, bg2, fg] = String(r.COLORS ?? '').split(';').map(barva);
       const hlavni = bg ?? toury[0]?.bg ?? '#1E5A3F';
-      const vitez = String(r.VITEZ ?? '').trim();
+      // vítěz jen s GOLFER_ID (bez jména) dostane jméno ze seznamu hráčů
+      const vitez = prazdnyVitez(r.VITEZ) ? hById2.get(Number(r.VITEZ_GOLFER_ID))?.prijmeniJmeno ?? '' : String(r.VITEZ).trim();
       const slug = slugify(nazev.replace(/\b(19|20)\d{2}\b/g, ' ')) || `soutez-${r.SOUTEZ_ID}`;
       const rok = Number(r.ROK) || toury[0]?.ROK || 0;
       return {
         SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE), SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
-        slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? '#FFFFFF',
+        slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? textNa(hlavni),
         toury, turnaje: turnaje.filter((t) => t.tourIds.some((id) => ids.includes(id))),
         vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_GOLFER_ID, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.some((id) => ids.includes(id)))),
       };

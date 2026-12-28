@@ -83,9 +83,13 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
 
   let f: Vzorec | null = null;
   if (typ !== 'JAMKY') {
-    // soutěž na různých hřištích má FUNKCE popsanou slovy, body jsou sloupec skóre karty, který v textu jmenuje
-    try { f = vzorec((typ === 'HRISTE' && s.FUNKCE?.match(/SCORECARD_[A-Z_]+/)?.[0]) || (s.FUNKCE ?? '')); }
-    catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+    // FUNKCE popsaná slovy (např. „5 nejvyšších SCORECARD_STBL_CELKEM“): body jsou sloupec skóre karty, který v textu jmenuje
+    const sloupce = [...new Set(s.FUNKCE?.match(/SCORECARD_[A-Z_]+/g))];
+    try { f = vzorec(s.FUNKCE ?? ''); }
+    catch (e) {
+      if ((typ !== 'HRISTE' && typ !== 'TOP') || sloupce.length !== 1) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+      f = vzorec(sloupce[0]);
+    }
   }
   // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR_IDS = TOUR_ID oddělené středníkem (73;76),
   // starší SCORECARD_ZOLIK_TOUR = skupiny tour (EPIC,BARCELO); obojí prázdné = všechny
