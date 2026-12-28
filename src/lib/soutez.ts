@@ -83,9 +83,13 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
 
   let f: Vzorec | null = null;
   if (typ !== 'JAMKY') {
-    // soutěž na různých hřištích má FUNKCE popsanou slovy, body jsou sloupec skóre karty, který v textu jmenuje
-    try { f = vzorec((typ === 'HRISTE' && s.FUNKCE?.match(/SCORECARD_[A-Z_]+/)?.[0]) || (s.FUNKCE ?? '')); }
-    catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+    // FUNKCE popsaná slovy (např. „5 nejvyšších SCORECARD_STBL_CELKEM“): body jsou sloupec skóre karty, který v textu jmenuje
+    const sloupce = [...new Set(s.FUNKCE?.match(/SCORECARD_[A-Z_]+/g))];
+    try { f = vzorec(s.FUNKCE ?? ''); }
+    catch (e) {
+      if ((typ !== 'HRISTE' && typ !== 'TOP') || sloupce.length !== 1) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
+      f = vzorec(sloupce[0]);
+    }
   }
   // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR_IDS = TOUR_ID oddělené středníkem (73;76),
   // starší SCORECARD_ZOLIK_TOUR = skupiny tour (EPIC,BARCELO); obojí prázdné = všechny
@@ -146,9 +150,10 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
   if (chybi.size) console.warn(`[soutěž ${s.SOUTEZ_ID}] sloupce ze vzorce chybí v databázi, počítá se s 0: ${[...chybi].join(', ')}`);
   if (!radky.length) return null;
 
-  // při shodě součtu rozhoduje lepší nejlepší výsledek, pak druhý nejlepší…; úplná shoda = stejné pořadí
+  // při shodě součtu rozhoduje HCP, pokud to říká pravidlo soutěže, jinak lepší nejlepší výsledek, pak druhý nejlepší…; úplná shoda = stejné pořadí
   const porovnej = (a: (typeof radky)[number], b: (typeof radky)[number]) => {
     if (a.celkem !== b.celkem) return smer * (a.celkem - b.celkem);
+    if (s.shodaHcp && a.hcp !== b.hcp) return a.hcp == null ? 1 : b.hcp == null ? -1 : (s.shodaHcp === 'ASC' ? 1 : -1) * (a.hcp - b.hcp);
     for (let i = 0; i < Math.max(a.serazene.length, b.serazene.length); i++) {
       const x = a.serazene[i], y = b.serazene[i];
       if (x === y) continue;

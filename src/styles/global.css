@@ -683,7 +683,7 @@ table.zebricek th.z-celkem{font-size:12px}
 }
 .soutez-detail .card>p{margin:0}
 @media (max-width:640px){.zebricek .z-poradi{position:static}.zebricek .z-jmeno{left:0}}
-table.zebricek thead th{background:var(--zh);color:#fff;border-bottom:0}
+table.zebricek thead th{background:crimson;color:#fff;border-bottom:0}
 table.zebricek th.z-turnaj a,table.zebricek th.z-turnaj small{color:#fff}
 .zebricek .z-turnaj a{font-size:13px;font-weight:700;letter-spacing:.03em}
 table.zebricek td.z-top,.z-vz.z-top{background:#DDF3D6}
@@ -697,8 +697,8 @@ table.zebricek td.z-zolik,.z-vz.z-zolik{background:#FFE873}
 @media (min-width:641px){.zebricek .z-jmeno{white-space:nowrap}}
 table.zebricek th,table.zebricek td{text-align:center}
 table.zebricek .z-jmeno{text-align:left}
-table.zebricek th.z-celkem,table.zebricek td.z-celkem{width:104px;background:var(--c2);color:var(--fs);box-shadow:none}
-table.zebricek td.z-celkem{border-bottom-color:color-mix(in srgb,var(--fs) 22%,var(--c2))}
+table.zebricek th.z-celkem,table.zebricek td.z-celkem{width:104px;box-shadow:none}
+table.zebricek td.z-celkem{background:#ddd;color:#000;border-bottom-color:#c4c4c4}
 /* fotogalerie hřiště */
 .galerie-mrizka{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .galerie-mrizka a{display:block;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:var(--line)}
