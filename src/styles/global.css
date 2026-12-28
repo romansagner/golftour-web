@@ -980,7 +980,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .tour-staty th small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
 .tour-staty table.vysledky thead th{background:var(--cd);color:var(--fc);border:0}
 .tour-staty thead th:first-child{position:sticky;left:0;z-index:2;border-radius:10px 0 0 0}.tour-staty thead th:last-child{border-radius:0 10px 0 0}
-.tour-staty .ts-vitez{white-space:nowrap}
+.tour-staty .ts-vitez{white-space:nowrap}.tour-staty abbr{text-decoration:none}
 .tour-staty tbody td,.tour-staty tfoot td{vertical-align:middle}
 .tour-staty tfoot th,.tour-staty tfoot td{background:#ddd;color:#000;font-weight:700;border-bottom:0}
 .tour-staty tfoot th small{color:#444}
