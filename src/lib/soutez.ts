@@ -6,6 +6,7 @@
 //                   „TOP VÝSLEDKY, logo hřiště…“ = Top N, ale z každého hřiště jen nejlepší výsledek (typ HRISTE)
 import { vzorec, type Vzorec } from './vzorec';
 import { hlavniVysledek, type Hrac, type Skorekarta, type Soutez, type Turnaj, type Vysledek } from './db';
+import { maZolika as zolikPlati } from './zolik';
 
 /** posledni = N-tý (poslední započítaný) výsledek z Top N, zolik = hráč na turnaj použil žolíka */
 export type Bunka = { h: number; zapocteno: boolean; posledni?: boolean; zolik?: boolean; turnaj?: Turnaj } | null;
@@ -91,18 +92,8 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
       f = vzorec(sloupce[0]);
     }
   }
-  // Žolík platí jen pro tour, na kterou ho hráč nahlásil: SCORECARD_ZOLIK_TOUR_IDS = TOUR_ID oddělené středníkem (73;76),
-  // starší SCORECARD_ZOLIK_TOUR = skupiny tour (EPIC,BARCELO); obojí prázdné = všechny
-  const seznam = (x: unknown) => String(x ?? '').toUpperCase().split(/[,;]/).map((y) => y.trim()).filter(Boolean);
-  const skupiny = s.toury.map((t) => t.skupina.toUpperCase());
-  const zolikPlati = (k: Skorekarta) => {
-    const ids = seznam(k.radek.ZOLIK_TOUR_IDS);
-    if (ids.length) return s.toury.some((t) => ids.includes(String(t.TOUR_ID)));
-    const pro = seznam(k.radek.ZOLIK_TOUR);
-    return !pro.length || pro.some((x) => skupiny.includes(x));
-  };
   // žolík se ukazuje jen v soutěžích, které s ním ve vzorci počítají
-  const maZolika = (k: Skorekarta) => !!f?.sloupce.includes('SCORECARD_ZOLIK') && Number(k.radek.ZOLIK) > 0 && zolikPlati(k);
+  const maZolika = (k: Skorekarta) => !!f?.sloupce.includes('SCORECARD_ZOLIK') && zolikPlati(k, s.toury);
   const chybi = new Set<string>();
   const body = (k: Skorekarta, v: Vysledek | null): number => f!.spocti((nazev) => {
     const [, tabulka, sloupec] = nazev.match(/^([A-Z]+)_(.+)$/)!;

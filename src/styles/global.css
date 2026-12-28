@@ -972,3 +972,17 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .pata-menu{display:grid;grid-template-columns:repeat(2,auto);gap:8px 28px;align-content:start}
 .pata-copy{flex-basis:100%;margin:0;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
 .site-footer .social a{background:rgba(255,255,255,.1);color:var(--lime)}
+/* detail tour: statistiky odehraných turnajů */
+.tour-staty table{font-variant-numeric:tabular-nums}
+.tour-staty tbody th,.tour-staty tfoot th{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tour-staty tbody th a,.ts-vitez a{color:var(--ink);font-weight:600;text-decoration:none}
+.tour-staty tbody th a:hover,.ts-vitez a:hover{text-decoration:underline;color:var(--cd)}
+.tour-staty th small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.tour-staty table.vysledky thead th{background:var(--cd);color:var(--fc);border:0}
+.tour-staty thead th:first-child{position:sticky;left:0;z-index:2;border-radius:10px 0 0 0}.tour-staty thead th:last-child{border-radius:0 10px 0 0}
+.tour-staty .ts-vitez{white-space:nowrap}
+.tour-staty tbody td,.tour-staty tfoot td{vertical-align:middle}
+.tour-staty tfoot th,.tour-staty tfoot td{background:#ddd;color:#000;font-weight:700;border-bottom:0}
+.tour-staty tfoot th small{color:#444}
+.ts-pozn{margin:14px 0 0;font-size:14px}.ts-pozn:empty{display:none}
+@media (max-width:640px){.tour-staty table.vysledky th,.tour-staty table.vysledky td{padding:9px 8px}.tour-staty tbody th{max-width:150px;white-space:normal}}

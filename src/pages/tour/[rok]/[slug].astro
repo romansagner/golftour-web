@@ -3,15 +3,18 @@ import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
 import PartneriTour from '../../../components/PartneriTour.astro';
+import TourStatistika from '../../../components/TourStatistika.astro';
 import Zalozky from '../../../components/Zalozky.astro';
-import { data, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
+import { data, dnes, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
+import { statistikyTour, type StatistikaTour } from '../../../lib/statistikaTour';
 import { IKONY } from '../../../lib/ikony';
 import { pinSvg } from '../../../lib/mapaHrist';
 export async function getStaticPaths() {
-  const { tours } = await data();
-  return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t } }));
+  const { tours, turnaje, vysledky, hraci } = await data();
+  const statistiky = statistikyTour(tours, turnaje, vysledky, hraci, dnes());
+  return tours.map((t) => ({ params: { rok: String(t.ROK), slug: t.slug }, props: { tour: t, statistika: statistiky.get(t.TOUR_ID)! } }));
 }
-const { tour } = Astro.props as { tour: Tour };
+const { tour, statistika } = Astro.props as { tour: Tour; statistika: StatistikaTour };
 const { turnaje, tours, souteze, partneri } = await data();
 const partneriTour = partneri.filter((p) => p.tourIds.includes(tour.TOUR_ID));
 const soutezeTour = souteze.filter((x) => x.toury.includes(tour));
@@ -113,6 +116,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           </ul>
         </section>
       )}
+      {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
     </main>
     <aside class="tour-aside">
       <div class="card box tour-param">

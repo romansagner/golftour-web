@@ -2,6 +2,7 @@
 // Jedno hřiště v ccgt_HRISTE může být resort s více okruhy (Konopiště: Radecký a d'Este, Kácov: kombinace devítek). Okruh určuje
 // SCORECARD_PREDEPSANE_KOLO; průměry po jamkách a rekordy se počítají pro každý okruh zvlášť.
 import type { Hriste, Skorekarta, Turnaj, Vysledek } from './db';
+import { ucastnici } from './ucast';
 import { celeKolo, pocty, VYKONY } from './vykony';
 
 export interface Drzitel { jmeno: string; url: string | null; turnaj: Turnaj; }
@@ -59,13 +60,9 @@ function rekord(nazev: string, jednotka: string, zapisy: Zapis[], hodnota: (z: Z
 export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): Map<number, StatistikaHriste> {
   const zapisy = new Map<number, Zapis[]>();
   const kolaHrist = new Map<string, Map<number, number>>(); // předepsané kolo -> kolik karet je u kterého hřiště
-  const nenastoupil = new Set<string>(), sKartami = new Set<number>();
   for (const h of hraci) for (const k of h.karty) {
     const id = k.turnaj.HRISTE_ID;
-    // prázdná karta = hráč nenastoupil (texas má jen výsledek týmu, jamky v něm nejsou nikdy)
-    if (!k.rany.some(Boolean)) { if (!/texas/i.test(k.TYP_HRY ?? '')) nenastoupil.add(`${k.turnaj.TURNAJ_ID}|${h.GOLFER_ID}`); continue; }
-    sKartami.add(k.turnaj.TURNAJ_ID);
-    if (!id) continue;
+    if (!id || !k.rany.some(Boolean)) continue;
     if (!zapisy.has(id)) zapisy.set(id, []);
     zapisy.get(id)!.push({ karta: k, gid: h.GOLFER_ID, jmeno: h.prijmeniJmeno, url: h.url });
     if (!kolaHrist.has(kolo(k))) kolaHrist.set(kolo(k), new Map());
@@ -74,16 +71,19 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
   }
   const domov = new Map([...kolaHrist].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
 
-  const starty = new Map<number, { hraci: Set<string>; starty: Set<string>; turnaje: Set<number> }>();
+  const ucast = ucastnici(vysledky, hraci);
+  const starty = new Map<number, { hraci: Set<string>; starty: number; turnaje: Set<number> }>();
   // rány netto podle výsledků ČGF
   const nettoCgf = new Map<string, number>();
   for (const v of vysledky) {
-    const id = v.turnaj.HRISTE_ID, klic = `${v.TURNAJ_ID}|${v.GOLFER_ID}`;
-    if (v.GOLFER_ID && v.HRACI_SYSTEM !== 'Stableford' && v.HRA_S_HCP === 'Y' && v.SKORE) nettoCgf.set(klic, v.SKORE);
-    if (!id || (nenastoupil.has(klic) && sKartami.has(v.TURNAJ_ID))) continue;
-    if (!starty.has(id)) starty.set(id, { hraci: new Set(), starty: new Set(), turnaje: new Set() });
-    const s = starty.get(id)!, hrac = v.GOLFER_ID ? String(v.GOLFER_ID) : v.JMENO;
-    s.hraci.add(hrac); s.starty.add(`${v.TURNAJ_ID}|${hrac}`); s.turnaje.add(v.TURNAJ_ID);
+    if (v.GOLFER_ID && v.HRACI_SYSTEM !== 'Stableford' && v.HRA_S_HCP === 'Y' && v.SKORE) nettoCgf.set(`${v.TURNAJ_ID}|${v.GOLFER_ID}`, v.SKORE);
+    const id = v.turnaj.HRISTE_ID, hrali = ucast.get(v.TURNAJ_ID);
+    if (!id || !hrali) continue;
+    if (!starty.has(id)) starty.set(id, { hraci: new Set(), starty: 0, turnaje: new Set() });
+    const s = starty.get(id)!;
+    if (s.turnaje.has(v.TURNAJ_ID)) continue;
+    s.turnaje.add(v.TURNAJ_ID); s.starty += hrali.size;
+    for (const x of hrali) s.hraci.add(x);
   }
 
   const out = new Map<number, StatistikaHriste>();
@@ -126,7 +126,7 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
         ],
       };
     });
-    out.set(h.HRISTE_ID, { hracu: u?.hraci.size ?? 0, startu: u?.starty.size ?? 0, sVysledky: u?.turnaje.size ?? 0, vykony, karet: karty.length, okruhy });
+    out.set(h.HRISTE_ID, { hracu: u?.hraci.size ?? 0, startu: u?.starty ?? 0, sVysledky: u?.turnaje.size ?? 0, vykony, karet: karty.length, okruhy });
   }
   return out;
 }
