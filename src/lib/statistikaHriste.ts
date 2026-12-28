@@ -2,6 +2,7 @@
 // Jedno hřiště v ccgt_HRISTE může být resort s více okruhy (Konopiště: Radecký a d'Este, Kácov: kombinace devítek). Okruh určuje
 // SCORECARD_PREDEPSANE_KOLO; průměry po jamkách a rekordy se počítají pro každý okruh zvlášť.
 import type { Hriste, Skorekarta, Turnaj, Vysledek } from './db';
+import { nettoZVysledku, ranyBrutto, ranyNetto } from './rany';
 import { ucastnici } from './ucast';
 import { celeKolo, pocty, VYKONY } from './vykony';
 
@@ -10,7 +11,9 @@ export interface Drzitel { jmeno: string; url: string | null; turnaj: Turnaj; }
 export interface Rekord { nazev: string; hodnota: number; jednotka: string; drzitele: Drzitel[]; }
 /** Průměr na jamce; nadPar = průměr rozdílu proti paru. Škrtnuté jamky se nepočítají. */
 export interface Jamka { cislo: number; par: number; prumer: number; nadPar: number; }
-export interface Okruh { nazev: string; karet: number; jamky: Jamka[]; nejtezsi: Jamka | null; nejlehci: Jamka | null; rekordy: Rekord[]; }
+export interface Okruh { nazev: string; karet: number; jamky: Jamka[]; nejtezsi: Jamka | null; nejlehci: Jamka | null; rekordy: Rekord[];
+  /** podklad průměrů po turnajích (klíč TURNAJ_ID): součet rozdílů proti paru a počet odehraných jamek č. 1–18 */
+  poTurnajich: Map<number, { nadPar: number[]; kol: number[] }>; }
 export interface StatistikaHriste {
   /** různí hráči, starty celkem a turnaje s výsledky (z nich je průměr hráčů na turnaj) */
   hracu: number; startu: number; sVysledky: number;
@@ -73,10 +76,8 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
 
   const ucast = ucastnici(vysledky, hraci);
   const starty = new Map<number, { hraci: Set<string>; starty: number; turnaje: Set<number> }>();
-  // rány netto podle výsledků ČGF
-  const nettoCgf = new Map<string, number>();
+  const nettoCgf = nettoZVysledku(vysledky);
   for (const v of vysledky) {
-    if (v.GOLFER_ID && v.HRACI_SYSTEM !== 'Stableford' && v.HRA_S_HCP === 'Y' && v.SKORE) nettoCgf.set(`${v.TURNAJ_ID}|${v.GOLFER_ID}`, v.SKORE);
     const id = v.turnaj.HRISTE_ID, hrali = ucast.get(v.TURNAJ_ID);
     if (!id || !hrali) continue;
     if (!starty.has(id)) starty.set(id, { hraci: new Set(), starty: 0, turnaje: new Set() });
@@ -109,17 +110,17 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
         return { cislo: j + 1, par: nejcastejsi(x.map((z) => z.karta.par[j]!)), prumer: soucet(x.map((z) => z.karta.rany[j])) / x.length, nadPar: soucet(x.map((z) => z.karta.rany[j]! - z.karta.par[j]!)) / x.length };
       }).filter((x) => x != null);
       const poradi = [...jamky].sort((a, b) => b.nadPar - a.nadPar);
-      const brutto = (z: Zapis) => (z.karta.rany.every(Boolean) ? soucet(z.karta.rany) : null);
-      // bez výsledku ČGF: rány − hrací HCP; turnajový HCP je 0, když se hrálo brutto, pak platí plný
-      const netto = (z: Zapis) => {
-        const b = brutto(z), hcp = z.karta.HRACI_HCP_TURNAJOVY || z.karta.HRACI_HCP_PLNY;
-        return b == null ? null : nettoCgf.get(`${z.karta.turnaj.TURNAJ_ID}|${z.gid}`) ?? (hcp == null ? null : b - hcp);
-      };
+      const poTurnajich: Okruh['poTurnajich'] = new Map();
+      for (const { karta: { turnaj, par, rany } } of s) {
+        if (!poTurnajich.has(turnaj.TURNAJ_ID)) poTurnajich.set(turnaj.TURNAJ_ID, { nadPar: Array(18).fill(0), kol: Array(18).fill(0) });
+        const t = poTurnajich.get(turnaj.TURNAJ_ID)!;
+        rany.forEach((r, j) => { if (r) { t.nadPar[j] += r - par[j]!; t.kol[j]++; } });
+      }
       return {
-        nazev, karet: s.length, jamky, nejtezsi: poradi[0] ?? null, nejlehci: poradi.at(-1) ?? null,
+        nazev, karet: s.length, jamky, nejtezsi: poradi[0] ?? null, nejlehci: poradi.at(-1) ?? null, poTurnajich,
         rekordy: [
-          ...rekord('Nejméně ran brutto', 'ran', s, brutto, true),
-          ...rekord('Nejméně ran netto', 'ran', s, netto, true),
+          ...rekord('Nejméně ran brutto', 'ran', s, (z) => ranyBrutto(z.karta), true),
+          ...rekord('Nejméně ran netto', 'ran', s, (z) => ranyNetto(z.karta, z.gid, nettoCgf), true),
           ...rekord('Nejvíce stableford bodů brutto', 'bodů', s, (z) => soucet(z.karta.brutto)),
           ...rekord('Nejvíce stableford bodů netto', 'bodů', s, (z) => soucet(z.karta.netto)),
           ...rekord('Nejvíce jamek v paru a lépe za kolo', 'z 18', s, (z) => pocty(z.karta.par, z.karta.rany).slice(0, 4).reduce((a, b) => a + b, 0)),

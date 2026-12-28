@@ -16,14 +16,16 @@ const path = Astro.url.pathname;
 type Odkaz = { href: string; label: string; popis?: string };
 type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky'; odkazy?: Odkaz[] };
 const { rokOd, rokSezony, serie } = nastaveni;
-const toury = tourSerie((await data()).tours, serie, rokSezony);
+const { tours, rekordy } = await data();
+const toury = tourSerie(tours, serie, rokSezony);
 const menu: Polozka[] = [
   { href: '/kalendar/', label: 'Kalendář', sekce: ['/kalendar/', '/turnaj/'] },
   { href: '/tour/', label: 'Tour', sekce: ['/tour/'], klic: 'tour', odkazy: [
     { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}` },
   ] },
-  { href: '/soutez/', label: 'Výsledky', sekce: ['/soutez/', '/galerie/', '/hrac/'], klic: 'vysledky', odkazy: [
+  { href: '/soutez/', label: 'Výsledky', sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/'], klic: 'vysledky', odkazy: [
     { href: '/soutez/', label: 'Žebříčky a soutěže', popis: 'Průběžné pořadí celé sezóny' },
+    ...(rekordy.length ? [{ href: '/rekordy/', label: 'Rekordy', popis: 'Nejlepší výkony v historii' }] : []),
     { href: '/galerie/', label: 'Fotogalerie', popis: 'Fotky z turnajů' },
     { href: '/kalendar/#minule', label: 'Výsledky turnajů', popis: `Odehrané turnaje od roku ${rokOd}` },
     { href: '/hrac/', label: 'Hráči', popis: 'Profily, statistiky, historie' },

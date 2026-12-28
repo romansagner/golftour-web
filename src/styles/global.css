@@ -1034,3 +1034,20 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media (max-width:760px){.cal-row{grid-template-columns:56px 1fr auto}.cal-row .cal-main{grid-column:1/-1}.cal-row .cal-price{grid-column:1/3}.cal-row .zapojit{grid-column:3;justify-self:end}}
 @media (max-width:640px){.tour-kal-row .zapojit{margin-left:auto}.tour-kal-row .zapojit~.kal-sipka{display:none}.tour-kal-row:has(.zapojit){gap:8px;padding-right:8px}}
 @media (max-width:380px){.tour-kal-row:has(.zapojit) .kal-datum{min-width:60px;padding-inline:4px}.tour-kal-row:has(.zapojit) .logo-box{--s:40px!important}.tour-kal-row:has(.zapojit) .kal-nazev{margin-left:-8px}}
+/* stránka Rekordy */
+.str-rekordy{padding-top:32px;padding-bottom:72px}
+.rek-volba{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.rek-volba select{width:100%;max-width:640px;padding:13px 14px;border-radius:12px;border:2px solid var(--green);background:#fff;font:700 18px 'Space Grotesk',sans-serif;color:var(--ink);text-overflow:ellipsis}
+.str-rekordy .f-reset[hidden]{display:none}
+.str-rekordy .card{margin-top:20px}.str-rekordy .card h2{margin-bottom:4px}
+.str-rekordy .tabulka-wrap{margin-top:16px}
+.str-rekordy table{font-variant-numeric:tabular-nums}
+.str-rekordy table.vysledky th{background:crimson;color:#fff;border:0}
+.str-rekordy th:first-child{width:64px;border-radius:10px 0 0 0}.str-rekordy th:last-child{border-radius:0 10px 0 0}
+.str-rekordy table.vysledky td{vertical-align:middle}
+.str-rekordy td.r{font-size:16px}.str-rekordy td.r strong{font-size:18px}
+.rek-popis>strong,.rek-popis>span{display:block}.rek-popis>span{font-size:14px;margin-top:2px}
+.rek-popis a{color:inherit;text-decoration:none}.rek-popis a:hover{text-decoration:underline}
+.rek-popis summary{cursor:pointer;width:fit-content}.rek-popis ul{margin:6px 0 4px;padding-left:18px}
+.str-rekordy .strankovani{margin-top:16px}
+@media (max-width:640px){.rek-volba select{font-size:16px}.str-rekordy .filterbar label,.str-rekordy .filterbar select{width:100%}.str-rekordy th:first-child{width:44px}.str-rekordy table.vysledky td,.str-rekordy table.vysledky th{padding:9px 6px}}

@@ -1,0 +1,107 @@
+---
+// Rekordy (ccgt_REKORD): volba rekordu, další filtry podle REK_FILTR, popis a tabulka po 15 řádcích.
+// První stránka předvoleného rekordu je v HTML, ostatní počítá prohlížeč z /rekordy/data.json (lib/rekordy.ts).
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import { data } from '../../lib/db';
+import { NA_STRANKU, radekHtml, radkyRekordu, type KlicFiltru } from '../../lib/rekordy';
+import { dataRekordu } from '../../lib/rekordyData';
+const d = await dataRekordu();
+const prvni = d.rekordy[0];
+const { tours } = await data();
+const poradiTour = [...new Set([...tours].sort((a, b) => a.SEQ - b.SEQ).map((t) => t.skupina))];
+const filtry: { klic: KlicFiltru; nazev: string; vse: string; hodnoty: string[] }[] = !prvni ? [] : [
+  { klic: 'rok', nazev: 'Rok', vse: 'Všechny roky', hodnoty: [...new Set(d.turnaje.map((t) => t.rok))].sort().reverse() },
+  { klic: 'hriste', nazev: 'Hřiště', vse: 'Všechna hřiště', hodnoty: [...new Set(d.turnaje.map((t) => t.hriste).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'cs')) },
+  { klic: 'tour', nazev: 'Tour', vse: 'Všechny tour', hodnoty: poradiTour.filter((x) => d.turnaje.some((t) => t.tour.includes(x))) },
+];
+const tabulka = prvni && radkyRekordu(d, prvni, {});
+const radky = tabulka ? Array.from({ length: Math.min(NA_STRANKU, tabulka.pocet) }, (_, i) => radekHtml(i, tabulka.radek(i))).join('') : '';
+---
+<Base title="Rekordy" description="Rekordy golfových turnajů GolfTour.cz: nejvíce stableford bodů, nejméně ran, nejtěžší a nejlehčí jamky, eagle, birdie a hole in one.">
+  <section class="hero hero-sm"><HeroSlides images={["home-1"]} /><div class="wrap"><h1>Rekordy</h1><p>Nejlepší výkony z našich turnajů.</p></div></section>
+  <div class="wrap str-rekordy">
+    {prvni ? (
+      <>
+        <form id="filtry">
+          <label class="rek-volba">Rekord
+            <select name="rekord">{d.rekordy.map((r) => <option value={r.id}>{r.nazev}</option>)}</select>
+          </label>
+          <div class="filterbar filterbar-rolety">
+            {filtry.map((f) => (
+              <label hidden={!prvni.filtry.includes(f.klic)}>{f.nazev}
+                <select name={f.klic}><option value="">{f.vse}</option>{f.hodnoty.map((h) => <option value={h}>{h}</option>)}</select>
+              </label>
+            ))}
+            <button type="button" class="f-reset" id="zrusit">Zrušit filtry</button>
+          </div>
+        </form>
+        <section class="card box">
+          <h2 id="nazev">{prvni.nazev}</h2>
+          <p class="muted" id="popis" hidden={!prvni.popis}>{prvni.popis}</p>
+          <div class="tabulka-wrap">
+            <table class="vysledky">
+              <thead><tr><th scope="col">#</th><th scope="col">Popis</th><th scope="col" class="r" id="sloupec">{prvni.sloupec}</th></tr></thead>
+              <tbody id="radky" set:html={radky} />
+            </table>
+          </div>
+          <nav class="strankovani" id="strany" aria-label="Stránkování rekordů" hidden></nav>
+          <p class="muted" id="stav" aria-live="polite" hidden></p>
+        </section>
+      </>
+    ) : <p class="muted empty">Rekordy zatím nejsou k dispozici.</p>}
+  </div>
+</Base>
+<script>
+  import { NA_STRANKU, nabidka, radekHtml, radkyRekordu, type DataRekordu, type Filtry, type KlicFiltru } from '../../lib/rekordy';
+  import { ovladaniStran } from '../../lib/strankovani';
+  const form = document.getElementById('filtry') as HTMLFormElement | null;
+  const id = (x: string) => document.getElementById(x)!;
+  async function start(form: HTMLFormElement) {
+    const volba = form.elements.namedItem('rekord') as HTMLSelectElement;
+    const rolety = (['rok', 'hriste', 'tour'] as KlicFiltru[]).map((k) => [k, form.elements.namedItem(k) as HTMLSelectElement] as const);
+    // výběr je v adrese (#rekord=4&rok=2026), aby šel poslat a po návratu zpět zůstal
+    const adresa = new URLSearchParams(location.hash.slice(1));
+    const vyber = (s: HTMLSelectElement, h: string | null) => { s.value = [...s.options].some((o) => o.value === h) ? h! : s.options[0].value; };
+    vyber(volba, adresa.get('rekord'));
+    rolety.forEach(([k, s]) => vyber(s, adresa.get(k)));
+
+    const odpoved = await fetch('/rekordy/data.json');
+    if (!odpoved.ok) throw new Error(`HTTP ${odpoved.status}`);
+    const d: DataRekordu = await odpoved.json();
+    let tabulka = radkyRekordu(d, d.rekordy[0], {});
+    const strany = ovladaniStran(id('strany'), NA_STRANKU, (od, po) => {
+      id('radky').innerHTML = Array.from({ length: Math.max(0, Math.min(po, tabulka.pocet) - od) }, (_, i) => radekHtml(od + i, tabulka.radek(od + i))).join('');
+    });
+    const render = () => {
+      const r = d.rekordy.find((x) => String(x.id) === volba.value)!;
+      const f: Filtry = {};
+      for (const [k, s] of rolety) {
+        const plati = r.filtry.includes(k);
+        s.parentElement!.hidden = !plati;
+        if (plati && s.value) f[k] = s.value;
+      }
+      // volby, které by s ostatními filtry nic nenašly, se schovají; zvolená zůstane
+      const n = nabidka(d, r, f);
+      for (const [k, s] of rolety) for (const o of s.options) o.hidden = o.disabled = !!o.value && !o.selected && !n[k].has(o.value);
+      id('zrusit').hidden = !Object.keys(f).length;
+      id('nazev').textContent = r.nazev;
+      id('popis').textContent = r.popis; id('popis').hidden = !r.popis;
+      id('sloupec').textContent = r.sloupec;
+      tabulka = radkyRekordu(d, r, f);
+      strany(tabulka.pocet);
+      id('stav').hidden = tabulka.pocet > 0;
+      id('stav').textContent = tabulka.pocet ? '' : 'Pro zvolené filtry tu žádný záznam není.';
+      const u = new URLSearchParams(f);
+      if (r !== d.rekordy[0]) u.set('rekord', String(r.id));
+      history.replaceState(null, '', u.size ? `#${u}` : location.pathname);
+    };
+    form.addEventListener('change', render);
+    id('zrusit').addEventListener('click', () => { rolety.forEach(([, s]) => { s.value = ''; }); render(); });
+    render();
+  }
+  if (form) {
+    form.addEventListener('submit', (e) => e.preventDefault());
+    start(form).catch((e) => { console.error(e); id('stav').hidden = false; id('stav').textContent = 'Další rekordy se nepodařilo načíst. Zkuste prosím stránku obnovit.'; });
+  }
+</script>
