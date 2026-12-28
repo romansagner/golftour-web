@@ -27,7 +27,7 @@ npm run build          # výsledný web ve složce dist/
 | Adresa | Obsah |
 | --- | --- |
 | `/` | úvod: nejbližší turnaje, tour aktuálního ročníku |
-| `/kalendar/` | všechny turnaje po měsících; záložka Kalendář (`/kalendar/#kalendar`) = maticový kalendář s filtry rok / měsíc / tour |
+| `/kalendar/` | všechny turnaje po měsících; záložka Kalendář (`/kalendar/#kalendar`) = maticový kalendář s filtry rok / měsíc / tour; nad filtry rychlá tlačítka hlavních sérií (`serie` v `src/data/homepage.json`) |
 | `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, poplatek, catering, mapa, počasí |
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
