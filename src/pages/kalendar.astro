@@ -114,7 +114,10 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
   const rows = [...list.querySelectorAll<HTMLElement>('.cal-row')];
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
   const today = new Date().toISOString().slice(0, 10) || root.dataset.today!;
-  let tab = location.hash === '#minule' ? 'minule' : location.hash === '#kalendar' ? 'kalendar' : 'budouci';
+  const tabZAdresy = () => (location.hash === '#minule' ? 'minule' : location.hash === '#kalendar' ? 'kalendar' : 'budouci');
+  let tab = tabZAdresy();
+  // odkaz „Výsledky turnajů“ v menu mění na této stránce jen #minule
+  window.addEventListener('hashchange', () => { tab = tabZAdresy(); render(); });
 
   const jeBudouci = (r: HTMLElement) => r.dataset.end! >= today;
   tabs.forEach((b) => {

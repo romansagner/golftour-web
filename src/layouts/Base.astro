@@ -3,21 +3,38 @@ import '../styles/global.css';
 import Socialni from '../components/Socialni.astro';
 import kontakt from '../data/kontakt.json';
 import { tel, telHref } from '../lib/telefon';
+import { data } from '../lib/db';
+import { tourSerie } from '../lib/homepage';
+import nastaveni from '../data/homepage.json';
 const { firma } = kontakt;
 interface Props { title: string; description?: string; }
 const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. Kalendář, registrace, výsledky a žebříčky. Pořádáme od roku 2008.' } = Astro.props;
 const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a turnaje' : `${title} | GolfTour.cz`;
 const path = Astro.url.pathname;
-const nav = [
-  ['/kalendar/', 'Kalendář'],
-  ['/tour/', 'Tour'],
-  ['/soutez/', 'Soutěž'],
-  ['/hriste/', 'Hřiště'],
-  ['/hrac/', 'Hráč'],
-  ['/galerie/', 'Galerie'],
-  ['/kontakt/', 'Kontakt'],
-  ['https://www.epictravel.cz/', 'Travel'],
+// Hlavní menu: nejvýš 2 úrovně. Položka s klíčem se rozbaluje, "sekce" = cesty, pod kterými je položka zvýrazněná.
+// Nová sekce (Klub, Partneři, …) se přidá, až bude mít svou stránku.
+type Odkaz = { href: string; label: string; popis?: string };
+type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky'; odkazy?: Odkaz[] };
+const { rokOd, rokSezony, serie } = nastaveni;
+const toury = tourSerie((await data()).tours, serie, rokSezony);
+const menu: Polozka[] = [
+  { href: '/kalendar/', label: 'Kalendář', sekce: ['/kalendar/', '/turnaj/'] },
+  { href: '/tour/', label: 'Tour', sekce: ['/tour/'], klic: 'tour', odkazy: [
+    { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}` },
+  ] },
+  { href: '/soutez/', label: 'Výsledky', sekce: ['/soutez/', '/galerie/', '/hrac/'], klic: 'vysledky', odkazy: [
+    { href: '/soutez/', label: 'Žebříčky a soutěže', popis: 'Průběžné pořadí celé sezóny' },
+    { href: '/galerie/', label: 'Fotogalerie', popis: 'Fotky z turnajů' },
+    { href: '/kalendar/#minule', label: 'Výsledky turnajů', popis: `Odehrané turnaje od roku ${rokOd}` },
+    { href: '/hrac/', label: 'Hráči', popis: 'Profily, statistiky, historie' },
+  ] },
+  { href: '/hriste/', label: 'Hřiště', sekce: ['/hriste/'] },
+  { href: '/kontakt/', label: 'Kontakt', sekce: ['/kontakt/'] },
+  { href: 'https://www.epictravel.cz/', label: 'Travel', sekce: [] },
 ];
+const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
+// patička: všechny stránky v jedné úrovni
+const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' ? p.odkazy! : [p]));
 const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 ---
 <!doctype html>
@@ -46,9 +63,27 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg>
         </button>
         <nav class="nav" id="nav" aria-label="Hlavní menu">
-          {nav.map(([href, label]) => <a href={href} {...ext(href)} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}{href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>)}
+          {menu.map((p) => p.klic ? (
+            <div class="nav-skupina">
+              <button type="button" class:list={['nav-rozbal', { aktivni: vSekci(p) }]} aria-expanded="false" aria-controls={`menu-${p.klic}`}>
+                {p.label}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+              </button>
+              <div class={`nav-panel nav-panel-${p.klic}`} id={`menu-${p.klic}`} hidden>
+                {p.klic === 'tour' && toury.length > 0 && <>
+                  <strong>Golf Tour {rokSezony}</strong>
+                  <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}>{t.kod}</a>)}</div>
+                </>}
+                <div class="nav-odkazy">
+                  {p.odkazy!.map((o) => <a href={o.href} aria-current={path === o.href ? 'page' : undefined}>{o.label}{o.popis && <small>{o.popis}</small>}</a>)}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <a class="nav-odkaz" href={p.href} {...ext(p.href)} aria-current={path === p.href ? 'page' : vSekci(p) ? 'true' : undefined}>{p.label}{p.href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>
+          ))}
+          <a class="btn btn-lime nav-cta" href="/kalendar/">Přihlásit se na turnaj</a>
         </nav>
-        <a class="btn btn-lime header-cta" href="/kalendar/">Kalendář turnajů</a>
+        <a class="btn btn-lime header-cta" href="/kalendar/">Přihlásit se na turnaj</a>
       </div>
     </header>
     <slot />
@@ -59,7 +94,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           <p>Golfové tour a turnaje od roku 2008.</p>
         </div>
         <nav class="pata-blok pata-menu" aria-label="Patička">
-          {nav.map(([href, label]) => <a href={href} {...ext(href)}>{label}</a>)}
+          {pata.map(({ href, label }) => <a href={href} {...ext(href)}>{label}</a>)}
         </nav>
         <div class="pata-blok">
           <strong>{firma.Osoba}</strong>
@@ -72,8 +107,23 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
       </div>
     </footer>
     <script>
-      const b = document.getElementById('menuBtn'), n = document.getElementById('nav');
-      b?.addEventListener('click', () => { const o = n!.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });
+      const b = document.getElementById('menuBtn')!, n = document.getElementById('nav')!;
+      const rozbalovaci = [...n.querySelectorAll<HTMLButtonElement>('.nav-rozbal')];
+      // otevřený je vždy nejvýš jeden panel
+      const otevri = (ktery: HTMLButtonElement | null) => rozbalovaci.forEach((r) => {
+        r.setAttribute('aria-expanded', String(r === ktery));
+        document.getElementById(r.getAttribute('aria-controls')!)!.hidden = r !== ktery;
+      });
+      const mobil = (o: boolean) => { n.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); if (!o) otevri(null); };
+      rozbalovaci.forEach((r) => r.addEventListener('click', () => otevri(r.getAttribute('aria-expanded') === 'true' ? null : r)));
+      b.addEventListener('click', () => mobil(!n.classList.contains('open')));
+      n.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) mobil(false); });
+      document.addEventListener('click', (e) => { if (!(e.target as Element).closest('.site-header')) mobil(false); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const r = rozbalovaci.find((x) => x.getAttribute('aria-expanded') === 'true');
+        if (r) { otevri(null); r.focus(); } else if (n.classList.contains('open')) { mobil(false); b.focus(); }
+      });
     </script>
   </body>
 </html>
