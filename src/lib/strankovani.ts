@@ -5,6 +5,22 @@ export function strankovani(nav: HTMLElement, filtr: (radek: HTMLElement) => boo
   const naStranku = Number(nav.dataset.strankovani);
   const vsechny = [...nav.previousElementSibling!.querySelectorAll<HTMLElement>('tbody tr, :scope > li')];
   let radky: HTMLElement[] = [];
+  const nastav = ovladaniStran(nav, naStranku, (od, po) => {
+    vsechny.forEach((r) => { r.hidden = true; });
+    radky.slice(od, po).forEach((r) => { r.hidden = false; });
+  });
+  const obnovit = () => {
+    radky = vsechny.filter(filtr);
+    nastav(radky.length);
+    return radky.length;
+  };
+  obnovit();
+  return obnovit;
+}
+
+/** Jen ovládání stránek, řádky od–po (bez po) vykreslí volající. Vrácená funkce nastaví počet řádků a ukáže první stránku. */
+export function ovladaniStran(nav: HTMLElement, naStranku: number, kresli: (od: number, po: number) => void) {
+  let celkem = 0;
   let stran = 0;
   let s = 1;
   const tlacitko = (text: string, cil: number, popis: string, vypnuto = false) => {
@@ -21,8 +37,7 @@ export function strankovani(nav: HTMLElement, filtr: (radek: HTMLElement) => boo
   };
   const render = () => {
     const od = (s - 1) * naStranku;
-    vsechny.forEach((r) => { r.hidden = true; });
-    radky.slice(od, od + naStranku).forEach((r) => { r.hidden = false; });
+    kresli(od, od + naStranku);
     nav.hidden = stran <= 1;
     const strany = document.createElement('div');
     strany.className = 'pismena';
@@ -36,15 +51,12 @@ export function strankovani(nav: HTMLElement, filtr: (radek: HTMLElement) => boo
     strany.append(tlacitko('›', s + 1, 'Další stránka', s === stran));
     const info = document.createElement('span');
     info.className = 'muted'; info.setAttribute('aria-live', 'polite');
-    info.textContent = `${od + 1}–${Math.min(od + naStranku, radky.length)} z ${radky.length}`;
+    info.textContent = `${od + 1}–${Math.min(od + naStranku, celkem)} z ${celkem}`;
     nav.replaceChildren(info, strany);
   };
-  const obnovit = () => {
-    radky = vsechny.filter(filtr);
-    stran = Math.ceil(radky.length / naStranku);
+  return (radku: number) => {
+    celkem = radku;
+    stran = Math.ceil(celkem / naStranku);
     s = 1; render();
-    return radky.length;
   };
-  obnovit();
-  return obnovit;
 }
