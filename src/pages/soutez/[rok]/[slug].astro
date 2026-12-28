@@ -162,7 +162,7 @@ const parametry: [string, string][] = [
               <li>V závorce za jménem je HCP hráče.</li>
               {z.zkratky.length > 0 && <li class="z-zkratky">Hřiště: {z.zkratky.map(([n, k]) => `${k} = ${n}`).join(', ')}</li>}
               {jamky && <li>Čísla ukazují výsledek vůči paru jamky. Neodehraná jamka (–) se počítá jako +{NEODEHRANO}.</li>}
-              {!jamky && <li>Při shodě součtu rozhoduje lepší nejlepší výsledek.</li>}
+              {!jamky && <li>Při shodě součtu rozhoduje {s.shodaHcp === 'ASC' ? 'nižší HCP' : s.shodaHcp ? 'vyšší HCP' : 'lepší nejlepší výsledek'}.</li>}
             </ul>
           </>
         ) : <p class="muted">Žebříček se zobrazí po prvních výsledcích.</p>}

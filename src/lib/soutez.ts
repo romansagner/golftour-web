@@ -150,9 +150,10 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
   if (chybi.size) console.warn(`[soutěž ${s.SOUTEZ_ID}] sloupce ze vzorce chybí v databázi, počítá se s 0: ${[...chybi].join(', ')}`);
   if (!radky.length) return null;
 
-  // při shodě součtu rozhoduje lepší nejlepší výsledek, pak druhý nejlepší…; úplná shoda = stejné pořadí
+  // při shodě součtu rozhoduje HCP, pokud to říká pravidlo soutěže, jinak lepší nejlepší výsledek, pak druhý nejlepší…; úplná shoda = stejné pořadí
   const porovnej = (a: (typeof radky)[number], b: (typeof radky)[number]) => {
     if (a.celkem !== b.celkem) return smer * (a.celkem - b.celkem);
+    if (s.shodaHcp && a.hcp !== b.hcp) return a.hcp == null ? 1 : b.hcp == null ? -1 : (s.shodaHcp === 'ASC' ? 1 : -1) * (a.hcp - b.hcp);
     for (let i = 0; i < Math.max(a.serazene.length, b.serazene.length); i++) {
       const x = a.serazene[i], y = b.serazene[i];
       if (x === y) continue;
