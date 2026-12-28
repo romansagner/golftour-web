@@ -32,6 +32,7 @@ npm run build          # výsledný web ve složce dist/
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, poplatek, catering, mapa, počasí |
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
 | `/galerie/`, `/galerie/<id>-<nazev>/` | fotogalerie z turnajů (filtry rok a TOUR_GROUP) a detail s odkazem na turnaj a fotografem |
+| `/clanky/`, `/clanky/<id>-<nadpis>/` | články s filtrem kategorií a tagy (výběr je v adrese, např. `#tag=maxx`) a detail článku |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 15 řádcích |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
 
@@ -40,6 +41,8 @@ Fotky hráčů (stránka hráče, vítězové turnajů, tour a soutěží) se be
 Slider na homepage: tabulka `ccgt_SLIDER` (`db/41_slider.sql`). Zobrazují se slidy s `SLIDER_FLAG` = Y vzestupně podle `SLIDER_SEQ`, prázdné nadpisy se vynechají. `SLIDER_FILE` je cesta od složky `public/img/` (např. `slider/2027/GT27_slider__Cullinan.jpg`), rozměr 1920 × 756. S textem v `SLIDER_BUTTON` vede na `SLIDER_LINK` button, bez něj celý slide. Slide bez souboru se vynechá (varování při sestavení), bez jediného slidu má homepage původní záhlaví.
 
 Partneři: tabulka `ccgt_PARTNER` (`db/45_partner.sql`), jen `PART_FLAG` = Y. Loga jsou v `public/img/partner/logo/` (název = `PART_LOGO_FILE`, 302 × 208 px), partner bez souboru loga má místo něj název. Klik otevře `PART_WEB` na nové kartě. Stránka tour ukazuje partnery, kteří ji mají v `PART_TOUR_IDS`, v sekcích podle `PART_TYP` (1 titulární, 2 hlavní, 3 oficiální, 4 partner tour, 5 produktový). Homepage: tři běžící pásy, typ 2 největší loga, typ 4 střední, typ 5 malá. Uvnitř typu se řadí podle `PART_KREDIT` sestupně, hodnota sama se na web nedostane.
+
+Články: tabulka `ccgt_CLANEK` (`/clanky/`, 4 nejnovější na homepage), jen `CLANEK_FLAG` = Y, od nejnovějšího podle `CLANEK_DATUM`. Obrázky jsou v `public/img/article/intro/` a `public/img/article/full/`, stejně jako v počítači v `_aaa\article\`; v `CLANEK_INTRO_IMG` a `CLANEK_FULL_IMG` je cesta od těchto složek. Chybějící úvodní obrázek nahradí velký (varování při sestavení). Tagy se oddělují `#`, čárkou nebo středníkem. Obrázky v textu s adresou `images/…` se čtou ze starého webu, dokud soubor `images/aaa/articles/{cesta}` není zkopírovaný v `public/img/article/{cesta}`. Počet zhlédnutí je `CLANEK_HITS` z databáze, web ho sám nezvyšuje.
 
 Fotogalerie hřiště: `ccgt_HRISTE.HRISTE_GALLERY` je název složky v `public/img/hriste/gallery/` (velké fotky WebP max. 1920 px, náhledy 640 px se stejným názvem v podsložce `nahled/`). První fotka podle čísla v názvu je v záhlaví stránky hřiště.
 

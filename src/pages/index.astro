@@ -3,19 +3,18 @@
 import HeroSlider from '../components/HeroSlider.astro';
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
-import NovinkaCard from '../components/NovinkaCard.astro';
+import ClanekCard from '../components/ClanekCard.astro';
 import Krivky from '../components/Krivky.astro';
 import TurnajFotoCard from '../components/TurnajFotoCard.astro';
 import PartneriHomepage from '../components/PartneriHomepage.astro';
 import GalerieCard from '../components/GalerieCard.astro';
 import nastaveni from '../data/homepage.json';
 import { data, dnes } from '../lib/db';
-import { clanky } from '../lib/novinky';
 import { IKONY } from '../lib/ikony';
 import { fotkaTurnaje, leaderboardy, nejblizsiSerie, posledniGalerie, statistikyCelkem, statistikyRoku } from '../lib/homepage';
 const { rokOd, rokSezony, rokVysledku, start, serie } = nastaveni;
 const d = await data();
-const { turnaje, slidy } = d;
+const { turnaje, slidy, clanky } = d;
 const galerie = posledniGalerie(d.galerie, serie, rokVysledku);
 const prvni = turnaje.find((t) => t.DATUM_OD === start);
 const nejblizsi = nejblizsiSerie(turnaje, serie, dnes());
@@ -80,8 +79,8 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
   </section>
 
   {clanky.length > 0 && <section class="section wrap">
-    <div class="section-head"><h2>Novinky</h2><a class="hp-vse" href="/novinky/">Všechny články →</a></div>
-    <div class="grid grid-4 hp-posun">{clanky.slice(0, 4).map((c) => <NovinkaCard c={c} />)}</div>
+    <div class="section-head"><h2>Novinky</h2><a class="hp-vse" href="/clanky/">Všechny články →</a></div>
+    <div class="grid grid-4 hp-posun">{clanky.slice(0, 4).map((c) => <ClanekCard c={c} />)}</div>
   </section>}
 
   <section class="section hp-paralax">

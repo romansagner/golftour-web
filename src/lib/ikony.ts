@@ -29,6 +29,11 @@ export const IKONY = {
   pecivo: svg('<path d="M2.5 15C2.5 9.5 6.8 6 12 6s9.5 3.5 9.5 9c0 2.2-2 3-4 3h-11c-2 0-4-.8-4-3z"/><path d="M8 9.5c1 1.2 1.3 2.7 1 4.5M12 9c1 1.3 1.3 3 1 5M16 9.5c1 1.2 1.3 2.7 1 4.5"/>'),
   // list papíru (leták)
   dokument: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
+  // články: autor, zhlédnutí, Facebook, odkaz, hotovo
+  autor: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
+  oko: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  facebook: svg('<path d="M15 3h-2a4 4 0 0 0-4 4v3H6v4h3v7h4v-7h3l1-4h-4V7.5a.5.5 0 0 1 .5-.5H15z"/>'),
+  odkaz: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/>'),
   sipkaNahoru: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
   sipkaDolu: svg('<path d="M12 5v14M5 12l7 7 7-7"/>'),
   // pletená houska (Kollinger housky) – barevný obrázek
