@@ -1012,10 +1012,17 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .tour-staty tfoot th small{color:#444}
 .ts-pozn{margin:14px 0 0;font-size:14px}.ts-pozn:empty{display:none}
 @media (max-width:640px){.tour-staty table.vysledky th,.tour-staty table.vysledky td{padding:9px 8px}.tour-staty tbody th{max-width:150px;white-space:normal}}
-/* zapojení do turnaje, který ještě neproběhl (Zapojit.astro, text a cíl v src/data/zapojeni.json) */
-.btn-zapojit{position:relative;z-index:2;flex:none;padding:8px 16px;font-size:14px;line-height:1.3;text-align:center;white-space:nowrap;background:#FFD500;color:#000}
-.btn-zapojit:hover{background:#000;color:#fff}
-.registrace-box{scroll-margin-top:100px}
+/* zapojení hráče do turnaje, který ještě neproběhl (Zapojit.astro, texty v src/data/zapojeni.json) */
+.zapojit{position:relative;z-index:2;flex:none;display:inline-flex}
+.zapojit-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border:0;border-radius:999px;background:var(--lime);color:var(--ink);font:600 14px/1.3 Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.zapojit-btn .ico{width:22px;height:22px;flex:none}
+.zapojit-btn:hover,.zapojit:has(:popover-open) .zapojit-btn{background:#B2E010}
+.zapojit-sipka{transition:transform .15s}.zapojit:has(:popover-open) .zapojit-sipka{transform:rotate(180deg)}
+.zapojit-menu{position:absolute;inset:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 10px 30px rgba(14,42,31,.25);min-width:190px;opacity:0}
+.zapojit-menu.na-miste{opacity:1}
+.zapojit-menu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--ink);font:600 15px/1.3 Inter,sans-serif;text-decoration:none;white-space:nowrap}
+.zapojit-menu a:hover,.zapojit-menu a:focus-visible{background:color-mix(in srgb,var(--lime) 35%,#fff)}
+.zapojit-menu .ico{width:20px;height:20px;flex:none}
 /* celá karta nebo řádek vede na turnaj, tlačítko zapojení leží nad tím */
 .odkaz-karta{color:inherit;text-decoration:none}.odkaz-karta::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit}
 .turnaj-foto{position:relative}
@@ -1023,6 +1030,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .turnaj-foto .more{margin-top:0}
 .event-foot{flex-wrap:wrap;gap:10px}.event-akce{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
 .cal-row{grid-template-columns:56px 120px 1fr auto auto}
-.turnaj-hero .btn-zapojit{padding:12px 22px;font-size:15px;align-self:flex-end}
-@media (max-width:760px){.cal-row{grid-template-columns:56px 1fr auto}.cal-row .cal-main{grid-column:1/-1}.cal-row .cal-price{grid-column:1/3}.cal-row .btn-zapojit{grid-column:3;justify-self:end}}
-@media (max-width:640px){.tour-kal-row .btn-zapojit{margin-left:auto}.tour-kal-row .btn-zapojit+.kal-sipka{margin-left:0}}
+.turnaj-hero .zapojit{align-self:flex-end}.turnaj-hero .zapojit-btn{padding:9px 16px 9px 12px;font-size:15px}
+@media (max-width:760px){.cal-row{grid-template-columns:56px 1fr auto}.cal-row .cal-main{grid-column:1/-1}.cal-row .cal-price{grid-column:1/3}.cal-row .zapojit{grid-column:3;justify-self:end}}
+@media (max-width:640px){.tour-kal-row .zapojit{margin-left:auto}.tour-kal-row .zapojit~.kal-sipka{display:none}.tour-kal-row:has(.zapojit){gap:8px;padding-right:8px}}
+@media (max-width:380px){.tour-kal-row:has(.zapojit) .kal-datum{min-width:60px;padding-inline:4px}.tour-kal-row:has(.zapojit) .logo-box{--s:40px!important}.tour-kal-row:has(.zapojit) .kal-nazev{margin-left:-8px}}

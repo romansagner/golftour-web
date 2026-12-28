@@ -1,6 +1,8 @@
 {
-  "_popis": "Tlačítko u každého turnaje, který ještě neproběhl (homepage, kalendář, tour, hřiště, detail turnaje). text = nápis tlačítka, popis = nápověda a text pro čtečky, cil = adresa odkazu. V popisu a cíli jde použít {turnaj} (název turnaje) a {url} (stránka turnaje). Prázdný text tlačítko všude vypne.",
+  "_popis": "Tlačítko pro hráče u každého turnaje, který ještě neproběhl (homepage, kalendář, tour, hřiště, detail turnaje). text = nápis tlačítka (prázdný = tlačítko se nikde neukáže). Po kliknutí nabídne přihlášení přes ČGF server (jen když má turnaj TURNAJ_CGF_LINK) a mailem. V předmětu mailu se {turnaj} nahradí názvem turnaje.",
   "text": "Zapojit se",
-  "popis": "Zapojit se do turnaje {turnaj}",
-  "cil": "{url}#registrace"
+  "cgf": "Přes ČGF server",
+  "mail": "Mailem",
+  "email": "sagner@golftour.cz",
+  "predmet": "Registrace :: {turnaj}"
 }

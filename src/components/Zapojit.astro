@@ -1,18 +1,41 @@
 ---
-// Tlačítko zapojení do turnaje, který ještě neproběhl. Text a cíl pro celý web: src/data/zapojeni.json
+// Tlačítko pro hráče u turnaje, který ještě neproběhl: po kliknutí nabídne možnosti přihlášení. Texty a e-mail: src/data/zapojeni.json
+// Nabídka je popover (vykreslí se nad stránkou), aby ji neořízly karty s overflow:hidden; zavře ji klik mimo i Esc.
 import { type Turnaj, dnes, nazevTurnaje } from '../lib/db';
+import { IKONY } from '../lib/ikony';
 import nastaveni from '../data/zapojeni.json';
-interface Props { t: Turnaj; class?: string; }
-const { t, class: trida } = Astro.props;
+interface Props { t: Turnaj; }
+const { t } = Astro.props;
 const konec = t.DATUM_DO ?? t.DATUM_OD;
 const nazev = nazevTurnaje(t);
-const popis = nastaveni.popis.replaceAll('{turnaj}', nazev);
-const href = nastaveni.cil.replaceAll('{turnaj}', encodeURIComponent(nazev)).replaceAll('{url}', t.url);
-const ven = /^https?:/i.test(href) ? { target: '_blank', rel: 'noopener' } : {};
+const id = `zapojit-${t.TURNAJ_ID}`;
+const mailto = `mailto:${nastaveni.email}?subject=${encodeURIComponent(nastaveni.predmet.replaceAll('{turnaj}', nazev))}`;
 ---
-{nastaveni.text && konec >= dnes() && <a class:list={['btn', 'btn-zapojit', trida]} href={href} data-zapojit-do={konec} title={popis} aria-label={popis} {...ven}>{nastaveni.text}</a>}
+{nastaveni.text && konec >= dnes() && <span class="zapojit" data-zapojit-do={konec}>
+  <button type="button" class="zapojit-btn" popovertarget={id} aria-label={`${nastaveni.text}: ${nazev}`}>
+    <Fragment set:html={IKONY.plus} />{nastaveni.text}<svg class="zapojit-sipka" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+  </button>
+  <span class="zapojit-menu" id={id} popover>
+    {t.CGF_LINK && <a href={t.CGF_LINK} target="_blank" rel="noopener"><Fragment set:html={IKONY.web} />{nastaveni.cgf} ↗</a>}
+    <a href={mailto}><Fragment set:html={IKONY.mail} />{nastaveni.mail}</a>
+  </span>
+</span>}
 <script>
   // web je statický: po skončení turnaje tlačítko zmizí i bez nového sestavení
   const dnes = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
   document.querySelectorAll<HTMLElement>('[data-zapojit-do]').forEach((a) => { if (a.dataset.zapojitDo! < dnes) a.remove(); });
+  // nabídka se otevře pod tlačítkem (když se tam nevejde, nad ním) a posouvá se se stránkou
+  document.querySelectorAll<HTMLElement>('.zapojit').forEach((z) => {
+    const btn = z.querySelector<HTMLElement>('.zapojit-btn')!, menu = z.querySelector<HTMLElement>('.zapojit-menu')!;
+    menu.addEventListener('toggle', (e) => {
+      if ((e as ToggleEvent).newState !== 'open') return;
+      const b = btn.getBoundingClientRect(), sirka = document.documentElement.clientWidth;
+      const dole = b.bottom + 6 + menu.offsetHeight <= window.innerHeight || b.top < menu.offsetHeight + 6;
+      menu.style.left = `${Math.max(8, Math.min(b.right - menu.offsetWidth, sirka - menu.offsetWidth - 8)) + scrollX}px`;
+      menu.style.top = `${(dole ? b.bottom + 6 : b.top - menu.offsetHeight - 6) + scrollY}px`;
+      menu.classList.add('na-miste');
+    });
+    menu.addEventListener('beforetoggle', () => menu.classList.remove('na-miste'));
+  });
+  addEventListener('resize', () => document.querySelectorAll<HTMLElement>('.zapojit-menu:popover-open').forEach((m) => m.hidePopover()));
 </script>

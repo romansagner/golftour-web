@@ -25,6 +25,7 @@ const h = t.hriste;
 // registrace jen u budoucích turnajů (po skončení turnaje se formulář skryje i bez nového sestavení webu)
 const konec = t.DATUM_DO ?? t.DATUM_OD;
 const registrace = !!konec && konec >= dnes();
+const cgfRegistrace = registrace && !!t.CGF_LINK;
 
 // Záložky pod horním obrázkem: Program / Propozice / Další (HTML z TURNAJ_PROGRAM, TURNAJ_PROPOZICE, TURNAJ_OTHER),
 // Startovka (TURNAJ_STARTOVKA_FILE ke stažení + TURNAJ_STARTOVKA_IMG k zobrazení), Catering (TURNAJ_OBED_TXT + TURNAJ_OBED_IMG)
@@ -168,14 +169,13 @@ const zalozky = [
         )}
         <a href={t.tour.url} style="font-weight:600">Všechny turnaje tour</a>
       </div>
-      <div class="card box cena-box">
-        <h2>Cena</h2>
-        {t.PRICE_FULL && <div class="price-row"><span class="muted">Plná cena</span><strong>{kc(t.PRICE_FULL)}</strong></div>}
-        {t.PRICE_START && <div class="price-row"><span class="muted">Jen startovné (členové)</span><strong>{kc(t.PRICE_START)}</strong></div>}
-        {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Z kreditu partnera</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
-        {t.CGF_LINK ? <a class="btn btn-tour" href={t.CGF_LINK} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>
-                    : <span class="muted" style="font-size:14px">Registrace bude brzy otevřena.</span>}
-      </div>
+      {(t.PRICE_KREDIT || cgfRegistrace) && (
+        <div class="card box cena-box" data-zapojit-do={t.PRICE_KREDIT ? undefined : konec}>
+          <h2>Cena</h2>
+          {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Poplatek za turnaj</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
+          {cgfRegistrace && <a class="btn btn-tour" href={t.CGF_LINK} data-zapojit-do={konec} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>}
+        </div>
+      )}
       {h?.lat != null && h?.lng != null && <Pocasi lat={h.lat} lng={h.lng} datum={t.DATUM_OD} />}
     </aside>
   </div>
