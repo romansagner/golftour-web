@@ -1,0 +1,6 @@
+{
+  "_popis": "Tlačítko u každého turnaje, který ještě neproběhl (homepage, kalendář, tour, hřiště, detail turnaje). text = nápis tlačítka, popis = nápověda a text pro čtečky, cil = adresa odkazu. V popisu a cíli jde použít {turnaj} (název turnaje) a {url} (stránka turnaje). Prázdný text tlačítko všude vypne.",
+  "text": "Zapojit se",
+  "popis": "Zapojit se do turnaje {turnaj}",
+  "cil": "{url}#registrace"
+}

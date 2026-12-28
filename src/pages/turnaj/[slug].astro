@@ -7,6 +7,7 @@ import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
 import Galerie from '../../components/Galerie.astro';
 import { hcpZmena } from '../../lib/vykony';
+import Zapojit from '../../components/Zapojit.astro';
 import RegistraceForm from '../../components/RegistraceForm.astro';
 import { data, dnes, datumDlouhe, terminTurnaje, kc, nazevTurnaje, casTurnaje, bezHtml, naHtml, naOdrazky, skoreText, poradiText, type Turnaj } from '../../lib/db';
 export async function getStaticPaths() {
@@ -87,6 +88,7 @@ const zalozky = [
           </span>
           <span class="cd-msg" hidden></span>
         </div>
+        <Zapojit t={t} />
         {t.CGF_LINK && <a class="btn btn-lime cgf-btn" href={t.CGF_LINK} target="_blank" rel="noopener">Turnaj na ČGF ↗</a>}
       </div>
     </div>

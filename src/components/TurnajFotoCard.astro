@@ -3,16 +3,17 @@
 import { type Fotka, type Turnaj, nazevTurnaje } from '../lib/db';
 import DatumNaFotce from './DatumNaFotce.astro';
 import HristeLogo from './HristeLogo.astro';
+import Zapojit from './Zapojit.astro';
 interface Props { t: Turnaj; foto: Fotka | null; }
 const { t, foto } = Astro.props;
 ---
-<a class="card tour-card turnaj-foto" href={t.url} style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
+<div class="card tour-card turnaj-foto" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}>
   <span class="tour-card-cover">
     {foto ? <img src={foto.nahled} alt="" loading="lazy" decoding="async" /> : <span class="tour-card-cover-text">{t.tour.kod}</span>}
     <DatumNaFotce od={t.DATUM_OD} konec={t.DATUM_DO} />
   </span>
   <span class="tour-card-head">
-    <span class="turnaj-foto-nazev"><HristeLogo h={t.hriste} size={64} /><strong>{nazevTurnaje(t)}</strong></span>
-    <span class="more">Detail turnaje →</span>
+    <span class="turnaj-foto-nazev"><HristeLogo h={t.hriste} size={64} /><strong><a class="odkaz-karta" href={t.url}>{nazevTurnaje(t)}</a></strong></span>
+    <span class="turnaj-foto-akce"><span class="more">Detail turnaje →</span><Zapojit t={t} /></span>
   </span>
-</a>
+</div>

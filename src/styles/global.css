@@ -986,3 +986,17 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .tour-staty tfoot th small{color:#444}
 .ts-pozn{margin:14px 0 0;font-size:14px}.ts-pozn:empty{display:none}
 @media (max-width:640px){.tour-staty table.vysledky th,.tour-staty table.vysledky td{padding:9px 8px}.tour-staty tbody th{max-width:150px;white-space:normal}}
+/* zapojení do turnaje, který ještě neproběhl (Zapojit.astro, text a cíl v src/data/zapojeni.json) */
+.btn-zapojit{position:relative;z-index:2;flex:none;padding:8px 16px;font-size:14px;line-height:1.3;text-align:center;white-space:nowrap;background:#FFD500;color:#000}
+.btn-zapojit:hover{background:#000;color:#fff}
+.registrace-box{scroll-margin-top:100px}
+/* celá karta nebo řádek vede na turnaj, tlačítko zapojení leží nad tím */
+.odkaz-karta{color:inherit;text-decoration:none}.odkaz-karta::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit}
+.turnaj-foto{position:relative}
+.turnaj-foto-akce{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;width:100%;margin-top:auto}
+.turnaj-foto .more{margin-top:0}
+.event-foot{flex-wrap:wrap;gap:10px}.event-akce{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+.cal-row{grid-template-columns:56px 120px 1fr auto auto}
+.turnaj-hero .btn-zapojit{padding:12px 22px;font-size:15px;align-self:flex-end}
+@media (max-width:760px){.cal-row{grid-template-columns:56px 1fr auto}.cal-row .cal-main{grid-column:1/-1}.cal-row .cal-price{grid-column:1/3}.cal-row .btn-zapojit{grid-column:3;justify-self:end}}
+@media (max-width:640px){.tour-kal-row .btn-zapojit{margin-left:auto}.tour-kal-row .btn-zapojit+.kal-sipka{margin-left:0}}

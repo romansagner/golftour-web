@@ -1,0 +1,18 @@
+---
+// Tlačítko zapojení do turnaje, který ještě neproběhl. Text a cíl pro celý web: src/data/zapojeni.json
+import { type Turnaj, dnes, nazevTurnaje } from '../lib/db';
+import nastaveni from '../data/zapojeni.json';
+interface Props { t: Turnaj; class?: string; }
+const { t, class: trida } = Astro.props;
+const konec = t.DATUM_DO ?? t.DATUM_OD;
+const nazev = nazevTurnaje(t);
+const popis = nastaveni.popis.replaceAll('{turnaj}', nazev);
+const href = nastaveni.cil.replaceAll('{turnaj}', encodeURIComponent(nazev)).replaceAll('{url}', t.url);
+const ven = /^https?:/i.test(href) ? { target: '_blank', rel: 'noopener' } : {};
+---
+{nastaveni.text && konec >= dnes() && <a class:list={['btn', 'btn-zapojit', trida]} href={href} data-zapojit-do={konec} title={popis} aria-label={popis} {...ven}>{nastaveni.text}</a>}
+<script>
+  // web je statický: po skončení turnaje tlačítko zmizí i bez nového sestavení
+  const dnes = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  document.querySelectorAll<HTMLElement>('[data-zapojit-do]').forEach((a) => { if (a.dataset.zapojitDo! < dnes) a.remove(); });
+</script>
