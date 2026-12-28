@@ -24,6 +24,7 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
           </form>}
           {tagy.length > 0 && <nav class="tagy" aria-label="Tagy">{tagy.map((t) => <a href={`#tag=${t.klic}`} data-tag={t.klic}>#{t.nazev}</a>)}</nav>}
         </div>
+        <script type="application/json" id="raw" is:inline set:html={JSON.stringify(clanky.map((c) => c._raw))} />
         <div class="grid grid-4">{clanky.map((c) => <ClanekCard c={c} />)}</div>
         <p class="muted empty" id="empty" hidden>Tomuto výběru neodpovídá žádný článek. <a href="#">Zobrazit všechny články</a></p>
       </>
