@@ -1,5 +1,5 @@
 // Výpočty pro homepage (při sestavení webu)
-import { rokDatumu, type Fotka, type Galerie, type Hrac, type Soutez, type Turnaj } from './db';
+import { rokDatumu, type Fotka, type Galerie, type Hrac, type Soutez, type Tour, type Turnaj } from './db';
 import type { IKONY } from './ikony';
 import { zebricek, type RadekZebricku } from './soutez';
 import { jeZastupne } from './statistikaHriste';
@@ -7,6 +7,10 @@ import { pocty } from './vykony';
 
 export type Cislo = [popis: string, hodnota: number, ikona?: keyof typeof IKONY];
 const jeSerie = (skupina: string, serie: string) => skupina.trim().toUpperCase() === serie;
+
+/** Tour hlavních sérií v dané sezóně, v pořadí sérií (rozbalené menu). */
+export const tourSerie = (tours: Tour[], serie: string[], rok: number): Tour[] =>
+  serie.flatMap((s) => tours.find((t) => t.ROK === rok && jeSerie(t.skupina, s)) ?? []);
 
 /** Příští turnaje každé série podle hlavní tour (turnaj ve dvou sériích je jen v hlavní). Víc turnajů dopředu,
  *  protože web je statický a odehraný turnaj skryje až prohlížeč. Série jsou seřazené podle nejbližšího turnaje. */
