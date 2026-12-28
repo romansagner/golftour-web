@@ -19,13 +19,13 @@ export function unikatni(hodnoty: string[]): { klic: string; nazev: string; poce
 }
 
 // Obrázky a odkazy převzaté ze starého webu mají relativní adresu ("images/aaa/…", "index.php/…"), proto se doplní jeho doména.
-// Soubor zkopírovaný do public/img/article/telo/ (cesta za "images/") má přednost.
+// Soubor "images/aaa/articles/{cesta}" zkopírovaný do public/img/article/{cesta} má přednost.
 const STARY_WEB = 'https://www.golftour.cz/';
 function adresaZeStarehoWebu(x: string): string {
   if (/^([a-z][a-z\d+.-]*:|\/\/|\/(?!images\/)|#)/i.test(x)) return x;
   const cesta = x.replace(/^\/+/, '');
-  const f = cesta.replace(/^images\//i, '').split(/[?#]/)[0];
-  if (f && !f.includes('..') && existsSync(join(process.cwd(), 'public/img/article/telo', decodeURI(f)))) return `/img/article/telo/${f}`;
+  const f = cesta.match(/^images\/aaa\/articles?\/([^?#]+)/i)?.[1];
+  if (f && !f.includes('..') && existsSync(join(process.cwd(), 'public/img/article', decodeURI(f)))) return `/img/article/${f}`;
   return STARY_WEB + cesta;
 }
 

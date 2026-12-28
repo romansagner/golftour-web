@@ -63,7 +63,7 @@ export interface Rekord { REK_ID: number; NAZEV: string; POPIS: string | null; F
 export interface Partner { PART_ID: number; nazev: string; typ: number; tourIds: number[]; logo: string | null; web: string | null; }
 
 /** Článek (ccgt_CLANEK, jen FLAG = Y, od nejnovějšího). body = HTML z DB beze změny, úpravy pro web dělá clanky.ts. */
-export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; hits: number; url: string; _raw?: unknown; }
+export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; hits: number; url: string; }
 
 /** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
 export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
@@ -576,7 +576,7 @@ async function load() {
       CLANEK_ID: Number(r.CLANEK_ID), datum: datum(r.DATUM), autor: txt(r.AUTOR), kategorie: txt(r.KATEGORIE), nadpis: txt(r.NADPIS)!, body: txt(r.BODY),
       // "#MAXX #MASTERS" i "maxx, masters"
       tagy: String(r.TAGS ?? '').split(/[#,;|\n]+/).map((x) => x.trim()).filter(Boolean),
-      intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS), hits: Number(r.HITS) || 0, _raw: [r.CLANEK_ID, r.INTRO_IMG, r.FULL_IMG],
+      intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS), hits: Number(r.HITS) || 0,
       url: `/clanky/${`${r.CLANEK_ID}-${slugify(txt(r.NADPIS)!).slice(0, 80)}`.replace(/-+$/, '')}/`,
     })).sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? '') || b.CLANEK_ID - a.CLANEK_ID);
     // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií
