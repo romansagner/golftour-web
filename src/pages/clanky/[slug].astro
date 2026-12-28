@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import { bezHtml, data, datumKratke, type Clanek } from '../../lib/db';
+import { teloClanku } from '../../lib/clanky';
+import { IKONY } from '../../lib/ikony';
+export async function getStaticPaths() {
+  const { clanky } = await data();
+  return clanky.map((c) => ({ params: { slug: c.url.split('/')[2] }, props: { c } }));
+}
+const { c } = Astro.props as { c: Clanek };
+const text = bezHtml(c.body);
+const popis = c.metaDesc ?? (text && text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text) ?? c.nadpis;
+const adresa = new URL(c.url, Astro.site).href;
+---
+<Base title={c.nadpis} description={popis} keywords={c.keywords} image={c.full ?? c.intro} type="article">
+  <article class="wrap clanek">
+    <div class="crumbs"><a href="/clanky/">Články</a></div>
+    <h1>{c.nadpis}</h1>
+    <div class="clanek-meta">
+      {c.datum && <span><Fragment set:html={IKONY.kalendar} /><time datetime={c.datum}>{datumKratke(c.datum)}</time></span>}
+      {c.autor && <span><Fragment set:html={IKONY.autor} />{c.autor}</span>}
+      <span title="Počet zhlédnutí"><Fragment set:html={IKONY.oko} />{c.hits.toLocaleString('cs-CZ')}×</span>
+      <a id="sdilet-fb" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</a>
+      <button type="button" id="sdilet-odkaz"><Fragment set:html={IKONY.odkaz} /><span aria-live="polite">Kopírovat odkaz</span></button>
+    </div>
+    {c.full && <img class="clanek-full" src={c.full} alt="" />}
+    <div class="clanek-body" set:html={teloClanku(c.body)} />
+  </article>
+</Base>
+<script>
+  // sdílí se adresa, na které článek právě je (web zatím běží i mimo www.golftour.cz)
+  const adresa = location.origin + location.pathname;
+  (document.getElementById('sdilet-fb') as HTMLAnchorElement).href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`;
+  const b = document.getElementById('sdilet-odkaz')!, popisek = b.querySelector('span')!, puvodni = popisek.textContent;
+  let casovac: ReturnType<typeof setTimeout> | undefined;
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(adresa); popisek.textContent = 'Odkaz zkopírován'; }
+    catch { window.prompt('Odkaz na článek:', adresa); return; }
+    clearTimeout(casovac);
+    casovac = setTimeout(() => { popisek.textContent = puvodni; }, 2500);
+  });
+</script>

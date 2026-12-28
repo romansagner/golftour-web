@@ -1,0 +1,70 @@
+---
+// Přehled článků (ccgt_CLANEK) s filtrem kategorií a tagy; výběr je v adrese (#kategorie=…&tag=…), dá se tak poslat odkazem
+import HeroSlides from '../../components/HeroSlides.astro';
+import Base from '../../layouts/Base.astro';
+import ClanekCard from '../../components/ClanekCard.astro';
+import { data } from '../../lib/db';
+import { klic, unikatni } from '../../lib/clanky';
+const { clanky } = await data();
+const kategorie = unikatni(clanky.flatMap((c) => c.kategorie ?? []));
+// stejný tag dvakrát u jednoho článku se počítá jednou
+const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(t), t])).values()]));
+---
+<Base title="Články" description="Články a novinky ze světa Golf Tour: turnaje, výsledky a dění kolem sérií.">
+  <section class="hero hero-sm"><HeroSlides images={["home-2"]} /><div class="wrap"><h1>Články</h1><p>Novinky, výsledky a dění kolem Golf Tour.</p></div></section>
+  <div class="wrap" style="padding-bottom:72px">
+    {clanky.length > 0 ? (
+      <>
+        <div class="clanky-filtry">
+          {kategorie.length > 0 && <form id="filtry" onsubmit="return false">
+            <fieldset class="chips" aria-label="Kategorie">
+              <label><input type="radio" name="kategorie" value="" checked /><span>Vše <i class="cnt">({clanky.length})</i></span></label>
+              {kategorie.map((k) => <label><input type="radio" name="kategorie" value={k.klic} /><span>{k.nazev} <i class="cnt">({k.pocet})</i></span></label>)}
+            </fieldset>
+          </form>}
+          {tagy.length > 0 && <nav class="tagy" aria-label="Tagy">{tagy.map((t) => <a href={`#tag=${t.klic}`} data-tag={t.klic}>#{t.nazev}</a>)}</nav>}
+        </div>
+        <div class="grid grid-4">{clanky.map((c) => <ClanekCard c={c} />)}</div>
+        <p class="muted empty" id="empty" hidden>Tomuto výběru neodpovídá žádný článek. <a href="#">Zobrazit všechny články</a></p>
+      </>
+    ) : <p class="muted empty">Zatím tu nejsou žádné články.</p>}
+  </div>
+</Base>
+<script>
+  const karty = [...document.querySelectorAll<HTMLElement>('.clanek-card')];
+  const volby = [...document.querySelectorAll<HTMLInputElement>('[name=kategorie]')];
+  const tagy = [...document.querySelectorAll<HTMLAnchorElement>('[data-tag]')];
+  const adresa = (kategorie: string, tag: string) => '#' + new URLSearchParams({ ...(kategorie && { kategorie }), ...(tag && { tag }) });
+  function render() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const kategorie = volby.some((v) => v.value === p.get('kategorie')) ? p.get('kategorie')! : '';
+    const tag = p.get('tag') ?? '';
+    let n = 0;
+    for (const k of karty) {
+      k.hidden = !((!kategorie || k.dataset.kategorie === kategorie) && (!tag || k.dataset.tagy!.split(' ').includes(tag)));
+      if (!k.hidden) n++;
+    }
+    for (const v of volby) v.checked = v.value === kategorie;
+    // odkaz tagu drží zvolenou kategorii, klik na aktivní tag ho zruší
+    for (const t of tagy) {
+      const aktivni = t.dataset.tag === tag;
+      t.toggleAttribute('aria-current', aktivni);
+      if (aktivni) t.setAttribute('aria-current', 'true');
+      t.href = adresa(kategorie, aktivni ? '' : t.dataset.tag!);
+    }
+    const prazdno = document.getElementById('empty');
+    if (prazdno) prazdno.hidden = n > 0;
+  }
+  // zrušení posledního filtru (odkaz "#") nesmí odskočit na začátek stránky
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('.tagy a, #empty a');
+    if (a?.getAttribute('href') === '#') { e.preventDefault(); history.pushState(null, '', location.pathname); render(); }
+  });
+  for (const v of volby) v.addEventListener('change', () => {
+    const h = adresa(v.value, new URLSearchParams(location.hash.slice(1)).get('tag') ?? '');
+    history.pushState(null, '', h === '#' ? location.pathname : h); render();
+  });
+  addEventListener('hashchange', render);
+  addEventListener('popstate', render);
+  render();
+</script>

@@ -62,6 +62,9 @@ export interface Rekord { REK_ID: number; NAZEV: string; POPIS: string | null; F
 /** Partner tour (ccgt_PARTNER). Seznam je seřazený podle typu a uvnitř typu podle KREDIT sestupně; samotný KREDIT je interní a na web se nepředává. */
 export interface Partner { PART_ID: number; nazev: string; typ: number; tourIds: number[]; logo: string | null; web: string | null; }
 
+/** Článek (ccgt_CLANEK, jen FLAG = Y, od nejnovějšího). body = HTML z DB beze změny, úpravy pro web dělá clanky.ts. */
+export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; hits: number; url: string; }
+
 /** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
 export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
   /** název a hřiště do karty a záhlaví (z turnaje, bez turnaje nadpis galerie) */
@@ -171,6 +174,22 @@ function obrazek(v: unknown): string | null {
   if (existsSync(join(process.cwd(), 'public/img', f))) return `/img/${f.split('/').map(encodeURIComponent).join('/')}`;
   console.warn(`[obrázek] nenalezen: public/img/${f}`);
   return null;
+}
+
+// Obrázky článků: soubory z _aaa\article\intro a _aaa\article\full jsou ve stejných podsložkách v public/img/article/.
+// V DB může být cesta od složky intro / full ("2026/x.jpg"), od _aaa nebo jen název souboru; velikost písmen nerozhoduje.
+const CLANEK_DIR = join(process.cwd(), 'public/img/article');
+const obrazkyClanku = existsSync(CLANEK_DIR) ? (readdirSync(CLANEK_DIR, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')) : [];
+function obrazekClanku(v: unknown, slozka: 'intro' | 'full'): string | null {
+  const x = String(v ?? '').trim().replace(/\\/g, '/');
+  if (!x) return null;
+  if (/^https?:\/\//i.test(x)) return x;
+  const f = x.replace(/^.*article\//i, '').replace(/^\/+/, '').toLowerCase();
+  const nazev = f.split('/').pop()!;
+  const najdi = (cesta: string) => obrazkyClanku.find((y) => y.toLowerCase() === cesta);
+  const y = najdi(f) ?? najdi(`${slozka}/${f}`) ?? obrazkyClanku.find((z) => z.toLowerCase().startsWith(`${slozka}/`) && z.toLowerCase().endsWith(`/${nazev}`));
+  if (!y) { console.warn(`[článek] obrázek nenalezen: ${x} (public/img/article/${slozka}/)`); return null; }
+  return `/img/article/${y.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 // Odkaz z DB: plná URL, adresa bez protokolu ("www.golftour.cz/…") nebo stránka tohoto webu ("/tour/2027/maxx/")
@@ -301,7 +320,7 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[]; rekordy: Rekord[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[]; rekordy: Rekord[]; clanky: Clanek[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -549,6 +568,16 @@ async function load() {
     catch { console.warn('[rekordy] tabulka ccgt_REKORD není k dispozici'); }
     const rekordy = r0.map(bezPrefixu('REK')).filter((r) => jeY(r) && txt(r.NAZEV)).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.REK_ID) - Number(b.REK_ID))
       .map((r): Rekord => ({ REK_ID: Number(r.REK_ID), NAZEV: txt(r.NAZEV)!, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE) ?? '', ORDER: txt(r.ORDER) ?? '', FILTR: txt(r.FILTR) ?? '' }));
+    // články (ccgt_CLANEK): jen FLAG = Y, od nejnovějšího; bez tabulky nejsou v menu ani na homepage
+    let c0: any[] = [];
+    try { const [x] = await conn.query('SELECT * FROM ccgt_CLANEK'); c0 = x as any[]; }
+    catch { console.warn('[článek] tabulka ccgt_CLANEK není k dispozici'); }
+    const clanky = c0.map(bezPrefixu('CLANEK')).filter((r) => jeY(r) && txt(r.NADPIS)).map((r): Clanek => ({
+      CLANEK_ID: Number(r.CLANEK_ID), datum: datum(r.DATUM), autor: txt(r.AUTOR), kategorie: txt(r.KATEGORIE), nadpis: txt(r.NADPIS)!, body: txt(r.BODY),
+      tagy: String(r.TAGS ?? '').split(/[,;|\n]+/).map((x) => x.trim().replace(/^#\s*/, '')).filter(Boolean),
+      intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS), hits: Number(r.HITS) || 0,
+      url: `/clanky/${`${r.CLANEK_ID}-${slugify(txt(r.NADPIS)!).slice(0, 80)}`.replace(/-+$/, '')}/`,
+    })).sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? '') || b.CLANEK_ID - a.CLANEK_ID);
     // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií
     let g0: any[] = [], l0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_GALLERY'); g0 = x as any[]; }
@@ -578,7 +607,7 @@ async function load() {
         url: `/galerie/${r.GAL_ID}-${slugify(`${tour.kod} ${turnaj?.hriste?.NAZEV ?? ''} ${den}`)}/` }];
     }).sort((a, b) => b.datum.localeCompare(a.datum) || b.GAL_ID - a.GAL_ID);
     if (chybiFotograf.size) console.warn(`[galerie] fotograf není v ccgt_LOOKUP (LU_TYPE = foto): LU_NUM1 = ${[...chybiFotograf].join(', ')}`);
-    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie, partneri, rekordy };
+    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie, partneri, rekordy, clanky };
   } finally {
     await conn.end();
   }

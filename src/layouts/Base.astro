@@ -7,17 +7,19 @@ import { data } from '../lib/db';
 import { tourSerie } from '../lib/homepage';
 import nastaveni from '../data/homepage.json';
 const { firma } = kontakt;
-interface Props { title: string; description?: string; }
-const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. Kalendář, registrace, výsledky a žebříčky. Pořádáme od roku 2008.' } = Astro.props;
+// image = obrázek pro sdílení na sociálních sítích (cesta od kořene webu)
+interface Props { title: string; description?: string; keywords?: string | null; image?: string | null; type?: 'website' | 'article'; }
+const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. Kalendář, registrace, výsledky a žebříčky. Pořádáme od roku 2008.', keywords, image, type = 'website' } = Astro.props;
 const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a turnaje' : `${title} | GolfTour.cz`;
 const path = Astro.url.pathname;
 // Hlavní menu: nejvýš 2 úrovně. Položka s klíčem se rozbaluje, "sekce" = cesty, pod kterými je položka zvýrazněná.
 // Nová sekce (Klub, Partneři, …) se přidá, až bude mít svou stránku.
 type Odkaz = { href: string; label: string; popis?: string };
-type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky'; odkazy?: Odkaz[] };
+type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky' | 'klub'; odkazy?: Odkaz[] };
 const { rokOd, rokSezony, serie } = nastaveni;
-const { tours, rekordy } = await data();
+const { tours, rekordy, clanky } = await data();
 const toury = tourSerie(tours, serie, rokSezony);
+const travel = { href: 'https://www.epictravel.cz/', label: 'Epic Travel', popis: 'Golfové zájezdy', sekce: [] };
 const menu: Polozka[] = [
   { href: '/kalendar/', label: 'Kalendář', sekce: ['/kalendar/', '/turnaj/'] },
   { href: '/tour/', label: 'Tour', sekce: ['/tour/'], klic: 'tour', odkazy: [
@@ -31,14 +33,17 @@ const menu: Polozka[] = [
     { href: '/hrac/', label: 'Hráči', popis: 'Profily, statistiky, historie' },
   ] },
   { href: '/hriste/', label: 'Hřiště', sekce: ['/hriste/'] },
+  ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [
+    { href: '/clanky/', label: 'Články', popis: 'Novinky a zprávy z turnajů' },
+    travel,
+  ] }] : [travel]),
   { href: '/kontakt/', label: 'Kontakt', sekce: ['/kontakt/'] },
-  { href: 'https://www.epictravel.cz/', label: 'Travel', sekce: [] },
 ];
 // tlačítko vpravo: zapojení firem, zatím vede na kontaktní formulář s předvybraným tématem
 const zapojitSe = '/kontakt/?tema=partnerstvi#napiste-nam';
 const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
 // patička: všechny stránky v jedné úrovni
-const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' ? p.odkazy! : [p]));
+const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
 const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 ---
 <!doctype html>
@@ -48,6 +53,12 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="GolfTour.cz" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site).href} />}
     <meta name="theme-color" content="#000000" />
     <link rel="canonical" href={new URL(path, Astro.site).href} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -78,7 +89,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
                   <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}>{t.kod}</a>)}</div>
                 </>}
                 <div class="nav-odkazy">
-                  {p.odkazy!.map((o) => <a href={o.href} aria-current={path === o.href ? 'page' : undefined}>{o.label}{o.popis && <small>{o.popis}</small>}</a>)}
+                  {p.odkazy!.map((o) => <a href={o.href} {...ext(o.href)} aria-current={path === o.href ? 'page' : undefined}>{o.label}{o.popis && <small>{o.popis}</small>}</a>)}
                 </div>
               </div>
             </div>
