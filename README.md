@@ -29,7 +29,7 @@ npm run build          # výsledný web ve složce dist/
 | `/` | úvod: nejbližší turnaje, tour aktuálního ročníku |
 | `/kalendar/` | všechny turnaje po měsících; záložka Kalendář (`/kalendar/#kalendar`) = maticový kalendář s filtry rok / měsíc / tour |
 | `/tour/`, `/tour/2026/maxx/` | přehled tour a detail tour s kalendářem |
-| `/turnaj/<id>-<nazev>/` | detail turnaje: popis, ceny, catering, mapa, počasí |
+| `/turnaj/<id>-<nazev>/` | detail turnaje: popis, poplatek, catering, mapa, počasí |
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
 | `/galerie/`, `/galerie/<id>-<nazev>/` | fotogalerie z turnajů (filtry rok a TOUR_GROUP) a detail s odkazem na turnaj a fotografem |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
@@ -47,5 +47,7 @@ Fotogalerie turnajů: tabulka `ccgt_GALLERY` (jen `GAL_FLAG` = Y), rok se bere z
 Statistiky hřiště počítá `src/lib/statistikaHriste.ts` ze skóre karet a výsledků. Resort s více okruhy (Konopiště, Kácov) má průměry a rekordy pro každý okruh zvlášť, okruh určuje `SCORECARD_PREDEPSANE_KOLO`.
 
 Statistiky turnajů na stránce tour (tabulka pod mapou) počítá `src/lib/statistikaTour.ts`: jen odehrané turnaje, hráči z výsledků bez nenastoupivších, výkony ze skóre karet (hole in one má vlastní sloupec HIO, do eagle se nepočítá), žolíci platní pro danou tour. Sloupec Žolíci se ukáže, jen když tour nějakého má.
+
+Tlačítko „Zapojit se“ pro hráče (`src/components/Zapojit.astro`) je u každého turnaje, který ještě neproběhl. Nabízí ČGF server (jen s vyplněným `TURNAJ_CGF_LINK`) a mail; texty, e-mail a předmět mailu jsou v `src/data/zapojeni.json`. Po skončení turnaje zmizí samo. Box Cena na detailu turnaje ukazuje jen `TURNAJ_PRICE_KREDIT` („Poplatek za turnaj“).
 
 Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.
