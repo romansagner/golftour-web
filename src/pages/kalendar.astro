@@ -4,11 +4,18 @@ import Base from '../layouts/Base.astro';
 import HristeLogo from '../components/HristeLogo.astro';
 import Zapojit from '../components/Zapojit.astro';
 import { IKONY } from '../lib/ikony';
+import nastaveni from '../data/homepage.json';
 import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
 const { turnaje, tours } = await data();
 const today = dnes();
 const roky = [...new Set(tours.map((t) => t.ROK))].sort((a, b) => b - a);
 const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a, b) => a.SEQ - b.SEQ);
+// rychlé filtry na jedno kliknutí: hlavní série (stejné jako na homepage) v barvě jejich nejnovějšího ročníku
+const NAZVY_SERII: Record<string, string> = { BARCELO: 'BARCELÓ' };
+const rychle = nastaveni.serie.flatMap((s) => {
+  const t = tours.find((x) => x.skupina.toUpperCase() === s);
+  return t ? [{ skupina: t.skupina, nazev: NAZVY_SERII[s] ?? s, bg: t.bg, fg: t.fg }] : [];
+});
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
 const mesiceVDatech = [...new Set(turnaje.map((t) => Number(t.DATUM_OD.slice(5, 7))))].sort((a, b) => a - b);
 // skupiny po měsících, vzestupně (minulé se otočí v CSS)
@@ -37,6 +44,9 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
       <button role="tab" id="tab-minule" aria-selected="false" data-tab="minule"><Fragment set:html={IKONY.sipkaDolu} />Minulé turnaje <span class="count"></span></button>
       <button role="tab" id="tab-kalendar" aria-selected="false" data-tab="kalendar"><Fragment set:html={IKONY.kalendar} />Kalendář</button>
     </div>
+    {rychle.length > 0 && <div class="rychle-tour" id="rychle-tour" role="group" aria-label="Rychlý filtr podle tour">
+      {rychle.map((t) => <button type="button" data-group={t.skupina} aria-pressed="false" style={`--c:${t.bg};--fc:${t.fg}`}>{t.nazev}</button>)}
+    </div>}
     <form class="filterbar filterbar-rolety" id="filtry" onsubmit="return false">
       <label class="f-rok" hidden>Rok
         <select name="rok">
@@ -153,7 +163,6 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
     empty.textContent = rok || group || mesic ? 'Žádné turnaje neodpovídají filtru.' : tab === 'budouci' ? 'Další turnaje zatím nejsou vypsané. Podívejte se na minulé turnaje.' : 'Zatím tu nejsou žádné odehrané turnaje.';
   }
   tabs.forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; history.replaceState(null, '', tab === 'budouci' ? location.pathname : `#${tab}`); render(); }));
-  form.addEventListener('change', render);
 
   // ---- maticový kalendář: řádky = týdny, sloupce = Po–Ne ----
   type KT = { od: string; do: string; url: string; nazev: string; hriste: string | null; logo: string | null; toury: { g: string; kod: string; bg: string; fg: string }[] };
@@ -210,11 +219,22 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
     }
     kalBox.innerHTML = html;
   }
-  kalForm.addEventListener('change', renderKal);
+  // Tour se vybírá roletou nebo rychlým tlačítkem; volba platí pro seznam i maticový kalendář
+  const tourSel = [form, kalForm].map((f) => f.elements.namedItem('group') as HTMLSelectElement);
+  const rychle = [...root.querySelectorAll<HTMLButtonElement>('#rychle-tour button')];
+  function nastavTour(group: string) {
+    tourSel.forEach((s) => { s.value = group; });
+    rychle.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === group)));
+    render();
+  }
+  // druhé kliknutí na vybrané tlačítko filtr zruší
+  rychle.forEach((b) => b.addEventListener('click', () => nastavTour(b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.group!)));
+  [form, kalForm].forEach((f, i) => f.addEventListener('change', () => nastavTour(tourSel[i].value)));
   // výchozí rok = aktuální rok podle prohlížeče (web se sestavuje dopředu)
   const rokSel = kalForm.elements.namedItem('rok') as HTMLSelectElement;
   const rokTed = today.slice(0, 4);
   if ([...rokSel.options].some((o) => o.value === rokTed)) rokSel.value = rokTed;
-  form.addEventListener('reset', () => setTimeout(render));
-  render();
+  form.addEventListener('reset', () => setTimeout(() => nastavTour('')));
+  // prohlížeč může po návratu na stránku nechat v roletě dřívější volbu
+  nastavTour(tourSel[0].value);
 </script>
