@@ -1,0 +1,33 @@
+---
+// Tabulka odehraných turnajů tour se statistikami a součtem (výpočet v statistikaTour.ts).
+import { datumBezMezer, terminBezRoku, nazevTurnaje } from '../lib/db';
+import type { Souhrn, StatistikaTour } from '../lib/statistikaTour';
+interface Props { s: StatistikaTour; }
+const { s } = Astro.props;
+const cislo = (n: number | null) => (n == null ? '–' : n.toLocaleString('cs-CZ'));
+// sloupec Žolíci jen u tour, kde je v datech aspoň jeden (starší ročníky je nemají)
+const SLOUPCE = ([['hracu', 'Hráči'], ['hio', 'HIO'], ['eagle', 'Eagle'], ['birdie', 'Birdie'], ['par', 'Par'], ['bogey', 'Bogey'], ['zoliku', 'Žolíci']] as [keyof Souhrn, string][]).filter(([k]) => k !== 'zoliku' || s.celkem.zoliku != null);
+const chybi = s.radky.some((r) => r.hracu == null || r.eagle == null);
+---
+<section class="card box tour-staty">
+  <h2>Statistiky turnajů</h2>
+  <div class="tabulka-wrap" tabindex="0" role="region" aria-label="Statistiky odehraných turnajů">
+    <table class="vysledky">
+      <thead><tr><th scope="col">Turnaj</th>{SLOUPCE.map(([, n]) => <th scope="col" class="r">{n === 'HIO' ? <abbr title="Hole in one">HIO</abbr> : n}</th>)}<th scope="col">Vítěz</th></tr></thead>
+      <tbody>
+        {s.radky.map((r) => (
+          <tr>
+            <th scope="row"><a href={r.turnaj.url} title={nazevTurnaje(r.turnaj)}>{r.turnaj.hriste?.kratce ?? nazevTurnaje(r.turnaj)}</a><small>{r.turnaj.DATUM_DO ? terminBezRoku(r.turnaj.DATUM_OD, r.turnaj.DATUM_DO) : datumBezMezer(r.turnaj.DATUM_OD)}</small></th>
+            {SLOUPCE.map(([k]) => <td class="r">{cislo(r[k])}</td>)}
+            <td class="ts-vitez">{r.turnaj.vitez ? (r.turnaj.vitez.url ? <a href={r.turnaj.vitez.url}>{r.turnaj.vitez.jmeno}</a> : r.turnaj.vitez.jmeno) : '–'}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot><tr><th scope="row">Celkem<small>{s.radky.length} {s.radky.length === 1 ? 'turnaj' : s.radky.length <= 4 ? 'turnaje' : 'turnajů'}</small></th>{SLOUPCE.map(([k]) => <td class="r">{cislo(s.celkem[k])}</td>)}<td></td></tr></tfoot>
+    </table>
+  </div>
+  <p class="muted ts-pozn">
+    {s.radky.length > 1 && s.ruznych > 0 && <>Součet počítá hráče za každý turnaj zvlášť, různých hráčů bylo {cislo(s.ruznych)}. </>}
+    {chybi && <>Pomlčka znamená, že turnaj nemá na webu výsledky nebo skóre po jamkách.</>}
+  </p>
+</section>

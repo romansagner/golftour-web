@@ -46,4 +46,6 @@ Fotogalerie turnajů: tabulka `ccgt_GALLERY` (jen `GAL_FLAG` = Y), rok se bere z
 
 Statistiky hřiště počítá `src/lib/statistikaHriste.ts` ze skóre karet a výsledků. Resort s více okruhy (Konopiště, Kácov) má průměry a rekordy pro každý okruh zvlášť, okruh určuje `SCORECARD_PREDEPSANE_KOLO`.
 
+Statistiky turnajů na stránce tour (tabulka pod mapou) počítá `src/lib/statistikaTour.ts`: jen odehrané turnaje, hráči z výsledků bez nenastoupivších, výkony ze skóre karet (hole in one má vlastní sloupec HIO, do eagle se nepočítá), žolíci platní pro danou tour. Sloupec Žolíci se ukáže, jen když tour nějakého má.
+
 Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.

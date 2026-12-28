@@ -437,7 +437,8 @@ async function load() {
       if (!karty.has(gid)) karty.set(gid, []);
       karty.get(gid)!.push({
         turnaj, ODPALISTE: txt(r.ODPALISTE), HCP_PRED: num(r.HCP_PRED), HCP_PO: num(r.HCP_PO), HRACI_HCP_PLNY: num(r.HRACI_HCP_PLNY), HRACI_HCP_TURNAJOVY: num(r.HRACI_HCP_TURNAJOVY), TYP_HRY: txt(r.TYP_HRY),
-        par: jamky('PAR'), index: jamky('INDEX'), metry: jamky('DELKA'), rany: jamky('SKORE'), netto: jamky('STBL'), brutto: jamky('BSTBL'), radek: r,
+        par: jamky('PAR'), index: jamky('INDEX'), metry: jamky('DELKA'), rany: jamky('SKORE').map((x) => (x && x > 0 ? x : null)), // −1 = jamka bez výsledku
+        netto: jamky('STBL'), brutto: jamky('BSTBL'), radek: r,
       });
     }
     for (const x of karty.values()) x.sort((a, b) => b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD));
