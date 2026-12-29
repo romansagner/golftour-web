@@ -32,7 +32,7 @@ npm run build          # výsledný web ve složce dist/
 | `/turnaj/<id>-<nazev>/` | detail turnaje: popis, poplatek, catering, mapa, počasí |
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
 | `/galerie/`, `/galerie/<id>-<nazev>/` | fotogalerie z turnajů (filtry rok a TOUR_GROUP) a detail s odkazem na turnaj a fotografem |
-| `/clanky/`, `/clanky/<id>-<nadpis>/` | články s filtrem kategorií a tagy (výběr je v adrese, např. `#tag=maxx`) a detail článku |
+| `/clanky/`, `/clanky/<id>-<nadpis>/` | články s filtrem kategorií a tagy, po 12 na stránce (výběr i stránka jsou v adrese, např. `#tag=maxx&strana=2`) a detail článku |
 | `/redakce/` | neveřejný editor článků (heslo) |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 15 řádcích |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |

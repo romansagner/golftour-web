@@ -1,10 +1,11 @@
 ---
-// Přehled článků (ccgt_CLANEK) s filtrem kategorií a tagy; výběr je v adrese (#kategorie=…&tag=…), dá se tak poslat odkazem
+// Přehled článků (ccgt_CLANEK) s filtrem kategorií a tagy; výběr i stránka jsou v adrese (#kategorie=…&tag=…&strana=2), dá se tak poslat odkazem
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import ClanekCard from '../../components/ClanekCard.astro';
 import { data } from '../../lib/db';
 import { klic, unikatni } from '../../lib/clanky';
+const naStranku = 12; // 3 řady po 4 kartách
 const { clanky } = await data();
 const kategorie = unikatni(clanky.flatMap((c) => c.kategorie ?? []));
 // stejný tag dvakrát u jednoho článku se počítá jednou
@@ -24,26 +25,40 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
           </form>}
           {tagy.length > 0 && <nav class="tagy" aria-label="Tagy">{tagy.map((t) => <a href={`#tag=${t.klic}`} data-tag={t.klic}>#{t.nazev}</a>)}</nav>}
         </div>
-        <div class="grid grid-4">{clanky.map((c) => <ClanekCard c={c} />)}</div>
+        <div class="grid grid-4" id="clanky">{clanky.map((c, i) => <ClanekCard c={c} hidden={i >= naStranku} />)}</div>
+        <nav class="strankovani" data-strankovani={naStranku} aria-label="Stránky přehledu článků" hidden></nav>
         <p class="muted empty" id="empty" hidden>Tomuto výběru neodpovídá žádný článek. <a href="#">Zobrazit všechny články</a></p>
       </>
     ) : <p class="muted empty">Zatím tu nejsou žádné články.</p>}
   </div>
 </Base>
 <script>
+  import { ovladaniStran } from '../../lib/strankovani';
   const karty = [...document.querySelectorAll<HTMLElement>('.clanek-card')];
   const volby = [...document.querySelectorAll<HTMLInputElement>('[name=kategorie]')];
   const tagy = [...document.querySelectorAll<HTMLAnchorElement>('[data-tag]')];
   const adresa = (kategorie: string, tag: string) => '#' + new URLSearchParams({ ...(kategorie && { kategorie }), ...(tag && { tag }) });
+  // číslo stránky se zapisuje do adresy, aby se po návratu z článku ukázala stejná stránka
+  let vyber: HTMLElement[] = [], kresliSe = false;
+  const nav = document.querySelector<HTMLElement>('.strankovani');
+  const nastavStrany = nav && ovladaniStran(nav, Number(nav.dataset.strankovani), (od, po) => {
+    for (const k of karty) k.hidden = true;
+    for (const k of vyber.slice(od, po)) k.hidden = false;
+    if (kresliSe) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    p.delete('strana');
+    if (od > 0) p.set('strana', String(od / Number(nav.dataset.strankovani) + 1));
+    history.replaceState(null, '', p.size ? `#${p}` : location.pathname);
+    document.getElementById('clanky')!.scrollIntoView();
+  });
   function render() {
     const p = new URLSearchParams(location.hash.slice(1));
     const kategorie = volby.some((v) => v.value === p.get('kategorie')) ? p.get('kategorie')! : '';
     const tag = p.get('tag') ?? '';
-    let n = 0;
-    for (const k of karty) {
-      k.hidden = !((!kategorie || k.dataset.kategorie === kategorie) && (!tag || k.dataset.tagy!.split(' ').includes(tag)));
-      if (!k.hidden) n++;
-    }
+    vyber = karty.filter((k) => (!kategorie || k.dataset.kategorie === kategorie) && (!tag || k.dataset.tagy!.split(' ').includes(tag)));
+    kresliSe = true;
+    nastavStrany?.(vyber.length, Number(p.get('strana')) || 1);
+    kresliSe = false;
     for (const v of volby) v.checked = v.value === kategorie;
     // odkaz tagu drží zvolenou kategorii, klik na aktivní tag ho zruší
     for (const t of tagy) {
@@ -53,7 +68,7 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
       t.href = adresa(kategorie, aktivni ? '' : t.dataset.tag!);
     }
     const prazdno = document.getElementById('empty');
-    if (prazdno) prazdno.hidden = n > 0;
+    if (prazdno) prazdno.hidden = vyber.length > 0;
   }
   // zrušení posledního filtru (odkaz "#") nesmí odskočit na začátek stránky
   document.addEventListener('click', (e) => {
