@@ -1,0 +1,65 @@
+/* Redakce článků (/redakce/) */
+.red [hidden]{display:none!important}
+.red-lista{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px;min-height:56px;background:#000;color:#fff}
+.red-lista strong{font:700 18px 'Space Grotesk',sans-serif}
+.red-lista a,.red-lista button{padding:0;border:0;background:none;color:#fff;font:inherit;font-size:15px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
+.red-akce{display:flex;flex-wrap:wrap;gap:10px}.red-lista .red-akce{gap:24px}
+.red-zprava{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;width:max-content;max-width:calc(100vw - 32px);margin:0;padding:14px 22px;border-radius:12px;background:var(--ink);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.red-zprava[data-druh=chyba]{background:#A32018}.red-zprava a{color:var(--lime);font-weight:600}
+.red-odkaz{padding:0;min-height:44px;border:0;background:none;font:inherit;font-weight:600;color:var(--green);cursor:pointer}.red-odkaz:hover{text-decoration:underline}
+.red input:not([type=file]),.red textarea,.red select{width:100%;padding:10px 12px;border:1px solid #B9C6BD;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.red :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.red-btn{background:#fff;color:var(--ink);border:1px solid #B9C6BD;padding:11px 21px}.red-btn:hover{border-color:var(--green)}
+.red .btn{font-family:inherit}.red .btn:disabled{opacity:.5;cursor:default}
+
+.red-seznam{max-width:980px;padding-top:36px;padding-bottom:80px}
+.red-hlava{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+#radky{margin-top:16px}
+.red-radek{display:grid;grid-template-columns:1fr auto 90px;gap:4px 20px;align-items:center;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.red-radek:first-child{border-radius:12px 12px 0 0}.red-radek:last-child{border-radius:0 0 12px 12px;border-bottom:0}.red-radek:hover{background:#EEF4EA}
+.red-radek .n{font-weight:600;overflow-wrap:anywhere}.red-radek .i{font-size:14px;color:var(--muted)}
+.stitek{justify-self:end;padding:3px 10px;border-radius:999px;background:#E6E9E3;font-size:13px;font-weight:600;white-space:nowrap}.stitek.na-webu{background:var(--lime)}
+.red-pata{margin-top:24px}
+
+.red-horni{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.red-stav{flex:1;font-size:15px;color:var(--muted)}
+.red-dotaz{margin:0;padding:14px 24px;background:#FFF3C9}.red-dotaz button{margin-left:8px}
+.red-sloupce{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;max-width:1360px;margin:0 auto;padding:28px 24px 100px;align-items:start}
+.red-papir{padding:36px 48px 48px;border-radius:var(--radius);background:#fff}
+.red #nadpis{padding:0;border:0;border-radius:0;resize:none;overflow:hidden;font:700 40px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em}
+.red #nadpis:focus-visible{outline:0}
+.red-nastroje{position:sticky;top:65px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:20px 0 0;padding:8px 0;border-bottom:1px solid var(--line);background:#fff;font-size:15px}
+.red-nastroje.red-dalsi{top:118px;margin:0;gap:6px}
+.red-nastroje button{min-width:40px;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
+.red-nastroje button:hover{background:#EEF4EA}.red-nastroje button[aria-pressed=true],.red-tagy button[aria-pressed=true]{background:var(--ink);color:#fff}
+.red-nastroje select{width:auto;min-height:40px;padding:0 8px}.red-dalsi input{flex:1;min-width:180px;width:auto!important}
+#text .ProseMirror{min-height:420px;padding:20px 0;outline:0}
+#text .ProseMirror>*:first-child{margin-top:0}
+#text .ProseMirror-selectednode{outline:3px solid var(--green);outline-offset:2px}
+#text p.is-editor-empty:first-child::before{content:attr(data-placeholder);float:left;height:0;color:#7C8C83;pointer-events:none}
+#text table{table-layout:fixed}#text td,#text th{border:1px solid var(--line);vertical-align:top}#text td p,#text th p{margin:0}
+.red-tip{margin:0;font-size:14px;color:var(--muted)}
+.red-stary{margin-top:20px}.red-stary>p{padding:14px 18px;border-radius:10px;background:#FFF3C9}.red-stary .clanek-body{margin-top:24px}
+
+.red-panel{display:grid;gap:20px}
+.red-pole{display:grid;gap:6px}.red-pole>span{font-size:14px;font-weight:600}.red-pole small{color:var(--muted)}
+.red-foto{border-radius:12px;background:#fff;overflow:hidden}
+.red-foto>button{width:100%;min-height:110px;border:2px dashed #B9C6BD;border-radius:12px;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.red-foto.nad>button,.red-foto>button:hover{border-color:var(--green);color:var(--green)}
+.red-foto img{width:100%;max-height:220px;object-fit:cover}
+.red-foto div{display:flex}.red-foto div button{flex:1;min-height:44px;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--green);cursor:pointer}
+.red-tagy{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto}
+.red-tagy button{min-height:34px;padding:0 12px;border:1px solid #B9C6BD;border-radius:999px;background:#fff;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+
+.red-prihlaseni{width:min(400px,calc(100vw - 32px));padding:32px;border:0;border-radius:var(--radius);color:var(--ink)}
+.red-prihlaseni::backdrop{background:rgba(14,42,31,.85)}
+.red-prihlaseni h1{margin-bottom:20px;font-size:26px}.red-prihlaseni .btn{width:100%}
+.red-chyba{min-height:1.5em;margin:10px 0;color:#A32018;font-size:15px}
+.red-nahled{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink)}
+.red-nahled-lista{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 24px;background:#000;color:#fff}
+@media (max-width:960px){
+  .red-sloupce{grid-template-columns:minmax(0,1fr);padding:16px 12px 100px}.red-papir{padding:20px 18px 28px}.red #nadpis{font-size:29px}
+  .red-horni{position:static;padding:10px 16px}.red-nastroje{top:0}.red-nastroje.red-dalsi{position:static}
+  .red-lista{padding:0 16px}.red-lista .red-akce{gap:16px}
+}
+@media (max-width:640px){.red-radek{grid-template-columns:1fr auto}.red-radek .n{grid-column:1/-1}.red .red-btn,.red .btn{padding-left:16px;padding-right:16px}}

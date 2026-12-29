@@ -1,11 +1,13 @@
 {
-  // Cloudflare Workers – statický web ze složky ./dist, fotky galerií turnajů z R2 (src/worker.ts)
+  // Cloudflare Workers – statický web ze složky ./dist, fotky z R2 a redakce článků (src/worker.ts)
   "name": "golftour-web",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-08",
   "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/foto/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/foto/*", "/redakce/api/*"] },
   "r2_buckets": [{ "binding": "FOTO", "bucket_name": "golftour-foto" }],
-  // náhledy větví / PR (wrangler preview v Cloudflare Workers Builds); úložiště se z hlavního nastavení nepřebírá, web z něj jen čte
+  // redakce článků: nejvýš 5 pokusů o heslo za minutu z jedné adresy; hesla jsou v Cloudflare jako tajné proměnné (README, Redakce)
+  "ratelimits": [{ "name": "POKUSY", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  // náhledy větví / PR (wrangler preview v Cloudflare Workers Builds); úložiště se z hlavního nastavení nepřebírá, v náhledech se z něj jen čte (redakce tam nemá hesla)
   "previews": { "r2_buckets": [{ "binding": "FOTO", "bucket_name": "golftour-foto" }] }
 }
