@@ -160,7 +160,7 @@ const zalozky = [
           )}
         </div>
       )}
-      {t.infografika && <Infografika obrazek={t.infografika} nazev={nazevTurnaje(t)} />}
+      {t.infografika && <Infografika obrazky={[t.infografika]} nazev={nazevTurnaje(t)} />}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (

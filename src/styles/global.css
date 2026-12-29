@@ -1100,16 +1100,18 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}
   .clanek-body :is(img[align=left],img[align=right]){float:none;width:auto;max-width:100%!important;margin:0 0 16px}}
 
-/* Infografika turnaje v pravém sloupci */
-.infografika>a{display:block;border-radius:12px;overflow:hidden;background:var(--line);cursor:zoom-in}
-.infografika>a>img{display:block;width:100%;height:auto;transition:transform .3s}
-.infografika>a:hover>img{transform:scale(1.02)}
-.infografika>a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+/* Infografika turnaje nebo hřiště v pravém sloupci; další okruhy hřiště jsou menší pod prvním */
+.infografika-mrizka{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.infografika-mrizka>a{cursor:zoom-in;color:inherit;text-decoration:none}.infografika-mrizka>a:first-child{grid-column:1/-1}
+.infografika-mrizka span{display:block;border-radius:12px;overflow:hidden;background:var(--line)}.infografika-mrizka strong{display:block;margin-top:8px;line-height:1.3}
+.infografika-mrizka img{display:block;width:100%;height:auto;transition:transform .3s}
+.infografika-mrizka>a:hover img{transform:scale(1.02)}
+.infografika-mrizka>a:focus-visible{border-radius:12px;outline:3px solid var(--green);outline-offset:2px}
 .infografika-okno>img{max-height:calc(100dvh - 32px);cursor:zoom-in}
 .infografika-okno.plna{display:block;overflow:auto}
 .infografika-okno.plna>img{display:block;width:1080px;max-width:none;max-height:none;margin:0 auto;border-radius:0;cursor:zoom-out}
 .infografika-okno .galerie-zavrit{position:fixed}
-@media (prefers-reduced-motion:reduce){.infografika>a>img{transition:none}}
+@media (prefers-reduced-motion:reduce){.infografika-mrizka img{transition:none}}
 
 /* Stránka Partner */
 .p-nadpis{font-size:40px;margin-bottom:28px}

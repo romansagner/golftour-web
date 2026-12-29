@@ -2,6 +2,7 @@
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Galerie from '../../components/Galerie.astro';
+import Infografika from '../../components/Infografika.astro';
 import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
@@ -97,6 +98,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
         </div>
       )}
       {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} />}
+      {h.infografiky.length > 0 && <Infografika obrazky={h.infografiky} nazev={h.NAZEV} />}
     </aside>
   </div>
 </Base>
