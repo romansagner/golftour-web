@@ -6,6 +6,7 @@ import { IKONY } from '../../lib/ikony';
 import HristeLogo from '../../components/HristeLogo.astro';
 import Zalozky from '../../components/Zalozky.astro';
 import Galerie from '../../components/Galerie.astro';
+import Infografika from '../../components/Infografika.astro';
 import { hcpZmena } from '../../lib/vykony';
 import Zapojit from '../../components/Zapojit.astro';
 import RegistraceForm from '../../components/RegistraceForm.astro';
@@ -159,6 +160,7 @@ const zalozky = [
           )}
         </div>
       )}
+      {t.infografika && <Infografika obrazek={t.infografika} nazev={nazevTurnaje(t)} />}
       <div class="card box">
         <h3 style="font-size:18px">{t.tour.NAZEV}</h3>
         {(pred || po) && (
