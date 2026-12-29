@@ -1,0 +1,32 @@
+---
+// Infografika turnaje (výsledky, statistiky a rekordy): náhled v pravém sloupci, po kliknutí se otevře přes celou obrazovku.
+// Kliknutí na otevřený obrázek ho zvětší na plnou velikost, další kliknutí vrátí zpět. Bez JavaScriptu odkaz otevře velký obrázek.
+import type { Fotka } from '../lib/db';
+interface Props { obrazek: Fotka; nazev: string; }
+const { obrazek, nazev } = Astro.props;
+const alt = `Infografika: ${nazev}`;
+---
+<section class="card box infografika">
+  <h2>Infografika</h2>
+  <a href={obrazek.src} aria-label={`Zvětšit infografiku: ${nazev}`}><img src={obrazek.nahled} alt={alt} width="720" height="1080" loading="lazy" decoding="async" /></a>
+  <dialog class="galerie-okno infografika-okno" aria-label={alt}>
+    <img alt={alt} />
+    <button type="button" class="galerie-zavrit" aria-label="Zavřít">×</button>
+  </dialog>
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>('.infografika').forEach((g) => {
+    const odkaz = g.querySelector('a')!, okno = g.querySelector('dialog')!, obr = okno.querySelector('img')!;
+    odkaz.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; // otevření v nové záložce nechat prohlížeči
+      e.preventDefault(); obr.src = odkaz.href; okno.showModal(); document.documentElement.style.overflow = 'hidden';
+    });
+    obr.addEventListener('click', (e) => {
+      const r = obr.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      if (okno.classList.toggle('plna')) okno.scrollTo(x * obr.offsetWidth - okno.clientWidth / 2, y * obr.offsetHeight - okno.clientHeight / 2);
+    });
+    okno.addEventListener('click', (e) => { if (e.target === okno) okno.close(); });
+    okno.querySelector('button')!.addEventListener('click', () => okno.close());
+    okno.addEventListener('close', () => { okno.classList.remove('plna'); document.documentElement.style.overflow = ''; odkaz.focus(); });
+  });
+</script>

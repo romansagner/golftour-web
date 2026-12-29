@@ -16,7 +16,7 @@ export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAM
 /** Fotka galerie: src = velká (max. 1920 px), nahled = zmenšenina ze složky nahled/ */
 export interface Fotka { src: string; nahled: string; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
-export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
+export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; /** infografika turnaje: velký obrázek a náhled */ infografika: Fotka | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
   toury: Tour[]; tourIds: number[];
   VITEZ_BODY?: number | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
@@ -193,6 +193,21 @@ function obrazekClanku(v: unknown, slozka: 'intro' | 'full'): string | null {
   return `/img/article/${y.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+// Infografika turnaje: TURNAJ_INFOGRAFIKA = název souboru z _aaa\\infografika\\turnaj\\{rok}, na webu WebP ve stejné
+// podsložce public/img/infografika/turnaj/. Rozhoduje název bez cesty, přípony a velikosti písmen; náhled je v nahled/.
+const INFOGRAFIKA_DIR = join(process.cwd(), 'public/img/infografika/turnaj');
+const infografiky = existsSync(INFOGRAFIKA_DIR) ? (readdirSync(INFOGRAFIKA_DIR, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)) : [];
+function infografikaTurnaje(v: unknown): Fotka | null {
+  const klic = (f: string) => f.split(/[\\/]/).pop()!.replace(/\.(webp|jpe?g|png)$/i, '').toLowerCase();
+  const chce = klic(String(v ?? '').trim());
+  if (!chce) return null;
+  const jeNahled = (f: string) => /(^|\/)nahled\//i.test(f);
+  const src = infografiky.find((f) => !jeNahled(f) && klic(f) === chce);
+  if (!src) { console.warn(`[turnaj] infografika nenalezena: ${v}`); return null; }
+  const url = (f: string) => `/img/infografika/turnaj/${f.split('/').map(encodeURIComponent).join('/')}`;
+  return { src: url(src), nahled: url(infografiky.find((f) => jeNahled(f) && klic(f) === chce) ?? src) };
+}
+
 // Odkaz z DB: plná URL, adresa bez protokolu ("www.golftour.cz/…") nebo stránka tohoto webu ("/tour/2027/maxx/")
 function odkaz(v: unknown): string | null {
   const x = String(v ?? '').trim();
@@ -362,6 +377,7 @@ async function load() {
           PRICE_FULL: cena(r.PRICE_FULL), PRICE_START: cena(r.PRICE_START), PRICE_KREDIT: cena(r.PRICE_KREDIT),
           STARTOVKA_FILE: soubor(r.STARTOVKA_FILE, 'turnaj/startovka'), STARTOVKA_IMG: soubor(r.STARTOVKA_IMG, 'turnaj/startovka'),
           OBED_IMG: soubor(r.OBED_IMG, 'turnaj/obed'),
+          infografika: infografikaTurnaje(r.INFOGRAFIKA),
         };
       })
       .filter((r) => r.DATUM_OD)
