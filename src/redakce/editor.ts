@@ -8,7 +8,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { ceka, ceskyCas, datumCas } from '../lib/cas';
 
-type Clanek = { CLANEK_ID: number | null } & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC'}`, string | null>;
+type Clanek = { CLANEK_ID: number | null } & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC' | 'KEYWORDS'}`, string | null>;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pole = (id: string) => $<HTMLInputElement>(id);
 const API = '/redakce/api/';
@@ -558,7 +558,7 @@ function otevri(c: Clanek) {
   pole('nadpis').value = c.CLANEK_NADPIS ?? '';
   const maDatum = !!datumCas(c.CLANEK_DATUM);
   pole('datum').value = maDatum ? c.CLANEK_DATUM!.slice(0, 10) : ''; pole('cas').value = maDatum ? c.CLANEK_DATUM!.slice(11, 16) || '00:00' : '';
-  pole('autor').value = c.CLANEK_AUTOR ?? ''; pole('kategorie').value = c.CLANEK_KATEGORIE ?? ''; pole('popis').value = c.CLANEK_META_DESC ?? '';
+  pole('autor').value = c.CLANEK_AUTOR ?? ''; pole('kategorie').value = c.CLANEK_KATEGORIE ?? ''; pole('popis').value = c.CLANEK_META_DESC ?? ''; pole('klicova').value = c.CLANEK_KEYWORDS ?? '';
   tagy = naTagy(c.CLANEK_TAGS); fotky.FULL_IMG = c.CLANEK_FULL_IMG; fotky.INTRO_IMG = c.CLANEK_INTRO_IMG;
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
   zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
@@ -568,7 +568,7 @@ function otevri(c: Clanek) {
   scrollTo(0, 0);
 }
 
-for (const id of ['nadpis', 'datum', 'cas', 'autor', 'kategorie', 'popis']) $(id).addEventListener('input', zmena);
+for (const id of ['nadpis', 'datum', 'cas', 'autor', 'kategorie', 'popis', 'klicova']) $(id).addEventListener('input', zmena);
 $('nadpis').addEventListener('input', vyskaNadpisu);
 $('nadpis').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!$('psani').hidden) { editor.view.focus(); editor.commands.focus('start'); } } };
 window.addEventListener('beforeunload', (e) => { if (zmeneno) e.preventDefault(); });
@@ -583,7 +583,7 @@ async function ulozit(flag: 'Y' | 'N') {
   const c = clanek;
   const nove: Record<string, string | null> = {
     FLAG: flag, NADPIS: pole('nadpis').value, DATUM: datumZPoli(), AUTOR: pole('autor').value, KATEGORIE: pole('kategorie').value,
-    TAGS: tagy.map((t) => `#${t}`).join(' '), META_DESC: pole('popis').value, INTRO_IMG: fotky.INTRO_IMG, FULL_IMG: fotky.FULL_IMG,
+    TAGS: tagy.map((t) => `#${t}`).join(' '), META_DESC: pole('popis').value, KEYWORDS: pole('klicova').value, INTRO_IMG: fotky.INTRO_IMG, FULL_IMG: fotky.FULL_IMG,
   };
   if (textZmenen) nove.BODY = teloTextu();
   // nezměněné údaje se neposílají, v databázi zůstanou přesně tak, jak jsou
@@ -673,7 +673,7 @@ async function zduplikuj(c: Clanek) {
     const nadpis = [...`[COPY] ${d.CLANEK_NADPIS ?? 'Bez nadpisu'}`].slice(0, 255).join('');
     const { id } = await poslat('clanky', 'POST', {
       FLAG: 'N', DATUM: ceskyCas(), NADPIS: nadpis, AUTOR: d.CLANEK_AUTOR, KATEGORIE: d.CLANEK_KATEGORIE, BODY: d.CLANEK_BODY,
-      TAGS: d.CLANEK_TAGS, INTRO_IMG: d.CLANEK_INTRO_IMG, FULL_IMG: d.CLANEK_FULL_IMG, META_DESC: d.CLANEK_META_DESC,
+      TAGS: d.CLANEK_TAGS, INTRO_IMG: d.CLANEK_INTRO_IMG, FULL_IMG: d.CLANEK_FULL_IMG, META_DESC: d.CLANEK_META_DESC, KEYWORDS: d.CLANEK_KEYWORDS,
     });
     novaKopie = id;
     clanky = (await api('clanky')).clanky;
@@ -757,7 +757,7 @@ async function seznam() {
   try { clanky = (await api('clanky')).clanky; kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
 $('hledat').oninput = $('f-stav').onchange = $('f-kategorie').onchange = () => { strana = 1; kresliSeznam(); };
-$('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null });
+$('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null, CLANEK_KEYWORDS: null });
 $('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
 $('odejit-ano').onclick = () => void seznam();
 $('odejit-ne').onclick = () => { $('odejit').hidden = true; };
