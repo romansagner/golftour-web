@@ -19,7 +19,8 @@ export async function odkazy(): Promise<Record<string, Odkaz[]>> {
     tour: [...tours].sort((a, b) => b.ROK - a.ROK || cs(a.NAZEV, b.NAZEV)).map((t) => [sRokem(t.NAZEV, t.ROK), t.url, '']),
     turnaje: [...turnaje].sort((a, b) => b.DATUM_OD.localeCompare(a.DATUM_OD)).map((t) => [nazevTurnaje(t), t.url, datumKratke(t.DATUM_OD)]),
     galerie: galerie.map((g) => [g.nazev, g.url, datumKratke(g.datum), /^fotogalerie/i.test(g.nazev) ? g.nazev : `Fotogalerie ${g.nazev}`]),
-    hriste: [...hriste].sort((a, b) => cs(a.NAZEV, b.NAZEV)).map((h) => [h.NAZEV, `/hriste/${h.slug}/`, h.stat]),
+    // ostatní seznamy filtruje podle FLAG = Y už db.ts, hřiště s FLAG = N mají stránku kvůli starým turnajům; hráči FLAG nemají
+    hriste: hriste.filter((h) => h.FLAG === 'Y').sort((a, b) => cs(a.NAZEV, b.NAZEV)).map((h) => [h.NAZEV, `/hriste/${h.slug}/`, h.stat]),
     hraci: [...hraci].sort((a, b) => cs(a.prijmeniJmeno, b.prijmeniJmeno)).map((h) => [h.prijmeniJmeno, h.url, h.klub ?? '', jmenoPrijmeni(h.jmeno)]),
     souteze: [...souteze].sort((a, b) => b.ROK - a.ROK || cs(a.NAZEV, b.NAZEV)).map((s) => [sRokem(s.NAZEV, s.ROK), s.url, '']),
   };
