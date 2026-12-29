@@ -4,6 +4,9 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
+import TextAlign from '@tiptap/extension-text-align';
+import { Color, TextStyle } from '@tiptap/extension-text-style';
+import { ceka, ceskyCas, datumCas } from '../lib/cas';
 
 type Clanek = { CLANEK_ID: number | null } & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC'}`, string | null>;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -135,6 +138,7 @@ const editor = new Editor({
   element: $('text'),
   extensions: [
     StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https', HTMLAttributes: { target: null, rel: null } } }),
+    TextStyle, Color, TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Fotka, TableKit.configure({ table: { resizable: false } }), Placeholder.configure({ placeholder: 'Začni psát…' }),
   ],
   editorProps: {
@@ -173,17 +177,29 @@ function nastroje() {
   if (foto) {
     const at = editor.getAttributes('image');
     if (document.activeElement !== $('foto-alt')) pole('foto-alt').value = at.alt ?? '';
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-sirka]')) b.setAttribute('aria-pressed', String((at.width ?? '') === b.dataset.sirka));
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-align]')) b.setAttribute('aria-pressed', String((at.align ?? '') === b.dataset.align));
+    const s = $<HTMLSelectElement>('foto-sirka'), w = String(at.width ?? '');
+    // jiná šířka zapsaná v HTML kódu má v roletě vlastní řádek
+    s.querySelector('[data-vlastni]')?.remove();
+    if (![...s.options].some((o) => o.value === w)) { const o = new Option(`Vlastní (${/%$/.test(w) ? w : `${w} px`})`, w); o.dataset.vlastni = ''; s.add(o); }
+    s.value = w;
+    $<HTMLSelectElement>('foto-align').value = at.align ?? '';
   }
   $('n-tabulka').hidden = !editor.isActive('table');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-zarovnat]')) b.setAttribute('aria-pressed', String(editor.isActive({ textAlign: b.dataset.zarovnat })));
+  const barva: string = editor.getAttributes('textStyle').color ?? '';
+  $('barva-ukazka').style.setProperty('--b', barva || 'currentColor');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#n-barva [data-barva]')) b.setAttribute('aria-pressed', String(barva.toLowerCase() === b.dataset.barva!.toLowerCase()));
 }
 // kliknutí na tlačítko nesmí vzít kurzor z textu
 for (const n of document.querySelectorAll('.red-nastroje')) n.addEventListener('mousedown', (e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); });
 $('nastroje').addEventListener('click', (e) => {
   const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a;
+  const zarovnat = (e.target as HTMLElement).closest<HTMLElement>('[data-zarovnat]')?.dataset.zarovnat;
   const c = editor.chain().focus();
-  if (a === 'bold') c.toggleBold().run();
+  // vlevo je výchozí, do kódu se nezapisuje
+  if (zarovnat) { if (zarovnat === 'left') c.unsetTextAlign().run(); else c.setTextAlign(zarovnat).run(); }
+  else if (a === 'barva') { const n = $('n-barva'); n.hidden = !n.hidden; document.querySelector('[data-a=barva]')!.setAttribute('aria-expanded', String(!n.hidden)); }
+  else if (a === 'bold') c.toggleBold().run();
   else if (a === 'italic') c.toggleItalic().run();
   else if (a === 'bulletList') c.toggleBulletList().run();
   else if (a === 'orderedList') c.toggleOrderedList().run();
@@ -214,8 +230,13 @@ function vlozOdkaz() {
 $('odkaz-ok').onclick = vlozOdkaz;
 $('odkaz-adresa').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozOdkaz(); } };
 $('odkaz-pryc').onclick = () => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); $('n-odkaz').hidden = true; };
-$('n-foto').addEventListener('click', (e) => { 
-  const { sirka, align } = (e.target as HTMLElement).dataset, at = editor.getAttributes('image');
+$('n-barva').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).dataset.barva;
+  if (b) editor.chain().focus().setColor(b).run(); else if (b === '') editor.chain().focus().unsetColor().run();
+});
+$('n-foto').addEventListener('change', (e) => {
+  const s = e.target as HTMLSelectElement, at = editor.getAttributes('image');
+  const sirka = s.id === 'foto-sirka' ? s.value : undefined, align = s.id === 'foto-align' ? s.value : undefined;
   const obteka = (a: unknown) => a === 'left' || a === 'right';
   // velká fotka přes celou šířku nemá vedle sebe místo na text: volba obtékání ji zmenší, volba Velká obtékání zruší
   if (sirka !== undefined) editor.chain().focus().updateAttributes('image', { width: sirka || null, ...(!sirka && obteka(at.align) ? { align: null } : {}) }).run();
@@ -233,16 +254,17 @@ function vybrat(kam: (f: File[]) => void, vic: boolean) {
 }
 
 // ---- co by editor ze starého článku zahodil ----
-const ZNA = new Set('P H2 H3 H4 STRONG B EM I U S STRIKE DEL A UL OL LI BR IMG TABLE THEAD TBODY TFOOT TR TH TD BLOCKQUOTE HR COLGROUP COL CODE PRE'.split(' '));
+const ZNA = new Set('P H2 H3 H4 STRONG B EM I U S STRIKE DEL A UL OL LI BR IMG TABLE THEAD TBODY TFOOT TR TH TD BLOCKQUOTE HR COLGROUP COL CODE PRE SPAN'.split(' '));
 function neumi(html: string): string[] {
   const d = new DOMParser().parseFromString(html, 'text/html').body, co = new Set<string>();
   for (const e of d.querySelectorAll('*')) {
     if (['IFRAME', 'VIDEO', 'OBJECT', 'EMBED'].includes(e.tagName)) co.add('vložené video nebo mapa');
     else if (e.tagName === 'H1') co.add('velký nadpis');
-    else if (!ZNA.has(e.tagName)) { if (!(e.tagName === 'SPAN' && !e.attributes.length)) co.add('rozvržení stránky'); }
-    // obtékání fotky (align, float), její šířku a okraje editor zná
-    const fotka = e.tagName === 'IMG', styl = fotka ? [...(e as HTMLElement).style].some((x) => !/^(float|width|margin(-\w+)?)$/.test(x)) : e.getAttribute('style');
-    if (styl || e.getAttribute('class') || (e.getAttribute('align') && !(fotka && zarovnani(e as HTMLElement))) || e.getAttribute('bgcolor')) co.add('barvy, zarovnání a velikosti');
+    else if (!ZNA.has(e.tagName)) co.add('rozvržení stránky');
+    // editor zná: obtékání fotky (align, float), její šířku a okraje, zarovnání odstavce a barvu textu
+    const fotka = e.tagName === 'IMG', smi = fotka ? /^(float|width|margin(-\w+)?)$/ : /^(P|H[2-4])$/.test(e.tagName) ? /^text-align$/ : e.tagName === 'SPAN' ? /^color$/ : null;
+    const styl = e.getAttribute('style') && (!smi || [...(e as HTMLElement).style].some((x) => !smi.test(x)));
+    if (styl || e.getAttribute('class') || (e.getAttribute('align') && !(fotka && zarovnani(e as HTMLElement))) || e.getAttribute('bgcolor')) co.add('vlastní styly');
   }
   if (d.querySelector('a img')) co.add('odkazy na obrázcích');
   return [...co];
@@ -273,14 +295,20 @@ let tagy: string[] = [];
 const fotky: Record<string, string | null> = { FULL_IMG: null, INTRO_IMG: null };
 const naTagy = (t: string | null) => (t ?? '').split(/[#,;|\n]+/).map((x) => x.trim()).filter(Boolean);
 const unikatni = (h: string[]) => [...new Map(h.filter(Boolean).map((x) => [x.toLocaleLowerCase('cs'), x])).values()].sort((a, b) => a.localeCompare(b, 'cs'));
-const dnes = () => new Date().toLocaleDateString('sv-SE');
-const datumCesky = (d: string | null) => { const m = d?.match(/^(\d{4})-(\d\d)-(\d\d)/); return m && m[1] !== '0000' ? `${Number(m[3])}. ${Number(m[2])}. ${m[1]}` : ''; };
+/** Stav článku: databáze zná Y, N a K (koš); Y s datem v budoucnu čeká na svůj čas. */
+type Stav = 'web' | 'ceka' | 'koncept' | 'kos';
+const STAVY: Record<Stav, string> = { web: 'Na webu', ceka: 'Čeká', koncept: 'Koncept', kos: 'Koš' };
+const stavClanku = (c: Clanek): Stav => (c.CLANEK_FLAG === 'Y' ? (ceka(c.CLANEK_DATUM) ? 'ceka' : 'web') : c.CLANEK_FLAG === 'K' ? 'kos' : 'koncept');
+/** Datum a čas z formuláře ve tvaru databáze, prázdné datum = null */
+const datumZPoli = () => (pole('datum').value ? `${pole('datum').value} ${pole('cas').value || '00:00'}` : null);
 
 function stav() {
-  const naWebu = clanek?.CLANEK_FLAG === 'Y';
-  $('stav').textContent = `${naWebu ? 'Na webu' : 'Koncept'}${zmeneno ? ', neuložené změny' : ''}`;
+  if (!clanek) return;
+  const s = stavClanku(clanek), naWebu = clanek.CLANEK_FLAG === 'Y', plan = ceka(datumZPoli());
+  $('stav').textContent = `${STAVY[s]}${s === 'ceka' ? ` na ${datumCas(clanek.CLANEK_DATUM)}` : ''}${zmeneno ? ', neuložené změny' : ''}`;
+  $('stahnout').textContent = s === 'ceka' ? 'Zrušit plán' : 'Stáhnout z webu';
   $('koncept').hidden = naWebu; $('stahnout').hidden = !naWebu;
-  $('publikovat').textContent = naWebu ? 'Uložit změny na web' : 'Publikovat';
+  $('publikovat').textContent = plan ? (s === 'ceka' ? 'Uložit změny' : 'Naplánovat') : s === 'web' ? 'Uložit změny na web' : 'Publikovat';
   for (const id of ['koncept', 'stahnout', 'publikovat']) pole(id).disabled = uklada;
 }
 function zmena() { if (!clanek) return; zmeneno = true; stav(); }
@@ -337,7 +365,9 @@ function zobrazTelo(html: string) {
   editor.commands.setContent(co.length ? '' : html, { emitUpdate: false });
   nastavRezim(co.length ? 'stary' : 'psani');
 }
-const teloTextu = () => (!textZmenen ? naHtml(clanek?.CLANEK_BODY ?? '') : rezim !== 'psani' ? opravHtml(kod) : editor.isEmpty ? '' : editor.getHTML());
+const teloTextu = () => (!textZmenen ? naHtml(clanek?.CLANEK_BODY ?? '') : rezim !== 'psani' ? opravHtml(kod) : editor.isEmpty ? '' : barvyHex(editor.getHTML()));
+/** Prohlížeč zapisuje barvy jako rgb(…); v kódu se lépe upravuje #RRGGBB. */
+function barvyHex(html: string): string { return html.replace(/(style="color: )rgb\((\d+), (\d+), (\d+)\)/g, (_, z, ...c) => `${z}#${c.slice(0, 3).map((x: string) => Number(x).toString(16).padStart(2, '0')).join('')}`); }
 /** Doplní chybějící a vynechá přebytečné koncové značky, aby chyba v kódu nerozbila celou stránku webu. */
 function opravHtml(html: string): string { const t = document.createElement('template'); t.innerHTML = html; return t.innerHTML; }
 /** Editor ukládá vše na jeden řádek; pro čtení se každý blok dá na svůj. Kód, který už řádky má, zůstane, jak je. */
@@ -385,7 +415,8 @@ $('stary-otevrit').onclick = () => {
 function otevri(c: Clanek) {
   clanek = null; // nastavování polí se nepočítá jako změna
   pole('nadpis').value = c.CLANEK_NADPIS ?? '';
-  pole('datum').value = datumCesky(c.CLANEK_DATUM) ? c.CLANEK_DATUM!.slice(0, 10) : '';
+  const maDatum = !!datumCas(c.CLANEK_DATUM);
+  pole('datum').value = maDatum ? c.CLANEK_DATUM!.slice(0, 10) : ''; pole('cas').value = maDatum ? c.CLANEK_DATUM!.slice(11, 16) || '00:00' : '';
   pole('autor').value = c.CLANEK_AUTOR ?? ''; pole('kategorie').value = c.CLANEK_KATEGORIE ?? ''; pole('popis').value = c.CLANEK_META_DESC ?? '';
   tagy = naTagy(c.CLANEK_TAGS); fotky.FULL_IMG = c.CLANEK_FULL_IMG; fotky.INTRO_IMG = c.CLANEK_INTRO_IMG;
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
@@ -396,7 +427,7 @@ function otevri(c: Clanek) {
   scrollTo(0, 0);
 }
 
-for (const id of ['nadpis', 'datum', 'autor', 'kategorie', 'popis']) $(id).addEventListener('input', zmena);
+for (const id of ['nadpis', 'datum', 'cas', 'autor', 'kategorie', 'popis']) $(id).addEventListener('input', zmena);
 $('nadpis').addEventListener('input', vyskaNadpisu);
 $('nadpis').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!$('psani').hidden) { editor.view.focus(); editor.commands.focus('start'); } } };
 window.addEventListener('beforeunload', (e) => { if (zmeneno) e.preventDefault(); });
@@ -410,14 +441,14 @@ async function ulozit(flag: 'Y' | 'N') {
   if (flag === 'Y' && !pole('datum').value) { zprava('Vyplň datum článku.', 'chyba'); $('datum').focus(); return; }
   const c = clanek;
   const nove: Record<string, string | null> = {
-    FLAG: flag, NADPIS: pole('nadpis').value, DATUM: pole('datum').value || null, AUTOR: pole('autor').value, KATEGORIE: pole('kategorie').value,
+    FLAG: flag, NADPIS: pole('nadpis').value, DATUM: datumZPoli(), AUTOR: pole('autor').value, KATEGORIE: pole('kategorie').value,
     TAGS: tagy.map((t) => `#${t}`).join(' '), META_DESC: pole('popis').value, INTRO_IMG: fotky.INTRO_IMG, FULL_IMG: fotky.FULL_IMG,
   };
   if (textZmenen) nove.BODY = teloTextu();
   // nezměněné údaje se neposílají, v databázi zůstanou přesně tak, jak jsou
   if (c.CLANEK_ID) {
     if (naTagy(c.CLANEK_TAGS).join('#') === tagy.join('#')) delete nove.TAGS;
-    if (!nove.DATUM && !datumCesky(c.CLANEK_DATUM)) delete nove.DATUM;
+    if (nove.DATUM ? nove.DATUM === `${c.CLANEK_DATUM?.slice(0, 10)} ${c.CLANEK_DATUM?.slice(11, 16) || '00:00'}` : !datumCas(c.CLANEK_DATUM)) delete nove.DATUM;
     for (const k of Object.keys(nove)) if (k !== 'FLAG' && (nove[k]?.trim() || '') === ((c as Record<string, unknown>)[`CLANEK_${k}`] as string | null ?? '').trim()) delete nove[k];
   }
   const bylTextZmenen = textZmenen;
@@ -426,15 +457,20 @@ async function ulozit(flag: 'Y' | 'N') {
     const r = await poslat(c.CLANEK_ID ? `clanky/${c.CLANEK_ID}` : 'clanky', c.CLANEK_ID ? 'PUT' : 'POST', nove);
     c.CLANEK_ID = r.id;
     for (const [k, v] of Object.entries(nove)) (c as Record<string, unknown>)[`CLANEK_${k}`] = v;
-    if (!r.sestaveni) zprava('Koncept je uložený. Na webu zatím vidět není.');
-    else if (r.chybaSestaveni) zprava(`Článek je uložený, ale web se sám neaktualizuje: ${r.chybaSestaveni}.`, 'chyba');
-    else void pockej(r.cas, flag);
+    poUlozeni(r, c);
   } catch (e) { zmeneno = true; textZmenen ||= bylTextZmenen; zprava(`Neuloženo. ${text(e)}`, 'chyba'); }
   finally { uklada = false; stav(); }
 }
 let hlidam = 0;
+function poUlozeni(r: { cas: number; naWebu: boolean; sestaveni: boolean; chybaSestaveni: string | null }, c: Clanek) {
+  const s = stavClanku(c);
+  hlidam++; // starší čekání na aktualizaci už nemá co hlásit
+  if (r.chybaSestaveni) zprava(`Článek je uložený, ale web se sám neaktualizuje: ${r.chybaSestaveni}.`, 'chyba');
+  else if (r.sestaveni) void pockej(r.cas, r.naWebu);
+  else zprava(s === 'ceka' ? `Naplánováno. Článek se na webu objeví ${datumCas(c.CLANEK_DATUM)}, nejpozději asi 10 minut poté.` : s === 'kos' ? 'Článek je v koši.' : 'Koncept je uložený. Na webu není vidět.');
+}
 /** Počká, až se na webu objeví verze postavená po uložení. */
-async function pockej(cas: number, flag: 'Y' | 'N') {
+async function pockej(cas: number, naWebu: boolean) {
   const ja = ++hlidam, konec = Date.now() + 15 * 60000;
   zprava('Uloženo. Web se aktualizuje, trvá to několik minut. Stránku můžeš klidně zavřít.', 'prace');
   while (Date.now() < konec) {
@@ -442,8 +478,8 @@ async function pockej(cas: number, flag: 'Y' | 'N') {
     if (ja !== hlidam) return;
     const v = await fetch(`/redakce/stav.json?${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
     if (!(v?.nacteno > cas)) continue;
-    zprava(flag === 'Y' ? 'Hotovo, článek je na webu.' : 'Hotovo, článek už na webu není.');
-    if (flag === 'Y') { const a = document.createElement('a'); a.href = '/clanky/'; a.target = '_blank'; a.textContent = ' Otevřít články'; $('zprava').append(a); }
+    zprava(naWebu ? 'Hotovo, článek je na webu.' : 'Hotovo, článek už na webu není.');
+    if (naWebu) { const a = document.createElement('a'); a.href = '/clanky/'; a.target = '_blank'; a.textContent = ' Otevřít články'; $('zprava').append(a); }
     return;
   }
   if (ja === hlidam) zprava('Článek je uložený, ale web se do 15 minut neaktualizoval. Podívej se v Cloudflare, jestli sestavení neskončilo chybou.', 'chyba');
@@ -455,7 +491,12 @@ $('stahnout').onclick = () => ulozit('N');
 // ---- náhled ----
 $('nahled').onclick = () => {
   $('n-nadpis').textContent = pole('nadpis').value || 'Bez nadpisu';
-  for (const [id, h] of [['n-datum', datumCesky(pole('datum').value)], ['n-autor', pole('autor').value.trim()]]) { $(id).hidden = !h; $(id).querySelector('span')!.textContent = h; }
+  for (const [id, h] of [['n-datum', datumCas(datumZPoli())], ['n-autor', pole('autor').value.trim()]]) { $(id).hidden = !h; $(id).querySelector('span')!.textContent = h; }
+  const kat = pole('kategorie').value.trim(), stitky = $('n-stitky');
+  const odkaz = (t: string, trida = '') => { const a = document.createElement('a'); a.textContent = t; a.className = trida; return a; };
+  stitky.replaceChildren(); stitky.hidden = !kat && !tagy.length;
+  if (kat) { const s = document.createElement('span'); s.append('Kategorie: ', odkaz(kat)); stitky.append(s); }
+  stitky.append(...tagy.map((t) => odkaz(`#${t}`, 'tag')));
   const f = $<HTMLImageElement>('n-full'); f.hidden = !fotky.FULL_IMG; if (fotky.FULL_IMG) ukazat(f, fotky.FULL_IMG, 'full');
   vlozHtml($('n-text'), teloTextu());
   $<HTMLDialogElement>('nahled-okno').showModal(); $('nahled-okno').scrollTop = 0;
@@ -463,17 +504,45 @@ $('nahled').onclick = () => {
 $('nahled-zavrit').onclick = () => $<HTMLDialogElement>('nahled-okno').close();
 
 // ---- seznam ----
+let filtr: Stav | 'vse' = 'vse';
+/** Změna stavu z rolety v seznamu; ostatní údaje článku se nemění. */
+async function zmenStav(c: Clanek, flag: 'Y' | 'N' | 'K') {
+  try {
+    zprava('Ukládám…', 'prace');
+    const r = await poslat(`clanky/${c.CLANEK_ID}`, 'PUT', { FLAG: flag });
+    c.CLANEK_FLAG = flag;
+    poUlozeni(r, c);
+  } catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
+  kresliSeznam();
+}
 function kresliSeznam() {
   const h = pole('hledat').value.trim().toLocaleLowerCase('cs');
-  const vyber = clanky.filter((c) => !h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h));
-  $('radky').replaceChildren(...vyber.map((c) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'red-radek';
-    const s = (t: string, trida: string) => { const x = document.createElement('span'); x.className = trida; x.textContent = t; return x; };
-    b.append(s(c.CLANEK_NADPIS ?? 'Bez nadpisu', 'n'), s([datumCesky(c.CLANEK_DATUM), c.CLANEK_KATEGORIE].filter(Boolean).join(' · '), 'i'), s(c.CLANEK_FLAG === 'Y' ? 'Na webu' : 'Koncept', c.CLANEK_FLAG === 'Y' ? 'stitek na-webu' : 'stitek'));
-    b.onclick = async () => { try { zprava('Otevírám článek…', 'prace'); const d = await api(`clanky/${c.CLANEK_ID}`); zprava(''); otevri(d.clanek); } catch (e) { zprava(text(e), 'chyba'); } };
+  const nalezene = clanky.filter((c) => !h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h));
+  // koš je vidět jen pod vlastním filtrem
+  const patri = (c: Clanek, f: typeof filtr) => (f === 'vse' ? stavClanku(c) !== 'kos' : stavClanku(c) === f);
+  $('filtr').replaceChildren(...(['vse', 'web', 'ceka', 'koncept', 'kos'] as const).map((f) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(f === filtr));
+    b.textContent = `${f === 'vse' ? 'Vše' : STAVY[f]} (${nalezene.filter((c) => patri(c, f)).length})`;
+    b.onclick = () => { filtr = f; kresliSeznam(); };
     return b;
   }));
-  if (!vyber.length) $('radky').textContent = clanky.length ? 'Nic nenalezeno.' : 'Zatím tu není žádný článek.';
+  const vyber = nalezene.filter((c) => patri(c, filtr));
+  $('radky').replaceChildren(...vyber.map((c) => {
+    const radek = document.createElement('div'), n = document.createElement('button'), i = document.createElement('span'), s = document.createElement('select');
+    const st = stavClanku(c);
+    radek.className = 'red-radek'; n.type = 'button'; n.className = 'n'; i.className = 'i';
+    n.textContent = c.CLANEK_NADPIS || 'Bez nadpisu';
+    n.onclick = async () => { try { zprava('Otevírám článek…', 'prace'); const d = await api(`clanky/${c.CLANEK_ID}`); zprava(''); otevri(d.clanek); } catch (e) { zprava(text(e), 'chyba'); } };
+    i.textContent = [datumCas(c.CLANEK_DATUM), c.CLANEK_KATEGORIE].filter(Boolean).join(' · ');
+    // publikovaný článek s datem v budoucnu je "Čeká", stejná volba po uplynutí času znamená "Na webu"
+    s.append(new Option(ceka(c.CLANEK_DATUM) ? STAVY.ceka : STAVY.web, 'Y'), new Option(STAVY.koncept, 'N'), new Option(STAVY.kos, 'K'));
+    s.value = st === 'kos' ? 'K' : st === 'koncept' ? 'N' : 'Y'; s.dataset.stav = st;
+    s.setAttribute('aria-label', `Stav článku ${n.textContent}`);
+    s.onchange = () => { s.disabled = true; void zmenStav(c, s.value as 'Y' | 'N' | 'K'); };
+    radek.append(n, i, s);
+    return radek;
+  }));
+  if (!vyber.length) $('radky').textContent = clanky.length ? 'Nic tu není.' : 'Zatím tu není žádný článek.';
 }
 async function seznam() {
   clanek = null; zmeneno = false;
@@ -481,7 +550,7 @@ async function seznam() {
   try { clanky = (await api('clanky')).clanky; kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
 $('hledat').oninput = kresliSeznam;
-$('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: dnes(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null });
+$('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null });
 $('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
 $('odejit-ano').onclick = () => void seznam();
 $('odejit-ne').onclick = () => { $('odejit').hidden = true; };

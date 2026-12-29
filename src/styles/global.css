@@ -1073,6 +1073,10 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-meta>*{display:inline-flex;align-items:center;gap:8px;min-height:36px}
 .clanek-meta a,.clanek-meta button{padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--green);text-decoration:none;cursor:pointer}
 .clanek-meta a:hover,.clanek-meta button:hover{text-decoration:underline}
+.clanek-meta:has(+.clanek-stitky){margin-bottom:6px}
+.clanek-stitky{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:28px;font-size:15px;color:var(--muted)}
+.clanek-stitky a{color:var(--green);font-weight:600}.clanek-stitky span{margin-right:8px}
+.clanek-stitky .tag{padding:5px 12px;border:1px solid #B9C6BD;border-radius:999px;font-size:14px;text-decoration:none}.clanek-stitky .tag:hover{background:var(--green);border-color:var(--green);color:#fff}
 .clanek-full{width:100%;height:auto;border-radius:var(--radius);margin-bottom:32px}
 .clanek-body{font-size:17px;line-height:1.7;overflow-wrap:break-word}
 .clanek-body::after{content:"";display:block;clear:both}
