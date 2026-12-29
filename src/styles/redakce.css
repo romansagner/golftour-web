@@ -31,13 +31,16 @@
 .red-papir{padding:36px 48px 48px;border-radius:var(--radius);background:#fff}
 .red #nadpis{padding:0;border:0;border-radius:0;resize:none;overflow:hidden;font:700 40px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em}
 .red #nadpis:focus-visible{outline:0}
-.red-nastroje{position:sticky;top:65px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:20px 0 0;padding:8px 0;border-bottom:1px solid var(--line);background:#fff;font-size:15px}
+.red-nastroje{position:sticky;top:65px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;margin:20px 0 0;padding:8px 0;border-bottom:1px solid var(--line);background:#fff;font-size:15px}
 .red-nastroje.red-dalsi{top:118px;margin:0;gap:6px}
 .red-nastroje button{min-width:40px;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
 .red-nastroje button:hover{background:#EEF4EA}.red-nastroje button[aria-pressed=true],.red-tagy button[aria-pressed=true]{background:var(--ink);color:#fff}
 .red-nastroje select{width:auto;min-height:40px;padding:0 8px}.red-dalsi input{flex:1;min-width:180px;width:auto!important}
 #text .ProseMirror{display:flow-root;min-height:420px;padding:20px 0;outline:0}
 #text .ProseMirror>*:first-child{margin-top:0}
+#n-vlozit .red-tip{flex-basis:100%;margin:0}
+/* klik na mapu ji v editoru vybere, ovládat jde až na webu */
+.red-vlozene{margin:0 0 16px;cursor:pointer}.red-vlozene iframe{display:block;pointer-events:none}
 #text .ProseMirror-selectednode{outline:3px solid var(--green);outline-offset:2px}
 #text p.is-editor-empty:first-child::before{content:attr(data-placeholder);float:left;height:0;color:#7C8C83;pointer-events:none}
 #text table{table-layout:fixed}#text td,#text th{border:1px solid var(--line);vertical-align:top}#text td p,#text th p{margin:0}

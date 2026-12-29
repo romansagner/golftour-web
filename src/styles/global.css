@@ -1082,6 +1082,8 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-body::after{content:"";display:block;clear:both}
 .clanek-body h1,.clanek-body h2,.clanek-body h3,.clanek-body h4{font-size:26px;line-height:1.25;margin:32px 0 12px}.clanek-body h3,.clanek-body h4{font-size:21px}
 .clanek-body img,.clanek-body iframe,.clanek-body video{max-width:100%}.clanek-body img{height:auto;border-radius:8px}
+/* mapa nebo video vložené tlačítkem v redakci; video drží poměr stran */
+.clanek-body iframe[width="100%"]{display:block;margin:0 0 16px;border-radius:8px}.clanek-body iframe[width="100%"]:is([src*="youtube"],[src*="vimeo"]){height:auto;aspect-ratio:16/9}
 .clanek-body li>p{margin:0}
 /* fotka obtékaná textem: <img align="left|right">, ve starých článcích i style="float:…"; bez zadané šířky zabere nejvýš polovinu */
 .clanek-body :is(img[align=left],img[style*="float:left"],img[style*="float: left"]){float:left;margin:6px 28px 16px 0}
