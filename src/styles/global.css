@@ -1110,3 +1110,54 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .infografika-okno.plna>img{display:block;width:1080px;max-width:none;max-height:none;margin:0 auto;border-radius:0;cursor:zoom-out}
 .infografika-okno .galerie-zavrit{position:fixed}
 @media (prefers-reduced-motion:reduce){.infografika>a>img{transition:none}}
+
+/* Stránka Partner */
+.p-nadpis{font-size:40px;margin-bottom:28px}
+.p-uvod{display:grid;grid-template-columns:3fr 2fr;gap:40px 72px}
+.p-uvod h2{font-size:32px;margin-bottom:16px}.p-uvod p{margin:0 0 14px;font-size:18px;line-height:1.6;max-width:62ch}
+.p-klienti{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.p-klienti li{padding:13px 0;border-top:1px solid #CFDACF;font-weight:600;font-size:17px}
+.p-cisla{padding-top:44px;padding-bottom:44px}
+.p-duvody,.p-doplnky{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px}
+.p-duvody dt{font:700 21px/1.25 'Space Grotesk',sans-serif;margin-bottom:8px}
+.p-duvody dd,.p-doplnky dd{margin:0;line-height:1.55;color:var(--muted)}
+.p-hrani{background:#E6EDE3}
+.p-dvojice{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.p-dvojice h3{font-size:28px}.p-dvojice .btn{align-self:flex-start;margin-top:auto}
+.p-vystizne{margin:0;font-size:18px;font-weight:600}
+.p-flexi-karta{background:var(--ink);color:#fff}
+.p-body{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:8px}
+.p-body li{position:relative;padding-left:20px;line-height:1.5}
+.p-body li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--green)}
+.p-flexi-karta .p-body li::before{background:var(--lime)}
+.p-skupina+.p-skupina{margin-top:56px}
+.p-skupina>h3{font-size:28px;margin-bottom:6px}.p-skupina>.muted{margin:0 0 20px;font-size:17px}
+.p-typy{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.p-typy h4{margin:0;font:700 22px/1.2 'Space Grotesk',sans-serif}.p-typy p{margin:0;line-height:1.55}
+.p-typy .p-rozsah{margin-top:-8px;font-weight:600;color:var(--green)}
+.p-zajem{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;margin-top:auto;font-weight:600}
+.p-doplnky{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px}
+.p-doplnky dt{font-weight:700;font-size:18px;margin-bottom:6px}
+.p-postup{list-style:none;counter-reset:krok;margin:0 0 48px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px}
+.p-postup li{counter-increment:krok;display:flex;flex-direction:column;gap:4px;line-height:1.5}
+.p-postup li::before{content:counter(krok);font:700 34px/1 'Space Grotesk',sans-serif;color:var(--green);margin-bottom:6px}
+.p-postup strong{font-size:19px}.p-postup span{color:var(--muted)}
+#registrace,#typy{scroll-margin-top:96px}
+.p-form fieldset{border:0;margin:26px 0 0;padding:0;min-width:0}
+.p-form legend{padding:0;margin-bottom:12px;font:700 20px/1.2 'Space Grotesk',sans-serif}
+.p-volba{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;cursor:pointer}
+.p-volba input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--green)}
+.p-volba small{display:block;font-size:14px;color:var(--muted)}
+.p-flexi,.p-tour{border:1px solid var(--line);border-radius:12px;background:#fff}
+.p-flexi:has(:checked),.p-tour:has(:checked){border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.p-popis{margin:18px 0 10px;color:var(--muted);font-weight:600;font-size:15px}
+.p-toury{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.p-tour strong{padding-left:10px;border-left:5px solid var(--c)}
+.p-pocet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 12px;font-size:14px;font-weight:600;color:var(--muted)}
+.p-pocet[hidden]{display:none}
+.p-pocet input{width:76px;font:600 16px Inter,sans-serif;color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:10px}
+.p-odeslat{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px}
+@media (max-width:1000px){.p-duvody,.p-doplnky,.p-postup{grid-template-columns:1fr 1fr}.p-toury{grid-template-columns:1fr 1fr}}
+@media (max-width:800px){.p-uvod,.p-dvojice,.p-typy{grid-template-columns:1fr}.p-nadpis{font-size:30px}}
+@media (max-width:560px){.p-duvody,.p-doplnky,.p-postup{grid-template-columns:1fr}.p-toury{grid-template-columns:1fr}.p-klienti{gap:0 18px}.p-klienti li{font-size:16px}.p-cisla dl>:last-child:nth-child(odd){grid-column:1/-1}}
+.p-odeslat .btn{font-family:inherit}

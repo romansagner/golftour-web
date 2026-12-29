@@ -1,0 +1,117 @@
+---
+// Registrace firmy k partnerství: hrací karty na tour (počet karet u každé), Flexi Kredit, typ partnerství, kontakt.
+// Odesílá se přes Web3Forms na stejný klíč jako Kontakt, předmět "[PARTNERSTVÍ] Název firmy".
+// Tlačítka na stránce s data-zvol="flexi" | "karta" | název partnerství předvyplní volbu.
+import type { Tour } from '../lib/db';
+import { WEB3FORMS_KEY } from '../lib/formular';
+interface Props { toury: Tour[]; rok: number; typy: { nazev: string; skupina: string }[]; doplnky: { nazev: string }[]; }
+const { toury, rok, typy, doplnky } = Astro.props;
+const skupina = (s: string) => typy.filter((t) => t.skupina === s);
+---
+<section class="card box p-form" id="registrace">
+  <h2>Registrace partnera {rok}</h2>
+  <p class="muted" style="margin:0">Nezávazně vyplňte, o co máte zájem. Ozveme se vám a domluvíme podrobnosti.</p>
+  <form id="partnerForm" action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+    <input type="hidden" name="from_name" value="GolfTour.cz – partnerství" />
+    <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" />
+
+    <fieldset id="volba-hrani">
+      <legend>Jak chcete hrát</legend>
+      <label class="p-volba p-flexi"><input type="checkbox" name="Flexi Kredit" value="ano" data-flexi /><span><strong>Flexi Kredit</strong><small>Libovolné turnaje napříč všemi tour</small></span></label>
+      <p class="p-popis" id="kartyPopis">Celoroční hrací karta na tour (můžete vybrat víc a u každé zvolit počet karet)</p>
+      <div class="p-toury" role="group" aria-labelledby="kartyPopis">
+        {toury.map((t) => (
+          <div class="p-tour" style={`--c:${t.bg}`}>
+            <label class="p-volba"><input type="checkbox" data-tour={t.NAZEV} /><span><strong>{t.kod}</strong></span></label>
+            <label class="p-pocet" hidden>Počet karet<input type="number" inputmode="numeric" min="1" max="99" step="1" value="1" disabled aria-label={`Počet hracích karet ${t.kod}`} /></label>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Partnerství</legend>
+      <div class="form-grid">
+        <label>Typ partnerství
+          <select name="Partnerství" data-typ>
+            <option value="">Bez partnerství, jen hraní</option>
+            <option>Chci poradit s výběrem</option>
+            <optgroup label="Hrací partnerství">{skupina('hraci').map((t) => <option>{t.nazev}</option>)}</optgroup>
+            <optgroup label="Další partnerství">{skupina('dalsi').map((t) => <option>{t.nazev}</option>)}</optgroup>
+            <optgroup label="Doplňky">{doplnky.map((t) => <option>{t.nazev}</option>)}</optgroup>
+          </select>
+        </label>
+        <label class="full">Poznámka<textarea name="Poznámka" rows="4" placeholder="Například turnaj, o který máte zájem, předpokládaný počet hráčů nebo představa o výši kreditu"></textarea></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Firma a kontakt</legend>
+      <div class="form-grid">
+        <label>Název firmy *<input type="text" name="Firma" required autocomplete="organization" /></label>
+        <label>IČO<input type="text" name="IČO" inputmode="numeric" pattern="[0-9 ]{8,11}" title="IČO má 8 číslic" /></label>
+        <label>Adresa firmy<input type="text" name="Adresa" autocomplete="street-address" /></label>
+        <label>Web firmy<input type="text" name="Web firmy" inputmode="url" placeholder="www.firma.cz" /></label>
+        <label>Jméno a příjmení *<input type="text" name="Kontaktní osoba" required autocomplete="name" /></label>
+        <label>Pozice<input type="text" name="Pozice" autocomplete="organization-title" /></label>
+        <label>E-mail *<input type="email" name="email" required autocomplete="email" /></label>
+        <label>Telefon *<input type="tel" name="Telefon" required autocomplete="tel" /></label>
+      </div>
+    </fieldset>
+
+    <div class="p-odeslat">
+      <button class="btn btn-dark" type="submit">Odeslat registraci</button>
+      <p class="form-msg" id="partnerMsg" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+</section>
+<script>
+  const form = document.getElementById('partnerForm') as HTMLFormElement;
+  const msg = document.getElementById('partnerMsg')!;
+  const flexi = form.querySelector<HTMLInputElement>('[data-flexi]')!;
+  const typ = form.querySelector<HTMLSelectElement>('[data-typ]')!;
+  const toury = [...form.querySelectorAll<HTMLInputElement>('[data-tour]')];
+  const pocet = (t: HTMLInputElement) => t.closest('.p-tour')!.querySelector<HTMLElement>('.p-pocet')!;
+  // počet karet se ukáže jen u vybrané tour
+  const srovnej = () => toury.forEach((t) => { const p = pocet(t); p.hidden = !t.checked; p.querySelector('input')!.disabled = !t.checked; });
+  toury.forEach((t) => t.addEventListener('change', srovnej));
+  srovnej(); // prohlížeč může po návratu na stránku volby obnovit
+  addEventListener('pageshow', srovnej);
+  const zprava = (text: string, trida = '') => { msg.className = `form-msg ${trida}`; msg.textContent = text; };
+
+  // po doplnění volby už stará hláška neplatí
+  form.addEventListener('input', () => zprava(''));
+
+  document.querySelectorAll<HTMLElement>('[data-zvol]').forEach((a) => a.addEventListener('click', () => {
+    const v = a.dataset.zvol!;
+    if (v === 'flexi') flexi.checked = true;
+    else if (v !== 'karta') typ.value = v;
+    zprava('');
+  }));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const karty = toury.filter((t) => t.checked);
+    if (!karty.length && !flexi.checked && !typ.value) {
+      zprava('Vyberte prosím aspoň jednu tour, Flexi Kredit nebo typ partnerství.', 'err');
+      flexi.focus();
+      return;
+    }
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true; zprava('Odesílám…');
+    // JSON v UTF-8 kvůli češtině v názvech polí; prázdná pole se neposílají
+    const data: Record<string, string> = {};
+    for (const [k, v] of new FormData(form).entries()) if (typeof v === 'string' && v.trim()) data[k] = v.trim();
+    data.subject = `[PARTNERSTVÍ] ${data.Firma}`;
+    if (karty.length) data['Hrací karty'] = karty.map((t) => `${t.dataset.tour}: ${pocet(t).querySelector('input')!.value}×`).join(', ');
+    try {
+      const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(data) });
+      const j = await r.json();
+      if (!r.ok || !j.success) throw new Error(j.message);
+      form.reset(); srovnej(); zprava('Děkujeme, registrace odešla. Brzy se vám ozveme.', 'ok');
+    } catch {
+      zprava('Registraci se nepodařilo odeslat. Zkuste to prosím znovu nebo napište na sagner@golftour.cz.', 'err');
+    } finally { btn.disabled = false; }
+  });
+</script>

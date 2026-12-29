@@ -1,0 +1,117 @@
+---
+// Partnerství pro firmy: představení, důvody, hrací karta a Flexi Kredit, typy partnerství, registrace. Texty: src/data/partner.json
+import Base from '../layouts/Base.astro';
+import HeroSlides from '../components/HeroSlides.astro';
+import Krivky from '../components/Krivky.astro';
+import PartnerForm from '../components/PartnerForm.astro';
+import PartneriHomepage from '../components/PartneriHomepage.astro';
+import nastaveni from '../data/homepage.json';
+import obsah from '../data/partner.json';
+import { data, dnes, rokDatumu } from '../lib/db';
+import { statistikyCelkem, type Cislo } from '../lib/homepage';
+const { rokOd, rokSezony } = nastaveni;
+const { klienti, duvody, typy, doplnky, postup } = obsah;
+const { tours, turnaje, hraci, partneri } = await data();
+// tour sezóny, na které jsou vypsané turnaje; skupina GOLF TOUR jsou jednotlivé speciální akce, ne tour
+const toury = tours.filter((t) => t.ROK === rokSezony && t.skupina.trim().toUpperCase() !== 'GOLF TOUR' && turnaje.some((x) => x.tourIds.includes(t.TOUR_ID)));
+const celkem = statistikyCelkem(turnaje, hraci, dnes(), rokSezony - rokOd + 1);
+const cisla: Cislo[] = [
+  [`tour v sezóně ${rokSezony}`, toury.length],
+  [`turnajů v kalendáři ${rokSezony}`, turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony).length],
+  ...celkem.filter(([p]) => ['sezón', 'odehraných turnajů', 'hráčů'].includes(p)).map(([p, n]): Cislo => [`${p} od roku ${rokOd}`, n]),
+];
+const skupiny = [
+  { klic: 'hraci', nadpis: 'Hrací partnerství', popis: 'Reklama a k ní hrací místa pro vás, vaše kolegy a hosty.' },
+  { klic: 'dalsi', nadpis: 'Další partnerství', popis: 'Propagace zboží a služeb na turnajích nebo online, na webu a sociálních sítích.' },
+];
+---
+<Base title="Partnerství pro firmy" description="Staňte se partnerem Golf Tour: hrací karty na tour, Flexi Kredit, titulární, hlavní i reklamní partnerství golfových turnajů. Registrace pro firmy.">
+  <section class="hero hero-sm"><HeroSlides images={["home-1"]} /><div class="wrap"><h1>Staňte se partnerem Golf Tour</h1><p>Hrajte s klienty na nejlepších hřištích a ukažte svou značku golfistům po celou sezónu.</p><div class="hero-actions"><a class="btn btn-lime" href="#registrace">Registrovat firmu</a><a class="btn btn-line" href="#typy">Typy partnerství</a></div></div></section>
+
+  <section class="section wrap p-uvod">
+    <div>
+      <h2>Golf Tour pořádáme od roku {rokOd}</h2>
+      <p>Golf Tour je portfolio golfových tour a turnajů pro firmy i jednotlivce. Najdete v něm luxusní, společenské i ryze hráčské série, jednodenní turnaje v okolí Prahy i vícedenní pobyty v regionech a v zahraničí.</p>
+      <p>Za turnaji stojí agentura Epicon s.r.o., která partnerům zajišťuje veškerý servis.</p>
+    </div>
+    <div>
+      <h2>Koho u nás potkáte</h2>
+      <ul class="p-klienti">{klienti.map((k) => <li>{k}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section hp-cisla p-cisla">
+    <Krivky varianta="vrstevnice" />
+    <div class="wrap"><dl>{cisla.map(([popis, n]) => <div><dt>{popis}</dt><dd>{n.toLocaleString('cs-CZ')}</dd></div>)}</dl></div>
+  </section>
+
+  <section class="section wrap">
+    <h2 class="p-nadpis">Proč se firmy zapojují</h2>
+    <dl class="p-duvody">{duvody.map((d) => <div><dt>{d.nadpis}</dt><dd>{d.text}</dd></div>)}</dl>
+  </section>
+
+  <section class="section p-hrani">
+    <div class="wrap">
+      <h2 class="p-nadpis">Dva způsoby, jak hrát</h2>
+      <div class="p-dvojice">
+        <article class="card box">
+          <h3>Celoroční hrací karta</h3>
+          <p class="p-vystizne">Jedna tour, celá sezóna, jisté místo.</p>
+          <ul class="p-body">
+            <li>vyberete si jednu nebo víc golfových tour</li>
+            <li>kartu pořídíte pro jednoho hráče, celý flight nebo libovolný počet hráčů</li>
+            <li>máte garantovaná místa na turnajích vybrané tour</li>
+          </ul>
+          <a class="btn btn-dark" href="#registrace" data-zvol="karta">Vybrat tour</a>
+        </article>
+        <article class="card box p-flexi-karta">
+          <h3>Flexi Kredit</h3>
+          <p class="p-vystizne">Jakýkoliv turnaj, kdykoliv, kdekoliv a v jakémkoliv počtu hráčů.</p>
+          <ul class="p-body">
+            <li>bez závazku ke konkrétní tour, termínu nebo počtu hráčů</li>
+            <li>výši kreditu si zvolíte podle toho, kolik chcete odehrát</li>
+            <li>startovné se z kreditu odečítá postupně, jak hrajete</li>
+            <li>jednou hrajete sami, jindy s celým týmem nebo s klienty</li>
+          </ul>
+          <a class="btn btn-lime" href="#registrace" data-zvol="flexi">Chci Flexi Kredit</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="typy">
+    <h2 class="p-nadpis">Typy partnerství</h2>
+    {skupiny.map((s) => (
+      <div class="p-skupina">
+        <h3>{s.nadpis}</h3>
+        <p class="muted">{s.popis}</p>
+        <div class="p-typy">
+          {typy.filter((t) => t.skupina === s.klic).map((t) => (
+            <article class="card box">
+              <h4>{t.nazev}</h4>
+              <p class="p-rozsah">{t.rozsah}</p>
+              <p>{t.popis}</p>
+              <ul class="p-body">{t.ziska.map((z) => <li>{z}</li>)}</ul>
+              <a class="p-zajem" href="#registrace" data-zvol={t.nazev} aria-label={`Mám zájem: ${t.nazev}`}>Mám zájem →</a>
+            </article>
+          ))}
+        </div>
+      </div>
+    ))}
+    <div class="p-skupina">
+      <h3>Doplňky k partnerství</h3>
+      <p class="muted">Objednáte je samostatně nebo ke kterémukoliv partnerství.</p>
+      <dl class="p-doplnky">{doplnky.map((d) => <div><dt>{d.nazev}</dt><dd>{d.text}</dd></div>)}</dl>
+    </div>
+  </section>
+
+  <section class="section p-hrani">
+    <div class="wrap">
+      <h2 class="p-nadpis">Jak spolupráce probíhá</h2>
+      <ol class="p-postup">{postup.map((k) => <li><strong>{k.nadpis}</strong><span>{k.text}</span></li>)}</ol>
+      <PartnerForm toury={toury} rok={rokSezony} typy={typy} doplnky={doplnky} />
+    </div>
+  </section>
+
+  <PartneriHomepage partneri={partneri} />
+</Base>
