@@ -13,7 +13,7 @@ const { title, description = 'Golfové tour a turnaje pro firmy i jednotlivce. K
 const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a turnaje' : `${title} | GolfTour.cz`;
 const path = Astro.url.pathname;
 // Hlavní menu: nejvýš 2 úrovně. Položka s klíčem se rozbaluje, "sekce" = cesty, pod kterými je položka zvýrazněná.
-// Nová sekce (Klub, Partneři, …) se přidá, až bude mít svou stránku.
+// Nová sekce se přidá, až bude mít svou stránku.
 type Odkaz = { href: string; label: string; popis?: string };
 type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky' | 'klub'; odkazy?: Odkaz[] };
 const { rokOd, rokSezony, serie } = nastaveni;
@@ -37,10 +37,11 @@ const menu: Polozka[] = [
     { href: '/clanky/', label: 'Články', popis: 'Novinky a zprávy z turnajů' },
     travel,
   ] }] : [travel]),
+  { href: '/partner/', label: 'Partner', sekce: ['/partner/'] },
   { href: '/kontakt/', label: 'Kontakt', sekce: ['/kontakt/'] },
 ];
-// tlačítko vpravo: zapojení firem, zatím vede na kontaktní formulář s předvybraným tématem
-const zapojitSe = '/kontakt/?tema=partnerstvi#napiste-nam';
+// tlačítko vpravo: zapojení firem, vede na registraci na stránce Partner
+const zapojitSe = '/partner/#registrace';
 const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
 // patička: všechny stránky v jedné úrovni
 const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));

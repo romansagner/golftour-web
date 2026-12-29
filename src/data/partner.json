@@ -1,0 +1,38 @@
+{
+  "_popis": "Texty stránky /partner/ (zdroj: dokument Partnerství Golf Tour 2027). typy = druhy partnerství: skupina hraci (reklama a hrací místa) nebo dalsi (reklama a propagace). nazev je zároveň volba ve formuláři. doplnky jdou přidat ke každému partnerství a jsou také volbou ve formuláři.",
+  "klienti": ["Majitelé firem", "Ředitelé", "Manažeři firem", "Podnikatelé", "Individuální golfisté", "Známé osobnosti"],
+  "duvody": [
+    { "nadpis": "Celý den s klientem", "text": "Pozvete klienty a obchodní partnery na hřiště a strávíte s nimi několik hodin mimo kancelář." },
+    { "nadpis": "Vaše značka mezi golfisty", "text": "Logo a reklamu uvidí hráči přímo na turnaji, na webu i na sociálních sítích." },
+    { "nadpis": "Produkty rovnou v rukou hráčů", "text": "Vystavíte vůz, připravíte ochutnávku nebo přidáte dárek do startovních balíčků." },
+    { "nadpis": "Celá sezóna, ne jedna akce", "text": "Od dubna do října jste s hráči v kontaktu opakovaně, na různých hřištích a v různých tour." },
+    { "nadpis": "Odměna pro váš tým", "text": "Hrací místa můžete věnovat kolegům, kteří hrají golf." },
+    { "nadpis": "Organizace je na nás", "text": "Postaráme se o hřiště, registraci hráčů, catering, ceny i fotografie." }
+  ],
+  "typy": [
+    { "skupina": "hraci", "nazev": "Titulární partner tour", "rozsah": "Jeden partner na tour (MAXX, MASTERS, EPIC)", "popis": "Nejvyšší úroveň. Jméno firmy je součástí názvu celé tour, například „MAXX Golf Tour by Partner“.",
+      "ziska": ["největší logo na webu a na všech reklamních nosičích tour", "přední postavení ve svém oboru na dané tour", "vlastní bannery, vlajky na jamkách a stánek na každém turnaji", "předávání cen a krátký proslov", "článek na webu a pravidelné příspěvky na sociálních sítích", "hrací místa formou Flexi Kreditu"] },
+    { "skupina": "hraci", "nazev": "Hlavní partner Golf Tour", "rozsah": "3–4 partneři, všechny tour", "popis": "Výrazná prezentace na všech tour po celou sezónu.",
+      "ziska": ["velké logo na webu, rollupech a bannerech všech turnajů", "vlastní rollup nebo banner na turnaji", "logo na startovních a výsledkových listinách", "předávání cen a proslov na vybraných turnajích", "příspěvky na webu a sociálních sítích", "hrací místa formou Flexi Kreditu"] },
+    { "skupina": "hraci", "nazev": "Partner Golf Tour", "rozsah": "8–12 partnerů, všechny tour", "popis": "Základní celosezónní partnerství.",
+      "ziska": ["logo s odkazem na váš web v sekci partnerů", "logo na rollupu, který je na každém turnaji", "fotodokumentace z turnajů", "hrací místa formou Flexi Kreditu"] },
+    { "skupina": "hraci", "nazev": "Titulární partner turnaje", "rozsah": "Jeden partner na turnaj", "popis": "Turnaj nese vaše jméno, například „XY Cup“. Hodí se, když chcete oslovit hráče na konkrétním hřišti nebo v regionu.",
+      "ziska": ["název firmy v názvu turnaje", "výhradní postavení ve svém oboru na daném turnaji", "logo na webu u turnaje a na výsledkové listině", "vlastní reklamní nosiče a prezentace na místě", "předávání cen a proslov při vyhlášení", "hrací místa formou Flexi Kreditu"] },
+    { "skupina": "dalsi", "nazev": "Oficiální partner oboru", "rozsah": "Jeden partner na obor, všechny tour", "popis": "Výhradní partner pro svůj obor, například „Oficiální vůz“, „Oficiální banka“ nebo „Oficiální nápoj“ Golf Tour.",
+      "ziska": ["označení „Oficiální … Golf Tour 2027“ pro vaši komunikaci", "výhradní postavení ve svém oboru na všech tour", "logo na webu a rollupech všech turnajů", "vystavení produktů, ochutnávky nebo ukázky na turnajích", "příspěvky na sociálních sítích", "část ceny lze po dohodě uhradit produkty nebo službami"] },
+    { "skupina": "dalsi", "nazev": "Reklamní partner", "rozsah": "Na turnajích nebo online", "popis": "Propagace zboží a služeb bez hracích míst. Vyberete si, jestli chcete být vidět na turnajích, na internetu, nebo na obou místech.",
+      "ziska": ["na turnajích: logo na rollupu a propagace zboží a služeb", "na webu: logo s odkazem a PR článek", "na sociálních sítích: příspěvky o vaší firmě"] }
+  ],
+  "doplnky": [
+    { "nazev": "Partner finále", "text": "Název a prezentace na finálovém turnaji sezóny a předávání hlavních cen." },
+    { "nazev": "Partner jamky", "text": "Vlajka a tabule s logem u odpaliště a soutěž Nearest to Pin nebo Longest Drive po celou sezónu na vybrané tour." },
+    { "nazev": "Hole in One partner", "text": "Atraktivní cena za Hole in One a výrazná prezentace u vybrané jamky." },
+    { "nazev": "Firemní turnaj na klíč", "text": "Turnaj pro vaše klienty a obchodní partnery, který kompletně připravíme." }
+  ],
+  "postup": [
+    { "nadpis": "Nabídka", "text": "Domluvíme úroveň partnerství, doplňky a cenu." },
+    { "nadpis": "Smlouva", "text": "Uzavřeme smlouvu o zajištění reklamy na sezónu." },
+    { "nadpis": "Podklady", "text": "Dodáte logo pro tisk i web a odkaz na svůj web." },
+    { "nadpis": "Sezóna", "text": "Logo je na webu a na turnajích, hrací místa si rezervujete předem." }
+  ]
+}
