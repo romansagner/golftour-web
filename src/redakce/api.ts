@@ -68,8 +68,8 @@ function chybaDb(e: unknown): Chyba {
 }
 
 // ---- články ----
-const POLE = ['FLAG', 'DATUM', 'AUTOR', 'KATEGORIE', 'NADPIS', 'BODY', 'TAGS', 'INTRO_IMG', 'FULL_IMG', 'META_DESC'] as const;
-const DELKY: Partial<Record<(typeof POLE)[number], [number, string]>> = { AUTOR: [100, 'Autor'], KATEGORIE: [200, 'Kategorie'], NADPIS: [255, 'Nadpis'], TAGS: [255, 'Tagy dohromady'], INTRO_IMG: [255, 'Adresa fotky'], FULL_IMG: [255, 'Adresa fotky'], META_DESC: [2000, 'Popis pro Google'] };
+const POLE = ['FLAG', 'DATUM', 'AUTOR', 'KATEGORIE', 'NADPIS', 'BODY', 'TAGS', 'INTRO_IMG', 'FULL_IMG', 'META_DESC', 'KEYWORDS'] as const;
+const DELKY: Partial<Record<(typeof POLE)[number], [number, string]>> = { AUTOR: [100, 'Autor'], KATEGORIE: [200, 'Kategorie'], NADPIS: [255, 'Nadpis'], TAGS: [255, 'Tagy dohromady'], INTRO_IMG: [255, 'Adresa fotky'], FULL_IMG: [255, 'Adresa fotky'], META_DESC: [2000, 'Popis pro Google'], KEYWORDS: [2000, 'Klíčová slova'] };
 
 /** Ověří a připraví sloupce k uložení; co v požadavku není, se v databázi nemění. */
 function sloupce(vstup: Record<string, unknown>): Record<string, string | null> {
