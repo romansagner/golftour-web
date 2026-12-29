@@ -432,6 +432,8 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .finale-ico{flex:none;width:64px;height:64px;border-radius:50%;background:var(--fc,#C6F432);color:var(--cd,#0E2A1F);display:grid;place-items:center}
 .finale-ico svg{width:34px;height:34px}
 .mapa-tour-box{border-radius:12px}
+.detail.tour-detail{padding-bottom:24px}
+.tour-bloky{display:flex;flex-direction:column;gap:24px;padding-bottom:72px}
 .tour-slider{display:block;width:100%;height:auto;border-radius:var(--radius)}
 @media (max-width:640px){.tour-kal .kal-den{font-size:18px}.kal-datum{min-width:70px}.finale-box{flex-direction:column;align-items:flex-start}}
 /* záložky propozic */
