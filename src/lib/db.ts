@@ -222,7 +222,8 @@ function infografikaTurnaje(v: unknown): Fotka | null {
 
 // Odkaz z DB: plná URL, adresa bez protokolu ("www.golftour.cz/…") nebo stránka tohoto webu ("/tour/2027/maxx/")
 function odkaz(v: unknown): string | null {
-  const x = String(v ?? '').trim();
+  // vývojová adresa webu se zkrátí na cestu, aby odkaz fungoval i po přechodu na doménu golftour.cz
+  const x = String(v ?? '').trim().replace(/^https?:\/\/golftour-web\.roman-sagner\.workers\.dev(?=[/?#]|$)\/?/i, '/');
   if (!x) return null;
   if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(x)) return x;
   if (/^[a-z][a-z\d+.-]*:(?!\d)/i.test(x)) { console.warn(`[odkaz] nepodporovaný odkaz: ${x}`); return null; }
