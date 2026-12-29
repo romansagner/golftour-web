@@ -1078,6 +1078,6 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-body::after{content:"";display:block;clear:both}
 .clanek-body h1,.clanek-body h2,.clanek-body h3,.clanek-body h4{font-size:26px;line-height:1.25;margin:32px 0 12px}.clanek-body h3,.clanek-body h4{font-size:21px}
 .clanek-body img,.clanek-body iframe,.clanek-body video{max-width:100%}.clanek-body img{height:auto;border-radius:8px}
-.clanek-body a{color:var(--green)}
+.clanek-body a{color:var(--green)}.clanek-body li>p{margin:0}
 .clanek-body .tabulka{overflow-x:auto}
 @media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}}

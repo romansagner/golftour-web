@@ -1,0 +1,116 @@
+---
+// Redakce: neveřejný editor článků (ccgt_CLANEK). Stránka sama nic tajného neobsahuje, články a ukládání jsou až
+// po přihlášení v src/redakce/api.ts. V menu není a vyhledávače ji mají vynechat.
+import '../../styles/global.css';
+import '../../styles/redakce.css';
+import { IKONY } from '../../lib/ikony';
+---
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Redakce | GolfTour.cz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="red">
+    <header class="red-lista">
+      <strong>Redakce článků</strong>
+      <span class="red-akce">
+        <button type="button" id="odhlasit" hidden>Odhlásit</button>
+        <a href="/clanky/" target="_blank" rel="noopener">Články na webu</a>
+      </span>
+    </header>
+    <p id="zprava" class="red-zprava" role="status" hidden></p>
+
+    <main id="seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Články</h1><button type="button" class="btn btn-lime" id="novy">Nový článek</button></div>
+      <input type="search" id="hledat" placeholder="Hledat podle nadpisu, kategorie nebo tagu" aria-label="Hledat články" />
+      <div id="radky"></div>
+      <p class="red-pata"><button type="button" class="red-odkaz" id="kontrola">Vyzkoušet připojení k databázi</button></p>
+    </main>
+
+    <main id="editor" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="zpet">← Články</button>
+        <span id="stav" class="red-stav"></span>
+        <span class="red-akce">
+          <button type="button" class="btn red-btn" id="nahled">Náhled</button>
+          <button type="button" class="btn red-btn" id="stahnout" hidden>Stáhnout z webu</button>
+          <button type="button" class="btn red-btn" id="koncept">Uložit koncept</button>
+          <button type="button" class="btn btn-lime" id="publikovat">Publikovat</button>
+        </span>
+      </div>
+      <p id="odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="odejit-ne">Zůstat v článku</button></p>
+      <div class="red-sloupce">
+        <section class="red-papir">
+          <textarea id="nadpis" rows="1" maxlength="255" placeholder="Nadpis článku" aria-label="Nadpis článku"></textarea>
+          <div id="stary" class="red-stary" hidden>
+            <p>Text článku je převzatý ze starého webu a má formátování, které editor neumí zachovat (<span id="stary-co"></span>). Nadpis, fotky a ostatní údaje můžeš měnit bez obav. Když otevřeš i text, zjednoduší se. Do uložení se nic nemění.</p>
+            <button type="button" class="btn red-btn" id="stary-otevrit">Zjednodušit a upravit text</button>
+            <div id="stary-text" class="clanek-body"></div>
+          </div>
+          <div id="psani">
+            <div class="red-nastroje" id="nastroje" role="toolbar" aria-label="Formátování textu">
+              <select id="styl" aria-label="Styl odstavce"><option value="0">Běžný text</option><option value="2">Nadpis</option><option value="3">Menší nadpis</option></select>
+              <button type="button" data-a="bold" title="Tučně"><b>B</b></button>
+              <button type="button" data-a="italic" title="Kurzíva"><i>I</i></button>
+              <button type="button" data-a="bulletList" title="Odrážky">• Odrážky</button>
+              <button type="button" data-a="orderedList" title="Číslovaný seznam">1. Číslování</button>
+              <button type="button" data-a="link" title="Odkaz">Odkaz</button>
+              <button type="button" data-a="foto" title="Vložit fotky">Fotka</button>
+              <button type="button" data-a="table" title="Vložit tabulku">Tabulka</button>
+              <button type="button" data-a="undo" title="Zpět" aria-label="Zpět">↶</button>
+              <button type="button" data-a="redo" title="Znovu" aria-label="Znovu">↷</button>
+            </div>
+            <div class="red-nastroje red-dalsi" id="n-odkaz" hidden>
+              <input type="text" id="odkaz-adresa" placeholder="Adresa, např. www.golftour.cz" aria-label="Adresa odkazu" />
+              <button type="button" id="odkaz-ok">Vložit odkaz</button><button type="button" id="odkaz-pryc">Zrušit odkaz</button>
+            </div>
+            <div class="red-nastroje red-dalsi" id="n-foto" hidden>
+              <span>Fotka:</span>
+              <button type="button" data-sirka="35%">Malá</button><button type="button" data-sirka="65%">Střední</button><button type="button" data-sirka="">Velká</button>
+              <input type="text" id="foto-alt" placeholder="Co je na fotce (pro vyhledávače)" aria-label="Popis fotky" />
+              <button type="button" id="foto-smazat">Odstranit</button>
+            </div>
+            <div class="red-nastroje red-dalsi" id="n-tabulka" hidden>
+              <span>Tabulka:</span>
+              <button type="button" data-t="addRowAfter">+ řádek</button><button type="button" data-t="addColumnAfter">+ sloupec</button>
+              <button type="button" data-t="deleteRow">− řádek</button><button type="button" data-t="deleteColumn">− sloupec</button><button type="button" data-t="deleteTable">Smazat tabulku</button>
+            </div>
+            <div id="text" class="clanek-body"></div>
+            <p class="red-tip">Fotky přetáhni myší přímo do textu. Text můžeš vložit i z Wordu.</p>
+          </div>
+        </section>
+        <aside class="red-panel">
+          <div class="red-pole"><span>Velká fotka nahoře v článku</span><div class="red-foto" id="f-full" data-pole="FULL_IMG"></div></div>
+          <div class="red-pole"><span>Fotka v přehledu článků</span><div class="red-foto" id="f-intro" data-pole="INTRO_IMG"></div><small>Když ji nevyplníš, použije se velká fotka.</small></div>
+          <label class="red-pole"><span>Datum</span><input type="date" id="datum" /></label>
+          <label class="red-pole"><span>Kategorie</span><input type="text" id="kategorie" list="kategorie-vyber" maxlength="200" autocomplete="off" /><datalist id="kategorie-vyber"></datalist></label>
+          <div class="red-pole"><span id="tagy-popis">Tagy</span><div id="tagy" class="red-tagy" role="group" aria-labelledby="tagy-popis"></div><input type="text" id="tag-novy" placeholder="Nový tag a Enter" aria-label="Nový tag" maxlength="60" /></div>
+          <label class="red-pole"><span>Autor</span><input type="text" id="autor" maxlength="100" /></label>
+          <label class="red-pole"><span>Popis pro Google (nepovinný)</span><textarea id="popis" rows="3" maxlength="300"></textarea><small>Prázdný = použije se začátek článku.</small></label>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">
+      <div class="red-nahled-lista"><span>Náhled článku</span><button type="button" class="btn btn-lime" id="nahled-zavrit">Zpět k úpravám</button></div>
+      <article class="wrap clanek"><h1 id="n-nadpis"></h1><div class="clanek-meta"><span id="n-datum"><Fragment set:html={IKONY.kalendar} /><span></span></span><span id="n-autor"><Fragment set:html={IKONY.autor} /><span></span></span></div><img class="clanek-full" id="n-full" alt="" hidden /><div class="clanek-body" id="n-text"></div></article>
+    </dialog>
+    <dialog id="prihlaseni" class="red-prihlaseni" aria-labelledby="p-nadpis">
+      <form id="p-form"><h1 id="p-nadpis">Redakce GolfTour.cz</h1>
+        <input type="text" name="username" value="redakce" autocomplete="username" hidden />
+        <label class="red-pole"><span>Heslo</span><input type="password" id="heslo" autocomplete="current-password" required /></label>
+        <p id="p-chyba" class="red-chyba" role="alert"></p>
+        <button class="btn btn-lime">Přihlásit</button>
+      </form>
+    </dialog>
+    <input type="file" id="soubor" accept="image/*" multiple hidden />
+    <script>import '../../redakce/editor';</script>
+  </body>
+</html>
