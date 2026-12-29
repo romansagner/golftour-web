@@ -81,7 +81,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       )}
     </div>
   </section>
-  <div class="wrap detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
+  <div class="wrap detail tour-detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
     <main>
       <div class="card box">
         <h2>Kalendář turnajů <span class="kal-pocet">({list.length} {tvar(list.length)})</span></h2>
@@ -103,24 +103,6 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           {list.length === 0 && <li class="muted">Turnaje zatím nejsou vypsané.</li>}
         </ol>
       </div>
-
-      {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
-
-      {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
-
-      {body.length > 0 && (
-        <section class="card box">
-          <h2>Kde se hraje</h2>
-          <div id="mapaTour" class="mapa-hrist-box mapa-tour-box" data-body={JSON.stringify(body)}></div>
-          <ul class="map-legend" aria-label="Legenda mapy">
-            {jamky.has('v') && <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>}
-            {jamky.has('s') && <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>}
-            {jamky.has('m') && <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek</li>}
-          </ul>
-        </section>
-      )}
-      {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
-      {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
     </main>
     <aside class="tour-aside">
       <div class="card box tour-param">
@@ -158,6 +140,24 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </div>
       )}
     </aside>
+  </div>
+  {/* bloky pod kalendářem jsou přes celou šířku, pravý sloupec je jen vedle kalendáře */}
+  <div class="wrap tour-bloky tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
+    {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
+    {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
+    {body.length > 0 && (
+      <section class="card box">
+        <h2>Kde se hraje</h2>
+        <div id="mapaTour" class="mapa-hrist-box mapa-tour-box" data-body={JSON.stringify(body)}></div>
+        <ul class="map-legend" aria-label="Legenda mapy">
+          {jamky.has('v') && <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>}
+          {jamky.has('s') && <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>}
+          {jamky.has('m') && <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek</li>}
+        </ul>
+      </section>
+    )}
+    {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
+    {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
   </div>
   <PartneriTour partneri={partneriTour} />
 </Base>
