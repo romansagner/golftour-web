@@ -53,6 +53,8 @@ Redakce článků je na `/redakce/` (není v menu, vyhledávače ji vynechávaj�
 
 Mapy a videa se vkládají tlačítkem v liště (kód `<iframe>` nebo odkaz na YouTube) a v editoru zůstávají celé i s atributy. Článek s rámem bez adresy `https://` nebo s jiným rozvržením se dál ukazuje zamčený a upravuje se v HTML.
 
+Řádek „Odkaz na“ v editoru nabízí stránky webu ze sestaveného souboru `/redakce/odkazy.json` (`src/lib/odkazy.ts`), nový obsah se v nabídce objeví po dalším sestavení. Odkazy v článcích na článek, turnaj, galerii a hráče se při sestavení podle čísla v adrese opraví, když se název v adrese změní.
+
 Stavy článku (`CLANEK_FLAG`): Y = na webu, N = koncept, K = koš (potřebuje skript 51_clanek_kos.sql). `CLANEK_DATUM` je DATETIME v českém čase; článek Y s datem v budoucnu čeká, sestavení ho vynechá. Worker se každých 5 minut podívá (`triggers` ve `wrangler.jsonc`, funkce `naplanovane`), jestli některému článku nenastal čas až po posledním sestavení, a spustí nové. Čas 0:00 znamená, že není zadaný, a na webu se neukazuje.
 
 Redakce potřebuje tajné proměnné Workeru (Cloudflare: golftour-web → Settings → Variables and Secrets, typ Secret; proměnné buildu Worker nevidí): `EDITOR_HESLO` (aspoň 12 znaků), `DB_USER`, `DB_PASSWORD`, `DEPLOY_HOOK` (adresa ze Settings → Builds → Deploy Hooks, větev main). `DB_HOST`, `DB_PORT` a `DB_NAME` jsou nepovinné. Bez `EDITOR_HESLO` je redakce vypnutá. Místní zkouška: stejné proměnné do `.dev.vars` a `npx wrangler dev`.

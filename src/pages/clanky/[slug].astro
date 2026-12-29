@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { bezHtml, data, type Clanek } from '../../lib/db';
 import { klic, teloClanku } from '../../lib/clanky';
+import { opravOdkazy } from '../../lib/odkazy';
 import { datumCas } from '../../lib/cas';
 import { IKONY } from '../../lib/ikony';
 export async function getStaticPaths() {
@@ -9,6 +10,7 @@ export async function getStaticPaths() {
   return clanky.map((c) => ({ params: { slug: c.url.split('/')[2] }, props: { c } }));
 }
 const { c } = Astro.props as { c: Clanek };
+const telo = await opravOdkazy(teloClanku(c.body));
 const text = bezHtml(c.body);
 const popis = c.metaDesc ?? (text && text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text) ?? c.nadpis;
 const adresa = new URL(c.url, Astro.site).href;
@@ -28,7 +30,7 @@ const adresa = new URL(c.url, Astro.site).href;
       {c.tagy.map((t) => <a class="tag" href={`/clanky/#tag=${klic(t)}`}>#{t}</a>)}
     </div>}
     {c.full && <img class="clanek-full" src={c.full} alt="" />}
-    <div class="clanek-body" set:html={teloClanku(c.body)} />
+    <div class="clanek-body" set:html={telo} />
   </article>
 </Base>
 <script>

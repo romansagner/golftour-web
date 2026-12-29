@@ -225,7 +225,7 @@ function nastroje() {
   if (!$('nastroje')) return;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#nastroje [data-a]')) {
     const a = b.dataset.a!;
-    if (['bold', 'italic', 'bulletList', 'orderedList', 'link'].includes(a)) b.setAttribute('aria-pressed', String(editor.isActive(a)));
+    if (['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'link'].includes(a)) b.setAttribute('aria-pressed', String(editor.isActive(a)));
   }
   $<HTMLSelectElement>('styl').value = editor.isActive('heading', { level: 2 }) ? '2' : editor.isActive('heading') ? '3' : '0';
   $('n-vybrane').hidden = !editor.isActive('vlozene');
@@ -258,6 +258,8 @@ $('nastroje').addEventListener('click', (e) => {
   else if (a === 'barva') { const n = $('n-barva'); n.hidden = !n.hidden; document.querySelector('[data-a=barva]')!.setAttribute('aria-expanded', String(!n.hidden)); }
   else if (a === 'bold') c.toggleBold().run();
   else if (a === 'italic') c.toggleItalic().run();
+  else if (a === 'underline') c.toggleUnderline().run();
+  else if (a === 'hr') c.setHorizontalRule().run();
   else if (a === 'bulletList') c.toggleBulletList().run();
   else if (a === 'orderedList') c.toggleOrderedList().run();
   else if (a === 'table') c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -307,6 +309,74 @@ $('n-foto').addEventListener('change', (e) => {
 $('foto-alt').oninput = () => editor.commands.updateAttributes('image', { alt: pole('foto-alt').value || null });
 $('foto-smazat').onclick = () => editor.chain().focus().deleteSelection().run();
 $('n-tabulka').addEventListener('click', (e) => { const t = (e.target as HTMLElement).dataset.t as 'addRowAfter' | undefined; if (t) editor.chain().focus()[t]().run(); });
+
+// ---- odkazy na obsah webu: nabídky s hledáním ----
+type Odkaz = [nazev: string, url: string, info: string, text?: string];
+const NABIDKA = 100;
+let odkazy: Promise<Record<string, Odkaz[]>> | null = null;
+let odkazyDruh = '';
+const bezDiakritiky = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function zavriOdkazy() {
+  odkazyDruh = ''; $('odkazy-okno').hidden = true;
+  for (const b of document.querySelectorAll('[data-odkazy]')) b.setAttribute('aria-expanded', 'false');
+}
+function vlozOdkazNa([nazev, url, , t]: Odkaz) {
+  zavriOdkazy();
+  const { empty, $from } = editor.state.selection, c = editor.chain().focus();
+  const mark = { type: 'link', attrs: { href: url, target: null, rel: null } };
+  // označený text se na odkaz jen změní, jinak se vloží název; od předchozího slova ho oddělí mezera
+  if (!empty && editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to).trim()) c.setLink(mark.attrs).setTextSelection(editor.state.selection.to).unsetMark('link').run();
+  else {
+    const pred = $from.parent.textBetween(0, $from.parentOffset, undefined, ' ').slice(-1);
+    c.insertContent([...(/[\p{L}\p{N},.;:!?)"“]/u.test(pred) ? [{ type: 'text', text: ' ' }] : []), { type: 'text', text: t ?? nazev, marks: [mark] }]).unsetMark('link').run();
+  }
+  editor.view.focus();
+}
+async function kresliOdkazy() {
+  const druh = odkazyDruh, s = $('odkazy-seznam');
+  let vse: Odkaz[];
+  try {
+    odkazy ??= fetch('/redakce/odkazy.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+    vse = (await odkazy)[druh] ?? [];
+  } catch { odkazy = null; if (druh === odkazyDruh) s.textContent = 'Nabídku se nepodařilo načíst. Zkus to znovu.'; return; }
+  if (druh !== odkazyDruh) return; // mezitím byla otevřená jiná nabídka
+  const slova = bezDiakritiky(pole('odkazy-hledat').value).split(/\s+/).filter(Boolean);
+  const nalezene = vse.filter(([n, , i]) => { const h = bezDiakritiky(`${n} ${i}`); return slova.every((x) => h.includes(x)); });
+  s.replaceChildren(...nalezene.slice(0, NABIDKA).map((o) => {
+    const b = document.createElement('button'), i = document.createElement('small');
+    b.type = 'button'; b.textContent = o[0]; i.textContent = o[2]; b.append(i);
+    b.onclick = () => vlozOdkazNa(o);
+    return b;
+  }));
+  if (nalezene.length > NABIDKA) { const p = document.createElement('p'); p.textContent = `Zobrazeno prvních ${NABIDKA} z ${nalezene.length}, zbytek najdeš hledáním.`; s.append(p); }
+  if (!nalezene.length) s.textContent = 'Nic takového tu není.';
+  s.scrollTop = 0;
+}
+for (const b of document.querySelectorAll<HTMLElement>('[data-odkazy]')) b.onclick = () => {
+  const druh = b.dataset.odkazy!, zavrit = odkazyDruh === druh;
+  zavriOdkazy();
+  if (zavrit) { editor.view.focus(); return; }
+  odkazyDruh = druh; b.setAttribute('aria-expanded', 'true');
+  const okno = $('odkazy-okno'), h = pole('odkazy-hledat');
+  okno.hidden = false;
+  okno.style.left = `${Math.max(0, Math.min(b.offsetLeft, $('n-odkazy').clientWidth - okno.offsetWidth))}px`;
+  okno.style.top = `${b.offsetTop + b.offsetHeight + 4}px`;
+  h.value = ''; h.placeholder = druh === 'hraci' ? 'Hledat podle jména nebo klubu' : 'Hledat';
+  $('odkazy-seznam').textContent = 'Načítám…';
+  h.focus({ preventScroll: true });
+  void kresliOdkazy();
+};
+$('odkazy-hledat').oninput = () => void kresliOdkazy();
+$('odkazy-okno').onkeydown = (e) => {
+  const polozky = [...$('odkazy-seznam').querySelectorAll('button')], i = polozky.indexOf(document.activeElement as HTMLButtonElement);
+  if (e.key === 'Escape') { zavriOdkazy(); editor.view.focus(); }
+  else if (e.key === 'ArrowDown') polozky[Math.min(i + 1, polozky.length - 1)]?.focus();
+  else if (e.key === 'ArrowUp') (i > 0 ? polozky[i - 1] : $('odkazy-hledat')).focus();
+  else if (e.key === 'Enter' && i < 0) polozky[0]?.click();
+  else return;
+  e.preventDefault();
+};
+document.addEventListener('mousedown', (e) => { if (odkazyDruh && !(e.target as HTMLElement).closest('#odkazy-okno,[data-odkazy]')) zavriOdkazy(); });
 
 function vybrat(kam: (f: File[]) => void, vic: boolean) {
   const s = pole('soubor');
@@ -493,7 +563,7 @@ function otevri(c: Clanek) {
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
   zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
   clanek = c; zmeneno = false; textZmenen = false;
-  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true; $('n-vlozit').hidden = true;
+  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true; $('n-vlozit').hidden = true; zavriOdkazy();
   kresliTagy(); kresliFotku($('f-full')); kresliFotku($('f-intro')); vyskaNadpisu(); stav(); nastroje();
   scrollTo(0, 0);
 }
