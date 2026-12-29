@@ -103,6 +103,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           {list.length === 0 && <li class="muted">Turnaje zatím nejsou vypsané.</li>}
         </ol>
       </div>
+      {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
     </main>
     <aside class="tour-aside">
       <div class="card box tour-param">
@@ -141,9 +142,8 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
       )}
     </aside>
   </div>
-  {/* bloky pod kalendářem jsou přes celou šířku, pravý sloupec je jen vedle kalendáře */}
+  {/* bloky od TOUR_SLIDER_1 dál jsou přes celou šířku, pravý sloupec je vedle kalendáře a propozic */}
   <div class="wrap tour-bloky tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
-    {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
     {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
     {body.length > 0 && (
       <section class="card box">
