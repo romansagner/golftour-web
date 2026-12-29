@@ -24,7 +24,10 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
 
     <fieldset id="volba-hrani">
       <legend>Jak chcete hrát</legend>
-      <label class="p-volba p-flexi"><input type="checkbox" name="Flexi Kredit" value="ano" data-flexi /><span><strong>Flexi Kredit</strong><small>Libovolné turnaje napříč všemi tour</small></span></label>
+      <div class="p-flexi">
+        <label class="p-volba"><input type="checkbox" name="Flexi Kredit" value="ano" data-flexi /><span><strong>Flexi Kredit</strong><small>Libovolné turnaje napříč všemi tour</small></span></label>
+        <label class="p-pocet" hidden>Výše kreditu v Kč<input type="text" name="Výše Flexi Kreditu (Kč)" inputmode="numeric" maxlength="60" disabled /></label>
+      </div>
       <p class="p-popis" id="kartyPopis">Celoroční hrací karta na tour (můžete vybrat víc a u každé zvolit počet karet)</p>
       <div class="p-toury" role="group" aria-labelledby="kartyPopis">
         {volby.map((t) => (
@@ -49,7 +52,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
             <optgroup label="Doplňky">{doplnky.map((t) => <option>{t.nazev}</option>)}</optgroup>
           </select>
         </label>
-        <label class="full">Poznámka<textarea name="Poznámka" rows="4" placeholder="Například turnaj, o který máte zájem, předpokládaný počet hráčů nebo představa o výši kreditu"></textarea></label>
+        <label class="full">Poznámka<textarea name="Poznámka" rows="4" placeholder="Například turnaj, o který máte zájem, předpokládaný počet hráčů nebo další přání"></textarea></label>
       </div>
     </fieldset>
 
@@ -79,10 +82,11 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   const flexi = form.querySelector<HTMLInputElement>('[data-flexi]')!;
   const typ = form.querySelector<HTMLSelectElement>('[data-typ]')!;
   const toury = [...form.querySelectorAll<HTMLInputElement>('[data-tour]')];
-  // počet karet (a u JINÉ název tour) se ukáže jen u vybrané volby
-  const srovnej = () => toury.forEach((t) => t.closest('.p-tour')!.querySelectorAll<HTMLElement>('.p-pocet').forEach((p) => {
+  // výše kreditu, počet karet a u JINÉ název tour se ukážou jen u vybrané volby
+  const srovnej = () => [flexi, ...toury].forEach((t) => t.closest('.p-flexi, .p-tour')!.querySelectorAll<HTMLElement>('.p-pocet').forEach((p) => {
     p.hidden = !t.checked; p.querySelector('input')!.disabled = !t.checked;
   }));
+  flexi.addEventListener('change', srovnej);
   toury.forEach((t) => t.addEventListener('change', () => {
     // VŠE a jednotlivé tour se vylučují, jinak by se karty počítaly dvakrát
     if (t.checked) toury.forEach((x) => { if (x !== t && (t.dataset.druh === 'vse' || x.dataset.druh === 'vse')) x.checked = false; });
@@ -97,7 +101,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
 
   document.querySelectorAll<HTMLElement>('[data-zvol]').forEach((a) => a.addEventListener('click', () => {
     const v = a.dataset.zvol!;
-    if (v === 'flexi') flexi.checked = true;
+    if (v === 'flexi') { flexi.checked = true; srovnej(); }
     else if (v !== 'karta') typ.value = v;
     zprava('');
   }));
