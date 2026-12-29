@@ -107,14 +107,23 @@ async function doTextu(soubory: File[], pozice?: number) {
 }
 
 // ---- editor textu ----
+const zarovnani = (e: HTMLElement) => { const a = (e.getAttribute('align') || e.style.float).toLowerCase(); return ['left', 'right', 'center'].includes(a) ? a : null; };
 const Fotka = Image.extend({
-  addAttributes() { return { ...this.parent?.(), width: { default: null } }; },
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: { default: null, parseHTML: (e) => e.getAttribute('width') ?? (e.style.width.replace(/px$/, '') || null) },
+      // obtékání textem; vzhled a mezery určuje global.css (.clanek-body img[align])
+      align: { default: null, parseHTML: (e) => zarovnani(e) },
+    };
+  },
   addNodeView() {
     return ({ node }) => {
       const dom = document.createElement('img');
       const nastav = (n: typeof node) => {
         dom.alt = n.attrs.alt ?? '';
         if (n.attrs.width) dom.setAttribute('width', n.attrs.width); else dom.removeAttribute('width');
+        if (n.attrs.align) dom.setAttribute('align', n.attrs.align); else dom.removeAttribute('align');
       };
       let src = node.attrs.src;
       ukazat(dom, src ?? ''); nastav(node);
@@ -165,6 +174,7 @@ function nastroje() {
     const at = editor.getAttributes('image');
     if (document.activeElement !== $('foto-alt')) pole('foto-alt').value = at.alt ?? '';
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-sirka]')) b.setAttribute('aria-pressed', String((at.width ?? '') === b.dataset.sirka));
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-align]')) b.setAttribute('aria-pressed', String((at.align ?? '') === b.dataset.align));
   }
   $('n-tabulka').hidden = !editor.isActive('table');
 }
@@ -204,7 +214,13 @@ function vlozOdkaz() {
 $('odkaz-ok').onclick = vlozOdkaz;
 $('odkaz-adresa').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozOdkaz(); } };
 $('odkaz-pryc').onclick = () => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); $('n-odkaz').hidden = true; };
-$('n-foto').addEventListener('click', (e) => { const s = (e.target as HTMLElement).dataset.sirka; if (s !== undefined) editor.chain().focus().updateAttributes('image', { width: s || null }).run(); });
+$('n-foto').addEventListener('click', (e) => { 
+  const { sirka, align } = (e.target as HTMLElement).dataset, at = editor.getAttributes('image');
+  const obteka = (a: unknown) => a === 'left' || a === 'right';
+  // velká fotka přes celou šířku nemá vedle sebe místo na text: volba obtékání ji zmenší, volba Velká obtékání zruší
+  if (sirka !== undefined) editor.chain().focus().updateAttributes('image', { width: sirka || null, ...(!sirka && obteka(at.align) ? { align: null } : {}) }).run();
+  else if (align !== undefined) editor.chain().focus().updateAttributes('image', { align: align || null, ...(obteka(align) && !at.width ? { width: '35%' } : {}) }).run();
+});
 $('foto-alt').oninput = () => editor.commands.updateAttributes('image', { alt: pole('foto-alt').value || null });
 $('foto-smazat').onclick = () => editor.chain().focus().deleteSelection().run();
 $('n-tabulka').addEventListener('click', (e) => { const t = (e.target as HTMLElement).dataset.t as 'addRowAfter' | undefined; if (t) editor.chain().focus()[t]().run(); });
@@ -224,7 +240,9 @@ function neumi(html: string): string[] {
     if (['IFRAME', 'VIDEO', 'OBJECT', 'EMBED'].includes(e.tagName)) co.add('vložené video nebo mapa');
     else if (e.tagName === 'H1') co.add('velký nadpis');
     else if (!ZNA.has(e.tagName)) { if (!(e.tagName === 'SPAN' && !e.attributes.length)) co.add('rozvržení stránky'); }
-    if (e.getAttribute('style') || e.getAttribute('class') || e.getAttribute('align') || e.getAttribute('bgcolor')) co.add('barvy, zarovnání a velikosti');
+    // obtékání fotky (align, float), její šířku a okraje editor zná
+    const fotka = e.tagName === 'IMG', styl = fotka ? [...(e as HTMLElement).style].some((x) => !/^(float|width|margin(-\w+)?)$/.test(x)) : e.getAttribute('style');
+    if (styl || e.getAttribute('class') || (e.getAttribute('align') && !(fotka && zarovnani(e as HTMLElement))) || e.getAttribute('bgcolor')) co.add('barvy, zarovnání a velikosti');
   }
   if (d.querySelector('a img')) co.add('odkazy na obrázcích');
   return [...co];
