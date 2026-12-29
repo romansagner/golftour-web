@@ -589,6 +589,51 @@ async function zmenStav(c: Clanek, flag: 'Y' | 'N' | 'K') {
   } catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
   kresliSeznam();
 }
+const NA_STRANU = 10;
+let strana = 1;
+let kopiruje = false, novaKopie: number | null = null;
+const IKONA_KOPIE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>';
+/** Založí stejný článek jako koncept s aktuálním datem a časem. */
+async function zduplikuj(c: Clanek) {
+  if (kopiruje) return;
+  kopiruje = true;
+  try {
+    zprava('Kopíruji článek…', 'prace');
+    const d: Clanek = (await api(`clanky/${c.CLANEK_ID}`)).clanek;
+    const nadpis = [...`[COPY] ${d.CLANEK_NADPIS ?? 'Bez nadpisu'}`].slice(0, 255).join('');
+    const { id } = await poslat('clanky', 'POST', {
+      FLAG: 'N', DATUM: ceskyCas(), NADPIS: nadpis, AUTOR: d.CLANEK_AUTOR, KATEGORIE: d.CLANEK_KATEGORIE, BODY: d.CLANEK_BODY,
+      TAGS: d.CLANEK_TAGS, INTRO_IMG: d.CLANEK_INTRO_IMG, FULL_IMG: d.CLANEK_FULL_IMG, META_DESC: d.CLANEK_META_DESC,
+    });
+    novaKopie = id;
+    clanky = (await api('clanky')).clanky;
+    // kopie je koncept, filtr jiného stavu by ji schoval
+    const f = $<HTMLSelectElement>('f-stav');
+    if (f.value !== 'koncept') f.value = 'vse';
+    kresliSeznam();
+    zprava(`Kopie je uložená jako koncept: ${nadpis}`);
+  } catch (e) { zprava(`Kopírování se nedokončilo. ${text(e)}`, 'chyba'); }
+  finally { kopiruje = false; }
+}
+function kresliStranky(stran: number) {
+  const s = $('stranky');
+  s.hidden = stran < 2;
+  const tl = (t: string, n: number, popis: string) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', popis);
+    b.disabled = n < 1 || n > stran;
+    if (t === String(strana)) b.setAttribute('aria-current', 'page');
+    b.onclick = () => { strana = n; kresliSeznam(); $('seznam').scrollIntoView(); };
+    return b;
+  };
+  const cisla: (HTMLElement | string)[] = [];
+  let pred = 0;
+  for (let n = 1; n <= stran; n++) {
+    if (n > 1 && n < stran && Math.abs(n - strana) > 1) continue;
+    if (n - pred > 1) cisla.push('…');
+    cisla.push(tl(String(n), n, `Strana ${n}`)); pred = n;
+  }
+  s.replaceChildren(tl('‹', strana - 1, 'Předchozí strana'), ...cisla, tl('›', strana + 1, 'Další strana'));
+}
 function kresliSeznam() {
   const h = pole('hledat').value.trim().toLocaleLowerCase('cs');
   const nalezene = clanky.filter((c) => !h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h));
@@ -608,7 +653,13 @@ function kresliSeznam() {
   rKat.replaceChildren(...volby.map((k) => new Option(`${k === '' ? 'Všechny' : k === BEZ_KATEGORIE ? 'Bez kategorie' : k} (${pocet(stav, k)})`, k)));
   rKat.value = kat;
   const vyber = nalezene.filter((c) => veStavu(c, stav) && vKategorii(c, kat));
-  $('radky').replaceChildren(...vyber.map((c) => {
+  // nová kopie se ukáže i s její stranou
+  const kde = vyber.findIndex((c) => c.CLANEK_ID === novaKopie);
+  if (kde >= 0) strana = Math.floor(kde / NA_STRANU) + 1;
+  const stran = Math.max(1, Math.ceil(vyber.length / NA_STRANU));
+  strana = Math.min(strana, stran);
+  kresliStranky(stran);
+  $('radky').replaceChildren(...vyber.slice((strana - 1) * NA_STRANU, strana * NA_STRANU).map((c) => {
     const radek = document.createElement('div'), n = document.createElement('button'), i = document.createElement('span'), s = document.createElement('select');
     const st = stavClanku(c);
     radek.className = 'red-radek'; n.type = 'button'; n.className = 'n'; i.className = 'i';
@@ -620,9 +671,14 @@ function kresliSeznam() {
     s.value = st === 'kos' ? 'K' : st === 'koncept' ? 'N' : 'Y'; s.dataset.stav = st;
     s.setAttribute('aria-label', `Stav článku ${n.textContent}`);
     s.onchange = () => { s.disabled = true; void zmenStav(c, s.value as 'Y' | 'N' | 'K'); };
-    radek.append(n, i, s);
+    const k = document.createElement('button');
+    k.type = 'button'; k.className = 'kopie'; k.innerHTML = IKONA_KOPIE; k.title = 'Zduplikovat článek'; k.setAttribute('aria-label', `Zduplikovat článek ${n.textContent}`);
+    k.onclick = () => void zduplikuj(c);
+    if (c.CLANEK_ID === novaKopie) radek.classList.add('nova');
+    radek.append(n, i, s, k);
     return radek;
   }));
+  novaKopie = null;
   if (!vyber.length) $('radky').textContent = clanky.length ? 'Nic tu není.' : 'Zatím tu není žádný článek.';
 }
 async function seznam() {
@@ -630,8 +686,7 @@ async function seznam() {
   $('editor').hidden = true; $('seznam').hidden = false;
   try { clanky = (await api('clanky')).clanky; kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
-$('hledat').oninput = kresliSeznam;
-$('f-stav').onchange = $('f-kategorie').onchange = kresliSeznam;
+$('hledat').oninput = $('f-stav').onchange = $('f-kategorie').onchange = () => { strana = 1; kresliSeznam(); };
 $('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null });
 $('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
 $('odejit-ano').onclick = () => void seznam();
