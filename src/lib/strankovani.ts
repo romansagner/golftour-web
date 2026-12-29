@@ -18,7 +18,7 @@ export function strankovani(nav: HTMLElement, filtr: (radek: HTMLElement) => boo
   return obnovit;
 }
 
-/** Jen ovládání stránek, řádky od–po (bez po) vykreslí volající. Vrácená funkce nastaví počet řádků a ukáže první stránku. */
+/** Jen ovládání stránek, řádky od–po (bez po) vykreslí volající. Vrácená funkce nastaví počet řádků a ukáže první (nebo zadanou) stránku. */
 export function ovladaniStran(nav: HTMLElement, naStranku: number, kresli: (od: number, po: number) => void) {
   let celkem = 0;
   let stran = 0;
@@ -54,9 +54,9 @@ export function ovladaniStran(nav: HTMLElement, naStranku: number, kresli: (od: 
     info.textContent = `${od + 1}–${Math.min(od + naStranku, celkem)} z ${celkem}`;
     nav.replaceChildren(info, strany);
   };
-  return (radku: number) => {
+  return (radku: number, strana = 1) => {
     celkem = radku;
     stran = Math.ceil(celkem / naStranku);
-    s = 1; render();
+    s = Math.min(Math.max(1, strana), Math.max(1, stran)); render();
   };
 }
