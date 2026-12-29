@@ -1078,6 +1078,14 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-body::after{content:"";display:block;clear:both}
 .clanek-body h1,.clanek-body h2,.clanek-body h3,.clanek-body h4{font-size:26px;line-height:1.25;margin:32px 0 12px}.clanek-body h3,.clanek-body h4{font-size:21px}
 .clanek-body img,.clanek-body iframe,.clanek-body video{max-width:100%}.clanek-body img{height:auto;border-radius:8px}
-.clanek-body a{color:var(--green)}.clanek-body li>p{margin:0}
+.clanek-body li>p{margin:0}
+/* fotka obtékaná textem: <img align="left|right">, ve starých článcích i style="float:…"; bez zadané šířky zabere nejvýš polovinu */
+.clanek-body :is(img[align=left],img[style*="float:left"],img[style*="float: left"]){float:left;margin:6px 28px 16px 0}
+.clanek-body :is(img[align=right],img[style*="float:right"],img[style*="float: right"]){float:right;margin:6px 0 16px 28px}
+.clanek-body :is(img[align=left],img[align=right]){max-width:65%}.clanek-body :is(img[align=left],img[align=right]):not([width]){max-width:50%}
+.clanek-body img[align=center]{margin-left:auto;margin-right:auto}
+.clanek-body :is(img[align],img[style*=float])~:is(ul,ol){display:flow-root}
+.clanek-body a{color:var(--green)}
 .clanek-body .tabulka{overflow-x:auto}
-@media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}}
+@media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}
+  .clanek-body :is(img[align=left],img[align=right]){float:none;width:auto;max-width:100%!important;margin:0 0 16px}}
