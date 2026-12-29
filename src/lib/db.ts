@@ -12,9 +12,13 @@ export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAM
   /** fotky ze složky HRISTE_GALLERY (public/img/hriste/gallery/{složka}/), prázdné = hřiště galerii nemá */
   galerie: Fotka[];
   /** hlavní fotka (záhlaví stránky hřiště, karty fotogalerií), null = hřiště nemá dost velkou fotku */
-  foto: Fotka | null; }
+  foto: Fotka | null;
+  /** infografika hřiště, u resortu pro každý okruh jedna (první = hlavní okruh); prázdné = hřiště ji nemá */
+  infografiky: Infografika[]; }
 /** Fotka galerie: src = velká (max. 1920 px), nahled = zmenšenina ze složky nahled/ */
 export interface Fotka { src: string; nahled: string; }
+/** Infografika; okruh = popisek u resortu s více okruhy, jinak null */
+export interface Infografika extends Fotka { okruh: string | null; }
 export interface Obrazek { src: string; width: number; height: number; }
 export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; /** obrázky na stránce tour ze sloupců TOUR_SLIDER_1 a _2 */ slider1: Obrazek | null; slider2: Obrazek | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; /** infografika turnaje: velký obrázek a náhled */ infografika: Fotka | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
@@ -205,19 +209,39 @@ function obrazekClanku(v: unknown, slozka: 'intro' | 'full'): string | null {
   return `/img/article/${y.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-// Infografika turnaje: TURNAJ_INFOGRAFIKA = název souboru z _aaa\\infografika\\turnaj\\{rok}, na webu WebP ve stejné
-// podsložce public/img/infografika/turnaj/. Rozhoduje název bez cesty, přípony a velikosti písmen; náhled je v nahled/.
-const INFOGRAFIKA_DIR = join(process.cwd(), 'public/img/infografika/turnaj');
-const infografiky = existsSync(INFOGRAFIKA_DIR) ? (readdirSync(INFOGRAFIKA_DIR, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)) : [];
-function infografikaTurnaje(v: unknown): Fotka | null {
-  const klic = (f: string) => f.split(/[\\/]/).pop()!.replace(/\.(webp|jpe?g|png)$/i, '').toLowerCase();
-  const chce = klic(String(v ?? '').trim());
-  if (!chce) return null;
+// Infografiky: TURNAJ_INFOGRAFIKA a HRISTE_INFOGRAFIKA = název souboru (i s rokem) z _aaa\\infografika\\{turnaj|hriste}\\{rok},
+// na webu WebP ve stejné podsložce public/img/infografika/. Rozhoduje název bez cesty, přípony a velikosti písmen; náhled je v nahled/.
+const klicInfografiky = (f: string) => f.split(/[\\/]/).pop()!.replace(/\.(webp|jpe?g|png)$/i, '').toLowerCase();
+function infografiky(druh: 'turnaj' | 'hriste') {
+  const dir = join(process.cwd(), 'public/img/infografika', druh);
+  const vse = existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)) : [];
   const jeNahled = (f: string) => /(^|\/)nahled\//i.test(f);
-  const src = infografiky.find((f) => !jeNahled(f) && klic(f) === chce);
-  if (!src) { console.warn(`[turnaj] infografika nenalezena: ${v}`); return null; }
-  const url = (f: string) => `/img/infografika/turnaj/${f.split('/').map(encodeURIComponent).join('/')}`;
-  return { src: url(src), nahled: url(infografiky.find((f) => jeNahled(f) && klic(f) === chce) ?? src) };
+  const url = (f: string) => `/img/infografika/${druh}/${f.split('/').map(encodeURIComponent).join('/')}`;
+  const velke = vse.filter((f) => !jeNahled(f)).sort();
+  const fotka = (f: string): Fotka => ({ src: url(f), nahled: url(vse.find((x) => jeNahled(x) && klicInfografiky(x) === klicInfografiky(f)) ?? f) });
+  return { klice: velke.map(klicInfografiky), najdi(v: unknown): Fotka | null {
+    const chce = klicInfografiky(String(v ?? '').trim());
+    if (!chce) return null;
+    const f = velke.find((x) => klicInfografiky(x) === chce);
+    if (!f) console.warn(`[${druh}] infografika nenalezena: ${v}`);
+    return f ? fotka(f) : null;
+  } };
+}
+const infografikyTurnaju = infografiky('turnaj'), infografikyHrist = infografiky('hriste');
+
+// Názvy okruhů v popisku infografiky (v názvu souboru jsou bez diakritiky); neznámý okruh se ukáže tak, jak je v názvu souboru
+const OKRUHY: Record<string, string> = { radecky: 'Radecký', deste: 'd’Este', river_meadows: 'River & Meadows', river_forest: 'River & Forest', forest_meadows: 'Forest & Meadows', a_b: 'A + B', b_c: 'B + C',
+  zd: 'ZD', zk: 'ZK', svata_anna_jezirka: 'Svatá Anna + Jezírka', panorama_jezirka: 'Panorama + Jezírka' };
+const nazevOkruhu = (k: string) => OKRUHY[k] ?? k.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+/** Infografiky hřiště: první je z databáze. Resort má pro každý okruh soubor infgr_{datum}_{HŘIŠTĚ}_{OKRUH}, ostatní okruhy
+ *  stejného data se přidají samy. */
+function infografikyHriste(v: unknown, nazev: string): Infografika[] {
+  const hlavni = infografikyHrist.najdi(v);
+  if (!hlavni) return [];
+  const klic = klicInfografiky(String(v)), zacatek = `${klic.match(/^infgr_[\d.]+_/)?.[0] ?? ''}${slugify(nazev).replace(/-/g, '_')}_`;
+  if (!klic.startsWith(zacatek)) return [{ ...hlavni, okruh: null }];
+  const dalsi = infografikyHrist.klice.filter((k) => k !== klic && k.startsWith(zacatek));
+  return [klic, ...dalsi].map((k) => ({ ...infografikyHrist.najdi(k)!, okruh: nazevOkruhu(k.slice(zacatek.length)) }));
 }
 
 // Odkaz z DB: plná URL, adresa bez protokolu ("www.golftour.cz/…") nebo stránka tohoto webu ("/tour/2027/maxx/")
@@ -390,7 +414,7 @@ async function load() {
           PRICE_FULL: cena(r.PRICE_FULL), PRICE_START: cena(r.PRICE_START), PRICE_KREDIT: cena(r.PRICE_KREDIT),
           STARTOVKA_FILE: soubor(r.STARTOVKA_FILE, 'turnaj/startovka'), STARTOVKA_IMG: soubor(r.STARTOVKA_IMG, 'turnaj/startovka'),
           OBED_IMG: soubor(r.OBED_IMG, 'turnaj/obed'),
-          infografika: infografikaTurnaje(r.INFOGRAFIKA),
+          infografika: infografikyTurnaju.najdi(r.INFOGRAFIKA),
         };
       })
       .filter((r) => r.DATUM_OD)
@@ -399,7 +423,7 @@ async function load() {
     const hriste = await Promise.all((h as any[]).map(async (r): Promise<Hriste> => {
       const [lat, lng] = parseGps(r.GPS);
       const galerie = galerieHriste(r.GALLERY);
-      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), galerie, foto: await hlavniFotka(galerie), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
+      return { ...r, slug: slugify(r.NAZEV), lat, lng, logo: logoHriste(r.LOGO_FILE ?? r.LOGO), galerie, foto: await hlavniFotka(galerie), infografiky: infografikyHriste(r.INFOGRAFIKA, r.NAZEV), stat: nazevStatu(r.STAT ?? r.COUNTRY), kratce: kratkyNazev(r.NAZEV) };
     }));
     const tours = await Promise.all((t as any[]).map(bezPrefixu('TOUR')).filter(jeY)
       .sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ ?? 0) - Number(b.SEQ ?? 0))
