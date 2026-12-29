@@ -304,6 +304,66 @@ function kresliFotku(box: HTMLElement) {
   box.ondrop = (e) => { e.preventDefault(); box.classList.remove('nad'); const f = obrazky(e.dataTransfer)[0]; if (f) void vloz(f); };
 }
 
+// ---- tělo článku: běžný editor, neměnné zobrazení (kód, který by editor zjednodušil), nebo HTML kód ----
+type Rezim = 'psani' | 'stary' | 'html';
+let rezim: Rezim = 'psani';
+let kod = ''; // přesné HTML v režimech stary a html
+let predKodem: { rezim: Rezim; kod: string } = { rezim, kod };
+function nastavRezim(r: Rezim) { rezim = r; for (const id of ['psani', 'stary', 'html']) $(id).hidden = id !== r; }
+/** Ukáže HTML v běžném editoru, a když by z něj editor něco zahodil, jen ho zobrazí beze změny. */
+function zobrazTelo(html: string) {
+  const co = neumi(html);
+  kod = html;
+  $('stary-co').textContent = co.join(', ');
+  if (co.length) vlozHtml($('stary-text'), html);
+  editor.commands.setContent(co.length ? '' : html, { emitUpdate: false });
+  nastavRezim(co.length ? 'stary' : 'psani');
+}
+const teloTextu = () => (!textZmenen ? naHtml(clanek?.CLANEK_BODY ?? '') : rezim !== 'psani' ? opravHtml(kod) : editor.isEmpty ? '' : editor.getHTML());
+/** Doplní chybějící a vynechá přebytečné koncové značky, aby chyba v kódu nerozbila celou stránku webu. */
+function opravHtml(html: string): string { const t = document.createElement('template'); t.innerHTML = html; return t.innerHTML; }
+/** Editor ukládá vše na jeden řádek; pro čtení se každý blok dá na svůj. Kód, který už řádky má, zůstane, jak je. */
+function naRadky(html: string): string {
+  if (/\n|<pre/i.test(html)) return html;
+  const B = 'p|h[1-6]|ul|ol|li|table|thead|tbody|tr|blockquote|div|img|hr';
+  return html.replace(new RegExp(`(</(?:${B})>|<(?:img|hr)\\b[^>]*>|<(?:ul|ol|table|tbody|thead|tr)\\b[^>]*>)(?=<(?:(?:${B})\\b|/(?:ul|ol|table|thead|tbody|tr|blockquote|div)>))`, 'gi'), '$1\n');
+}
+function otevriKod() {
+  if (nahrava) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
+  const html = naRadky(teloTextu());
+  predKodem = { rezim, kod: html };
+  kod = html; pole('kod').value = html;
+  nastavRezim('html');
+  $('kod').style.height = `${Math.min($('kod').scrollHeight + 4, 900)}px`;
+  $('kod').focus({ preventScroll: true }); (pole('kod') as HTMLInputElement).setSelectionRange(0, 0);
+}
+for (const b of document.querySelectorAll<HTMLElement>('[data-kod]')) b.onclick = otevriKod;
+$('kod').addEventListener('input', () => { kod = pole('kod').value; textZmenen = true; zmena(); });
+$('kod-zpet').onclick = () => {
+  if (nahrava) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
+  // beze změny kódu se vrátí přesně to, co v editoru bylo
+  if (kod === predKodem.kod) nastavRezim(predKodem.rezim); else zobrazTelo(opravHtml(kod));
+  nastroje();
+};
+$('kod').addEventListener('drop', async (e) => {
+  const f = obrazky(e.dataTransfer), pro = clanek, t = pole('kod');
+  if (!f.length) { e.stopPropagation(); return; } // přetažený text vloží prohlížeč sám
+  e.preventDefault();
+  for (const x of f) {
+    try {
+      const src = await nahrat(x);
+      if (clanek !== pro) return;
+      t.setRangeText(`<img src="${src}" alt="">\n`, t.selectionEnd!, t.selectionEnd!, 'end');
+      t.dispatchEvent(new Event('input'));
+    } catch (y) { zprava(text(y), 'chyba'); }
+  }
+});
+$('stary-otevrit').onclick = () => {
+  // velký nadpis má na webu jen název článku
+  editor.commands.setContent(kod.replace(/<(\/?)h1\b/gi, '<$1h2'), { emitUpdate: false });
+  nastavRezim('psani'); textZmenen = true; zmena();
+};
+
 function otevri(c: Clanek) {
   clanek = null; // nastavování polí se nepočítá jako změna
   pole('nadpis').value = c.CLANEK_NADPIS ?? '';
@@ -311,22 +371,12 @@ function otevri(c: Clanek) {
   pole('autor').value = c.CLANEK_AUTOR ?? ''; pole('kategorie').value = c.CLANEK_KATEGORIE ?? ''; pole('popis').value = c.CLANEK_META_DESC ?? '';
   tagy = naTagy(c.CLANEK_TAGS); fotky.FULL_IMG = c.CLANEK_FULL_IMG; fotky.INTRO_IMG = c.CLANEK_INTRO_IMG;
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
-  const html = naHtml(c.CLANEK_BODY ?? ''), co = neumi(html);
-  $('stary').hidden = !co.length; $('psani').hidden = !!co.length;
-  $('stary-co').textContent = co.join(', ');
-  if (co.length) vlozHtml($('stary-text'), html);
-  editor.commands.setContent(co.length ? '' : html, { emitUpdate: false });
-  $('stary-otevrit').onclick = () => {
-    // velký nadpis má na webu jen název článku
-    editor.commands.setContent(html.replace(/<(\/?)h1\b/gi, '<$1h2'), { emitUpdate: false });
-    $('stary').hidden = true; $('psani').hidden = false; textZmenen = true; zmena();
-  };
+  zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
   clanek = c; zmeneno = false; textZmenen = false;
   $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true;
   kresliTagy(); kresliFotku($('f-full')); kresliFotku($('f-intro')); vyskaNadpisu(); stav(); nastroje();
   scrollTo(0, 0);
 }
-const teloTextu = () => (textZmenen ? (editor.isEmpty ? '' : editor.getHTML()) : naHtml(clanek?.CLANEK_BODY ?? ''));
 
 for (const id of ['nadpis', 'datum', 'autor', 'kategorie', 'popis']) $(id).addEventListener('input', zmena);
 $('nadpis').addEventListener('input', vyskaNadpisu);

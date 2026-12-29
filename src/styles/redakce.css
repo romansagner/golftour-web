@@ -38,8 +38,10 @@
 #text .ProseMirror-selectednode{outline:3px solid var(--green);outline-offset:2px}
 #text p.is-editor-empty:first-child::before{content:attr(data-placeholder);float:left;height:0;color:#7C8C83;pointer-events:none}
 #text table{table-layout:fixed}#text td,#text th{border:1px solid var(--line);vertical-align:top}#text td p,#text th p{margin:0}
+.red-nastroje .red-kod-tl{margin-left:auto;font-family:ui-monospace,Consolas,monospace;font-weight:600}
+.red #kod{display:block;min-height:480px;margin:16px 0 12px;padding:16px;resize:vertical;font:14px/1.6 ui-monospace,Consolas,monospace;tab-size:2}
 .red-tip{margin:0;font-size:14px;color:var(--muted)}
-.red-stary{margin-top:20px}.red-stary>p{padding:14px 18px;border-radius:10px;background:#FFF3C9}.red-stary .clanek-body{margin-top:24px}
+.red-stary{margin-top:20px}.red-stary>p{padding:14px 18px;border-radius:10px;background:#FFF3C9}.red-stary .btn{margin:0 6px 8px 0}.red-stary .clanek-body{margin-top:24px}
 
 .red-panel{display:grid;gap:20px}
 .red-pole{display:grid;gap:6px}.red-pole>span{font-size:14px;font-weight:600}.red-pole small{color:var(--muted)}
