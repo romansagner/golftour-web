@@ -6,6 +6,12 @@ import type { Tour } from '../lib/db';
 import { WEB3FORMS_KEY } from '../lib/formular';
 interface Props { toury: Tour[]; rok: number; typy: { nazev: string; skupina: string }[]; doplnky: { nazev: string }[]; }
 const { toury, rok, typy, doplnky } = Astro.props;
+// výběr tour: hlavní série, k nim všechny tour najednou a jiná tour (vypíše se slovy)
+const volby = [
+  { nazev: 'VŠE', popisek: 'všechny tour', bg: '#0E2A1F', druh: 'vse' },
+  ...toury.map((t) => ({ nazev: t.kod, popisek: t.kod, bg: t.bg, druh: 'tour' })),
+  { nazev: 'JINÉ', popisek: 'jiná tour', bg: '#8A978F', druh: 'jine' },
+];
 const skupina = (s: string) => typy.filter((t) => t.skupina === s);
 ---
 <section class="card box p-form" id="registrace">
@@ -21,10 +27,11 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
       <label class="p-volba p-flexi"><input type="checkbox" name="Flexi Kredit" value="ano" data-flexi /><span><strong>Flexi Kredit</strong><small>Libovolné turnaje napříč všemi tour</small></span></label>
       <p class="p-popis" id="kartyPopis">Celoroční hrací karta na tour (můžete vybrat víc a u každé zvolit počet karet)</p>
       <div class="p-toury" role="group" aria-labelledby="kartyPopis">
-        {toury.map((t) => (
+        {volby.map((t) => (
           <div class="p-tour" style={`--c:${t.bg}`}>
-            <label class="p-volba"><input type="checkbox" data-tour={t.NAZEV} /><span><strong>{t.kod}</strong></span></label>
-            <label class="p-pocet" hidden>Počet karet<input type="number" inputmode="numeric" min="1" max="99" step="1" value="1" disabled aria-label={`Počet hracích karet ${t.kod}`} /></label>
+            <label class="p-volba"><input type="checkbox" data-tour={t.nazev} data-druh={t.druh} /><span><strong>{t.nazev}</strong></span></label>
+            {t.druh === 'jine' && <label class="p-pocet p-ktera" hidden>Která tour<input type="text" name="Jiná tour" maxlength="200" disabled placeholder="např. SUMMER" /></label>}
+            <label class="p-pocet" hidden>Počet karet<input type="number" inputmode="numeric" min="1" max="99" step="1" value="1" disabled aria-label={`Počet hracích karet: ${t.popisek}`} data-pocet /></label>
           </div>
         ))}
       </div>
@@ -72,10 +79,15 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   const flexi = form.querySelector<HTMLInputElement>('[data-flexi]')!;
   const typ = form.querySelector<HTMLSelectElement>('[data-typ]')!;
   const toury = [...form.querySelectorAll<HTMLInputElement>('[data-tour]')];
-  const pocet = (t: HTMLInputElement) => t.closest('.p-tour')!.querySelector<HTMLElement>('.p-pocet')!;
-  // počet karet se ukáže jen u vybrané tour
-  const srovnej = () => toury.forEach((t) => { const p = pocet(t); p.hidden = !t.checked; p.querySelector('input')!.disabled = !t.checked; });
-  toury.forEach((t) => t.addEventListener('change', srovnej));
+  // počet karet (a u JINÉ název tour) se ukáže jen u vybrané volby
+  const srovnej = () => toury.forEach((t) => t.closest('.p-tour')!.querySelectorAll<HTMLElement>('.p-pocet').forEach((p) => {
+    p.hidden = !t.checked; p.querySelector('input')!.disabled = !t.checked;
+  }));
+  toury.forEach((t) => t.addEventListener('change', () => {
+    // VŠE a jednotlivé tour se vylučují, jinak by se karty počítaly dvakrát
+    if (t.checked) toury.forEach((x) => { if (x !== t && (t.dataset.druh === 'vse' || x.dataset.druh === 'vse')) x.checked = false; });
+    srovnej();
+  }));
   srovnej(); // prohlížeč může po návratu na stránku volby obnovit
   addEventListener('pageshow', srovnej);
   const zprava = (text: string, trida = '') => { msg.className = `form-msg ${trida}`; msg.textContent = text; };
@@ -104,7 +116,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
     const data: Record<string, string> = {};
     for (const [k, v] of new FormData(form).entries()) if (typeof v === 'string' && v.trim()) data[k] = v.trim();
     data.subject = `[PARTNERSTVÍ] ${data.Firma}`;
-    if (karty.length) data['Hrací karty'] = karty.map((t) => `${t.dataset.tour}: ${pocet(t).querySelector('input')!.value}×`).join(', ');
+    if (karty.length) data['Hrací karty'] = karty.map((t) => `${t.dataset.tour}: ${t.closest('.p-tour')!.querySelector<HTMLInputElement>('[data-pocet]')!.value}×`).join(', ');
     try {
       const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json();

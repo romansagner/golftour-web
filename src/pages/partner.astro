@@ -5,11 +5,14 @@ import HeroSlides from '../components/HeroSlides.astro';
 import Krivky from '../components/Krivky.astro';
 import PartnerForm from '../components/PartnerForm.astro';
 import PartneriHomepage from '../components/PartneriHomepage.astro';
+import kontakt from '../data/kontakt.json';
 import nastaveni from '../data/homepage.json';
 import obsah from '../data/partner.json';
+import { IKONY } from '../lib/ikony';
 import { data, dnes, rokDatumu } from '../lib/db';
-import { statistikyCelkem, type Cislo } from '../lib/homepage';
-const { rokOd, rokSezony } = nastaveni;
+import { statistikyCelkem, tourSerie, type Cislo } from '../lib/homepage';
+const { rokOd, rokSezony, serie } = nastaveni;
+const roman = kontakt.tym.find((o) => o.email === kontakt.firma.Email)!;
 const { klienti, duvody, typy, doplnky, postup } = obsah;
 const { tours, turnaje, hraci, partneri } = await data();
 // tour sezóny, na které jsou vypsané turnaje; skupina GOLF TOUR jsou jednotlivé speciální akce, ne tour
@@ -20,6 +23,8 @@ const cisla: Cislo[] = [
   [`turnajů v kalendáři ${rokSezony}`, turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony).length],
   ...celkem.filter(([p]) => ['sezón', 'odehraných turnajů', 'hráčů'].includes(p)).map(([p, n]): Cislo => [`${p} od roku ${rokOd}`, n]),
 ];
+// barvy rámečků typů partnerství, v pořadí typů
+const BARVY = ['#D6007A', '#FF6600', '#DEA900', '#6BB500', '#0A4FB3', '#7030A0'];
 const skupiny = [
   { klic: 'hraci', nadpis: 'Hrací partnerství', popis: 'Reklama a k ní hrací místa pro vás, vaše kolegy a hosty.' },
   { klic: 'dalsi', nadpis: 'Další partnerství', popis: 'Propagace zboží a služeb na turnajích nebo online, na webu a sociálních sítích.' },
@@ -31,10 +36,14 @@ const skupiny = [
   <section class="section wrap p-uvod">
     <div>
       <h2>Golf Tour pořádáme od roku {rokOd}</h2>
-      <p>Golf Tour je portfolio golfových tour a turnajů pro firmy i jednotlivce. Najdete v něm luxusní, společenské i ryze hráčské série, jednodenní turnaje v okolí Prahy i vícedenní pobyty v regionech a v zahraničí.</p>
-      <p>Za turnaji stojí agentura Epicon s.r.o., která partnerům zajišťuje veškerý servis.</p>
+      <p>Golf Tour nabízí portfolio golfových tour a turnajů pro firmy i jednotlivce. Najdete v něm luxusní, společenské i ryze hráčské série, jednodenní turnaje v okolí Prahy i vícedenní pobyty v regionech a v zahraničí.</p>
+      <p>Za turnaji stojí agentura <a href="/kontakt/">Epicon s.r.o.</a>, která partnerům zajišťuje veškerý servis.</p>
     </div>
-    <div>
+    <figure class="p-osoba">
+      <img src={`/img/tym/${roman.foto}`} alt={roman.jmeno} width="275" height="275" />
+      <figcaption><strong>{roman.jmeno}</strong>{roman.pozice}</figcaption>
+    </figure>
+    <div class="p-potkate">
       <h2>Koho u nás potkáte</h2>
       <ul class="p-klienti">{klienti.map((k) => <li>{k}</li>)}</ul>
     </div>
@@ -50,12 +59,13 @@ const skupiny = [
     <dl class="p-duvody">{duvody.map((d) => <div><dt>{d.nadpis}</dt><dd>{d.text}</dd></div>)}</dl>
   </section>
 
-  <section class="section p-hrani">
+  <section class="section hp-paralax p-paralax">
+    <div class="hp-paralax-foto" style="background-image:url('/img/slider/hriste.jpg')" aria-hidden="true"></div>
     <div class="wrap">
       <h2 class="p-nadpis">Dva způsoby, jak hrát</h2>
       <div class="p-dvojice">
         <article class="card box">
-          <h3>Celoroční hrací karta</h3>
+          <h3><Fragment set:html={IKONY.karta} />Celoroční hrací karta</h3>
           <p class="p-vystizne">Jedna tour, celá sezóna, jisté místo.</p>
           <ul class="p-body">
             <li>vyberete si jednu nebo víc golfových tour</li>
@@ -65,7 +75,7 @@ const skupiny = [
           <a class="btn btn-dark" href="#registrace" data-zvol="karta">Vybrat tour</a>
         </article>
         <article class="card box p-flexi-karta">
-          <h3>Flexi Kredit</h3>
+          <h3><Fragment set:html={IKONY.penize} />Flexi Kredit</h3>
           <p class="p-vystizne">Jakýkoliv turnaj, kdykoliv, kdekoliv a v jakémkoliv počtu hráčů.</p>
           <ul class="p-body">
             <li>bez závazku ke konkrétní tour, termínu nebo počtu hráčů</li>
@@ -87,7 +97,7 @@ const skupiny = [
         <p class="muted">{s.popis}</p>
         <div class="p-typy">
           {typy.filter((t) => t.skupina === s.klic).map((t) => (
-            <article class="card box">
+            <article class="card box p-typ" style={`--b:${BARVY[typy.indexOf(t) % BARVY.length]}`}>
               <h4>{t.nazev}</h4>
               <p class="p-rozsah">{t.rozsah}</p>
               <p>{t.popis}</p>
@@ -105,11 +115,12 @@ const skupiny = [
     </div>
   </section>
 
-  <section class="section p-hrani">
+  <section class="section hp-paralax p-paralax">
+    <div class="hp-paralax-foto" style="background-image:url('/img/slider/home-1.jpg')" aria-hidden="true"></div>
     <div class="wrap">
       <h2 class="p-nadpis">Jak spolupráce probíhá</h2>
       <ol class="p-postup">{postup.map((k) => <li><strong>{k.nadpis}</strong><span>{k.text}</span></li>)}</ol>
-      <PartnerForm toury={toury} rok={rokSezony} typy={typy} doplnky={doplnky} />
+      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} rok={rokSezony} typy={typy} doplnky={doplnky} />
     </div>
   </section>
 
