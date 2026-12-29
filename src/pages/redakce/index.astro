@@ -15,6 +15,7 @@ const I = Object.fromEntries(Object.entries({
   odkaz: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/>',
   foto: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
   tabulka: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.8h18M10 4v16"/>',
+  linka: '<path d="M3 12h18"/><path d="M7 6h10M7 18h10" opacity=".35"/>',
   mapa: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="m10.5 7.5 4 2.5-4 2.5z" fill="currentColor"/>',
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
@@ -83,18 +84,28 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
             <p class="red-tip">Fotku můžeš přetáhnout i sem, vloží se její kód. Jak bude článek vypadat, ukáže Náhled.</p>
           </div>
           <div id="psani">
+            <div class="red-listy">
             <div class="red-nastroje" id="nastroje" role="toolbar" aria-label="Formátování textu">
               <select id="styl" aria-label="Styl odstavce"><option value="0">Běžný text</option><option value="2">Nadpis</option><option value="3">Menší nadpis</option></select>
               <button type="button" data-a="bold" title="Tučně"><b>B</b></button>
               <button type="button" data-a="italic" title="Kurzíva"><i>I</i></button>
+              <button type="button" data-a="underline" title="Podtržení"><u>U</u></button>
               <button type="button" data-a="barva" title="Barva textu" aria-label="Barva textu" aria-expanded="false"><span class="red-a" id="barva-ukazka">A</span></button>
               <i class="red-cara"></i>
               {[['left', 'Zarovnat vlevo', I.vlevo], ['center', 'Zarovnat na střed', I.stred], ['right', 'Zarovnat vpravo', I.vpravo], ['justify', 'Zarovnat do bloku', I.blok]].map(([a, t, i]) => <button type="button" data-zarovnat={a} title={t} aria-label={t} set:html={i} />)}
               <i class="red-cara"></i>
-              {[['bulletList', 'Odrážky', I.odrazky], ['orderedList', 'Číslovaný seznam', I.cisla], ['link', 'Odkaz', I.odkaz], ['foto', 'Vložit fotky', I.foto], ['table', 'Vložit tabulku', I.tabulka], ['vlozit', 'Vložit mapu nebo video', I.mapa]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
+              {[['bulletList', 'Odrážky', I.odrazky], ['orderedList', 'Číslovaný seznam', I.cisla], ['link', 'Odkaz', I.odkaz], ['foto', 'Vložit fotky', I.foto], ['table', 'Vložit tabulku', I.tabulka], ['vlozit', 'Vložit mapu nebo video', I.mapa], ['hr', 'Vložit vodorovnou linku', I.linka]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
               <i class="red-cara"></i>
               {[['undo', 'Zpět', I.zpet], ['redo', 'Znovu', I.znovu]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
               <button type="button" class="red-kod-tl" data-kod title="Upravit HTML kód" aria-label="Upravit HTML kód">&lt;&gt;</button>
+            </div>
+            <div class="red-nastroje red-dalsi" id="n-odkazy" role="toolbar" aria-label="Odkaz na obsah webu">
+              <span>Odkaz na:</span>
+              {[['clanky', 'Článek'], ['tour', 'Tour'], ['turnaje', 'Turnaj'], ['galerie', 'Fotogalerii'], ['hriste', 'Hřiště'], ['hraci', 'Hráče'], ['souteze', 'Soutěž']].map(([k, t]) => <button type="button" class="red-roleta" data-odkazy={k} aria-expanded="false">{t}</button>)}
+              <div id="odkazy-okno" class="red-okno" hidden>
+                <input type="search" id="odkazy-hledat" autocomplete="off" aria-label="Hledat v nabídce" />
+                <div id="odkazy-seznam"></div>
+              </div>
             </div>
             <div class="red-nastroje red-dalsi" id="n-barva" hidden>
               <span>Barva textu:</span>
@@ -121,6 +132,7 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
               <span>Tabulka:</span>
               <button type="button" data-t="addRowAfter">+ řádek</button><button type="button" data-t="addColumnAfter">+ sloupec</button>
               <button type="button" data-t="deleteRow">− řádek</button><button type="button" data-t="deleteColumn">− sloupec</button><button type="button" data-t="deleteTable">Smazat tabulku</button>
+            </div>
             </div>
             <div id="text" class="clanek-body"></div>
             <p class="red-tip">Fotky přetáhni myší přímo do textu. Kliknutím na fotku nastavíš její velikost a obtékání textem. Text můžeš vložit i z Wordu.</p>

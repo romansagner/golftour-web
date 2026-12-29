@@ -317,7 +317,7 @@ const fotoPodleNazvu = (id: number) => { const x = fotkyHracu.find((y) => y.star
 // Jméno bez ohledu na pořadí, velikost písmen a diakritiku: "Roman Ságner" = "SÁGNER Roman"
 const klicJmena = (s: string) => slugify(s).split('-').filter(Boolean).sort().join(' ');
 // Příjmení je ve výsledcích verzálkami; iniciály ("J.") a zbytek jména zůstanou beze změny
-const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.slice(1).toLocaleLowerCase('cs'));
+export const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.slice(1).toLocaleLowerCase('cs'));
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
