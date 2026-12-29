@@ -50,9 +50,15 @@ import { IKONY } from '../../lib/ikony';
         <section class="red-papir">
           <textarea id="nadpis" rows="1" maxlength="255" placeholder="Nadpis článku" aria-label="Nadpis článku"></textarea>
           <div id="stary" class="red-stary" hidden>
-            <p>Text článku je převzatý ze starého webu a má formátování, které editor neumí zachovat (<span id="stary-co"></span>). Nadpis, fotky a ostatní údaje můžeš měnit bez obav. Když otevřeš i text, zjednoduší se. Do uložení se nic nemění.</p>
+            <p>Text článku má formátování, které editor neumí zachovat (<span id="stary-co"></span>). Nadpis, fotky a ostatní údaje můžeš měnit bez obav a text upravíš beze ztráty v HTML kódu. V běžném editoru by se zjednodušil. Do uložení se nic nemění.</p>
+            <button type="button" class="btn red-btn" data-kod>&lt;&gt; Upravit HTML kód</button>
             <button type="button" class="btn red-btn" id="stary-otevrit">Zjednodušit a upravit text</button>
             <div id="stary-text" class="clanek-body"></div>
+          </div>
+          <div id="html" hidden>
+            <div class="red-nastroje"><span>HTML kód článku</span><button type="button" class="red-kod-tl" id="kod-zpet" aria-pressed="true" title="Zpět na text">&lt;&gt; Zpět na text</button></div>
+            <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" aria-label="HTML kód článku"></textarea>
+            <p class="red-tip">Fotku můžeš přetáhnout i sem, vloží se její kód. Jak bude článek vypadat, ukáže Náhled.</p>
           </div>
           <div id="psani">
             <div class="red-nastroje" id="nastroje" role="toolbar" aria-label="Formátování textu">
@@ -66,6 +72,7 @@ import { IKONY } from '../../lib/ikony';
               <button type="button" data-a="table" title="Vložit tabulku">Tabulka</button>
               <button type="button" data-a="undo" title="Zpět" aria-label="Zpět">↶</button>
               <button type="button" data-a="redo" title="Znovu" aria-label="Znovu">↷</button>
+              <button type="button" class="red-kod-tl" data-kod title="Upravit HTML kód" aria-label="Upravit HTML kód">&lt;&gt;</button>
             </div>
             <div class="red-nastroje red-dalsi" id="n-odkaz" hidden>
               <input type="text" id="odkaz-adresa" placeholder="Adresa, např. www.golftour.cz" aria-label="Adresa odkazu" />
