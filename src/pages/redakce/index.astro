@@ -15,6 +15,7 @@ const I = Object.fromEntries(Object.entries({
   odkaz: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/>',
   foto: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
   tabulka: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.8h18M10 4v16"/>',
+  mapa: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="m10.5 7.5 4 2.5-4 2.5z" fill="currentColor"/>',
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
@@ -89,7 +90,7 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
               <i class="red-cara"></i>
               {[['left', 'Zarovnat vlevo', I.vlevo], ['center', 'Zarovnat na střed', I.stred], ['right', 'Zarovnat vpravo', I.vpravo], ['justify', 'Zarovnat do bloku', I.blok]].map(([a, t, i]) => <button type="button" data-zarovnat={a} title={t} aria-label={t} set:html={i} />)}
               <i class="red-cara"></i>
-              {[['bulletList', 'Odrážky', I.odrazky], ['orderedList', 'Číslovaný seznam', I.cisla], ['link', 'Odkaz', I.odkaz], ['foto', 'Vložit fotky', I.foto], ['table', 'Vložit tabulku', I.tabulka]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
+              {[['bulletList', 'Odrážky', I.odrazky], ['orderedList', 'Číslovaný seznam', I.cisla], ['link', 'Odkaz', I.odkaz], ['foto', 'Vložit fotky', I.foto], ['table', 'Vložit tabulku', I.tabulka], ['vlozit', 'Vložit mapu nebo video', I.mapa]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
               <i class="red-cara"></i>
               {[['undo', 'Zpět', I.zpet], ['redo', 'Znovu', I.znovu]].map(([a, t, i]) => <button type="button" data-a={a} title={t} aria-label={t} set:html={i} />)}
               <button type="button" class="red-kod-tl" data-kod title="Upravit HTML kód" aria-label="Upravit HTML kód">&lt;&gt;</button>
@@ -103,6 +104,12 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
               <input type="text" id="odkaz-adresa" placeholder="Adresa, např. www.golftour.cz" aria-label="Adresa odkazu" />
               <button type="button" id="odkaz-ok">Vložit odkaz</button><button type="button" id="odkaz-pryc">Zrušit odkaz</button>
             </div>
+            <div class="red-nastroje red-dalsi" id="n-vlozit" hidden>
+              <input type="text" id="vlozit-kod" placeholder="Vlož zkopírovaný kód mapy nebo videa" aria-label="Kód mapy nebo videa" autocomplete="off" />
+              <button type="button" id="vlozit-ok">Vložit</button>
+              <p class="red-tip">Mapy Google: Sdílet, Vložit mapu, Kopírovat HTML. YouTube: stačí odkaz na video.</p>
+            </div>
+            <div class="red-nastroje red-dalsi" id="n-vybrane" hidden><span>Mapa / video:</span><button type="button" id="vybrane-smazat">Odstranit</button></div>
             <div class="red-nastroje red-dalsi" id="n-foto" hidden>
               <select id="foto-sirka" aria-label="Velikost fotky" title="Velikost fotky"><option value="35%">Malá</option><option value="65%">Střední</option><option value="">Velká</option></select>
               <select id="foto-align" aria-label="Poloha fotky a obtékání textem" title="Poloha fotky a obtékání textem"><option value="">Bez obtékání</option><option value="left">Fotka vlevo, text ji obtéká</option><option value="right">Fotka vpravo, text ji obtéká</option><option value="center">Fotka na střed</option></select>

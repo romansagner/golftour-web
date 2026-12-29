@@ -1,5 +1,5 @@
 // Redakce v prohlížeči: seznam článků, editor textu (Tiptap), fotky a publikování. Server je v api.ts.
-import { Editor } from '@tiptap/core';
+import { Editor, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -134,12 +134,63 @@ const Fotka = Image.extend({
     };
   },
 });
+// ---- mapa nebo video (iframe) ----
+const HTTPS = /^(https:)?\/\//i;
+/** Vložený iframe se ukládá se všemi atributy, jak byly v kódu; v editoru se na něj kliká jako na fotku. */
+const Vlozene = Node.create({
+  name: 'vlozene', group: 'block', atom: true, draggable: true,
+  addAttributes: () => ({
+    at: {
+      default: {},
+      parseHTML: (e: HTMLElement) => Object.fromEntries([...e.attributes].filter((a) => !/^(on|srcdoc)/i.test(a.name)).map((a) => [a.name, a.value])),
+      renderHTML: (a: Record<string, any>) => a.at,
+    },
+  }),
+  parseHTML: () => [{ tag: 'iframe[src]', getAttrs: (e) => (HTTPS.test(e.getAttribute('src')!) ? null : false) }],
+  renderHTML: ({ HTMLAttributes }) => ['iframe', HTMLAttributes],
+  addNodeView: () => ({ node }) => {
+    const dom = document.createElement('div'), f = document.createElement('iframe');
+    dom.className = 'red-vlozene';
+    for (const [k, v] of Object.entries(node.attrs.at as Record<string, string>)) f.setAttribute(k, v);
+    f.tabIndex = -1;
+    dom.append(f);
+    return { dom, ignoreMutation: () => true };
+  },
+});
+/** Zkopírovaný kód mapy či videa, nebo odkaz na YouTube, na atributy iframe. Vyhodí srozumitelnou chybu. */
+function vlozeneZKodu(zadani: string): Record<string, string> {
+  const v = zadani.trim(), yt = v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])\S*$/i)?.[1];
+  const f = new DOMParser().parseFromString(v, 'text/html').querySelector('iframe');
+  if (!f && !yt) throw new Error(/^\S*(google\.\w+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(v) ? 'Tohle je jen odkaz na mapu. V Mapách Google dej Sdílet, Vložit mapu a Kopírovat HTML.' : 'V textu není kód mapy ani videa. Má začínat <iframe.');
+  const src = yt ? `https://www.youtube.com/embed/${yt}` : f!.getAttribute('src')?.trim() ?? '';
+  if (!HTTPS.test(src)) throw new Error('Adresa v kódu musí začínat https://, jinak by ji prohlížeč na webu nezobrazil.');
+  const video = /youtu\.?be|vimeo/i.test(src), z = (n: string) => f?.getAttribute(n);
+  const at: Record<string, string> = {
+    src, width: '100%', height: /^\d+$/.test(z('height') ?? '') ? z('height')! : '450', title: z('title') || (video ? 'Video' : /google\.[a-z.]+\/maps|maps\.google/i.test(src) ? 'Mapa' : 'Vložený obsah'),
+    style: 'border:0', loading: 'lazy', referrerpolicy: z('referrerpolicy') || 'strict-origin-when-cross-origin', allowfullscreen: '',
+  };
+  const allow = z('allow') || (yt ? 'accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share' : '');
+  if (allow) at.allow = allow;
+  return at;
+}
+function vlozMapu(zadani: string): boolean {
+  try {
+    editor.chain().focus().insertContent({ type: 'vlozene', attrs: { at: vlozeneZKodu(zadani) } }).run();
+    // kurzor za mapu; zůstala by vybraná a další psaní by ji přepsalo
+    if (editor.isActive('vlozene')) {
+      const za = editor.state.selection.to;
+      if (!editor.state.doc.nodeAt(za)?.isTextblock) editor.commands.insertContentAt(za, { type: 'paragraph' });
+      editor.chain().focus().setTextSelection(za + 1).run();
+    }
+    zprava(''); return true;
+  } catch (e) { zprava(text(e), 'chyba'); return false; }
+}
 const editor = new Editor({
   element: $('text'),
   extensions: [
     StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https', HTMLAttributes: { target: null, rel: null } } }),
     TextStyle, Color, TextAlign.configure({ types: ['heading', 'paragraph'] }),
-    Fotka, TableKit.configure({ table: { resizable: false } }), Placeholder.configure({ placeholder: 'Začni psát…' }),
+    Fotka, Vlozene, TableKit.configure({ table: { resizable: false } }), Placeholder.configure({ placeholder: 'Začni psát…' }),
   ],
   editorProps: {
     attributes: { 'aria-label': 'Text článku' },
@@ -150,7 +201,12 @@ const editor = new Editor({
       void doTextu(f, view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos);
       return true;
     },
+    // z cizích stránek se rámy (reklamy apod.) nepřebírají, jen při přesunu uvnitř editoru
+    transformPastedHTML: (h) => (/data-pm-slice/.test(h) ? h : h.replace(/<iframe\b[\s\S]*?(<\/iframe>|$)/gi, '')),
     handlePaste: (_v, e) => {
+      // zkopírovaný kód mapy nebo videa vložený rovnou do textu
+      const kodRamu = e.clipboardData?.getData('text/plain').trim() ?? '';
+      if (/^<iframe\b[^>]*>[^<]*<\/iframe>$/i.test(kodRamu)) { vlozMapu(kodRamu); return true; }
       // Word dává do schránky text i obrázek celého výběru; soubor se použije, jen když ve schránce není text
       const f = obrazky(e.clipboardData);
       if (!f.length || e.clipboardData?.getData('text/html').replace(/<img[^>]*>|<[^>]+>|\s/g, '')) return false;
@@ -172,6 +228,7 @@ function nastroje() {
     if (['bold', 'italic', 'bulletList', 'orderedList', 'link'].includes(a)) b.setAttribute('aria-pressed', String(editor.isActive(a)));
   }
   $<HTMLSelectElement>('styl').value = editor.isActive('heading', { level: 2 }) ? '2' : editor.isActive('heading') ? '3' : '0';
+  $('n-vybrane').hidden = !editor.isActive('vlozene');
   const foto = editor.isActive('image');
   $('n-foto').hidden = !foto;
   if (foto) {
@@ -207,6 +264,7 @@ $('nastroje').addEventListener('click', (e) => {
   else if (a === 'undo') c.undo().run();
   else if (a === 'redo') c.redo().run();
   else if (a === 'foto') vybrat((f) => doTextu(f), true);
+  else if (a === 'vlozit') { const n = $('n-vlozit'); n.hidden = !n.hidden; pole('vlozit-kod').value = ''; if (!n.hidden) $('vlozit-kod').focus(); }
   else if (a === 'link') { $('n-odkaz').hidden = !$('n-odkaz').hidden; pole('odkaz-adresa').value = editor.getAttributes('link').href ?? ''; if (!$('n-odkaz').hidden) $('odkaz-adresa').focus(); }
 });
 $('styl').addEventListener('change', () => {
@@ -229,6 +287,10 @@ function vlozOdkaz() {
 }
 $('odkaz-ok').onclick = vlozOdkaz;
 $('odkaz-adresa').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozOdkaz(); } };
+const vlozZPole = () => { if (pole('vlozit-kod').value.trim() && vlozMapu(pole('vlozit-kod').value)) { $('n-vlozit').hidden = true; editor.view.focus(); } };
+$('vlozit-ok').onclick = vlozZPole;
+$('vlozit-kod').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozZPole(); } };
+$('vybrane-smazat').onclick = () => editor.chain().focus().deleteSelection().run();
 $('odkaz-pryc').onclick = () => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); $('n-odkaz').hidden = true; };
 $('n-barva').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).dataset.barva;
@@ -254,10 +316,12 @@ function vybrat(kam: (f: File[]) => void, vic: boolean) {
 }
 
 // ---- co by editor ze starého článku zahodil ----
-const ZNA = new Set('P H2 H3 H4 STRONG B EM I U S STRIKE DEL A UL OL LI BR IMG TABLE THEAD TBODY TFOOT TR TH TD BLOCKQUOTE HR COLGROUP COL CODE PRE SPAN'.split(' '));
+const ZNA = new Set('P H2 H3 H4 STRONG B EM I U S STRIKE DEL A UL OL LI BR IMG TABLE THEAD TBODY TFOOT TR TH TD BLOCKQUOTE HR COLGROUP COL CODE PRE SPAN IFRAME'.split(' '));
 function neumi(html: string): string[] {
   const d = new DOMParser().parseFromString(html, 'text/html').body, co = new Set<string>();
   for (const e of d.querySelectorAll('*')) {
+    // rám se v editoru uloží celý i se styly; bez bezpečné adresy ho editor nezná
+    if (e.tagName === 'IFRAME' && HTTPS.test(e.getAttribute('src') ?? '')) continue;
     if (['IFRAME', 'VIDEO', 'OBJECT', 'EMBED'].includes(e.tagName)) co.add('vložené video nebo mapa');
     else if (e.tagName === 'H1') co.add('velký nadpis');
     else if (!ZNA.has(e.tagName)) co.add('rozvržení stránky');
@@ -356,13 +420,20 @@ let rezim: Rezim = 'psani';
 let kod = ''; // přesné HTML v režimech stary a html
 let predKodem: { rezim: Rezim; kod: string } = { rezim, kod };
 function nastavRezim(r: Rezim) { rezim = r; for (const id of ['psani', 'stary', 'html']) $(id).hidden = id !== r; }
+/** Rám samotný v odstavci se z něj vyndá, jinak by po něm v editoru zůstaly prázdné řádky. */
+function bezObalu(html: string): string {
+  if (!/<iframe/i.test(html)) return html;
+  const d = new DOMParser().parseFromString(html, 'text/html').body;
+  for (const f of d.querySelectorAll('p > iframe:only-child')) if (!f.parentElement!.textContent!.replace(f.textContent ?? '', '').trim()) f.parentElement!.replaceWith(f);
+  return d.innerHTML;
+}
 /** Ukáže HTML v běžném editoru, a když by z něj editor něco zahodil, jen ho zobrazí beze změny. */
 function zobrazTelo(html: string) {
   const co = neumi(html);
   kod = html;
   $('stary-co').textContent = co.join(', ');
   if (co.length) vlozHtml($('stary-text'), html);
-  editor.commands.setContent(co.length ? '' : html, { emitUpdate: false });
+  editor.commands.setContent(co.length ? '' : bezObalu(html), { emitUpdate: false });
   nastavRezim(co.length ? 'stary' : 'psani');
 }
 const teloTextu = () => (!textZmenen ? naHtml(clanek?.CLANEK_BODY ?? '') : rezim !== 'psani' ? opravHtml(kod) : editor.isEmpty ? '' : barvyHex(editor.getHTML()));
@@ -373,7 +444,7 @@ function opravHtml(html: string): string { const t = document.createElement('tem
 /** Editor ukládá vše na jeden řádek; pro čtení se každý blok dá na svůj. Kód, který už řádky má, zůstane, jak je. */
 function naRadky(html: string): string {
   if (/\n|<pre/i.test(html)) return html;
-  const B = 'p|h[1-6]|ul|ol|li|table|thead|tbody|tr|blockquote|div|img|hr';
+  const B = 'p|h[1-6]|ul|ol|li|table|thead|tbody|tr|blockquote|div|img|hr|iframe';
   return html.replace(new RegExp(`(</(?:${B})>|<(?:img|hr)\\b[^>]*>|<(?:ul|ol|table|tbody|thead|tr)\\b[^>]*>)(?=<(?:(?:${B})\\b|/(?:ul|ol|table|thead|tbody|tr|blockquote|div)>))`, 'gi'), '$1\n');
 }
 function otevriKod() {
@@ -422,7 +493,7 @@ function otevri(c: Clanek) {
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
   zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
   clanek = c; zmeneno = false; textZmenen = false;
-  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true;
+  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true; $('n-vlozit').hidden = true;
   kresliTagy(); kresliFotku($('f-full')); kresliFotku($('f-intro')); vyskaNadpisu(); stav(); nastroje();
   scrollTo(0, 0);
 }
