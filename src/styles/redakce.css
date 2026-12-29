@@ -20,8 +20,8 @@
 .red-radek .n{justify-self:start;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;overflow-wrap:anywhere;cursor:pointer}.red-radek .n:hover{color:var(--green);text-decoration:underline}.red-radek .i{font-size:14px;color:var(--muted)}
 .red .red-radek select{min-height:36px;padding:4px 8px;border-radius:999px;border-color:transparent;background:#E6E9E3;font-size:14px;font-weight:600;cursor:pointer}
 .red .red-radek select[data-stav=web]{background:var(--lime)}.red .red-radek select[data-stav=ceka]{background:#FFE08A}.red .red-radek select[data-stav=kos]{background:#F3D3D0}
-.red-filtr{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.red-filtr button{min-height:40px;padding:0 16px;border:1px solid #B9C6BD;border-radius:999px;background:#fff;color:inherit;font:inherit;font-size:15px;cursor:pointer}.red-filtr button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.red-filtr{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.red-filtr label{flex:1 1 140px;min-width:0;max-width:320px;font-size:14px;font-weight:600}.red-filtr select{display:block;width:100%;margin-top:6px;font-size:16px;font-weight:400}
 .red-pata{margin-top:24px}
 
 .red-horni{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}

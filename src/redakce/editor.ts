@@ -504,7 +504,10 @@ $('nahled').onclick = () => {
 $('nahled-zavrit').onclick = () => $<HTMLDialogElement>('nahled-okno').close();
 
 // ---- seznam ----
-let filtr: Stav | 'vse' = 'vse';
+type FiltrStavu = Stav | 'vse';
+const kategorieClanku = (c: Clanek) => (c.CLANEK_KATEGORIE ?? '').trim();
+/** Volba „Bez kategorie“ v roletě; prázdná hodnota znamená všechny. */
+const BEZ_KATEGORIE = '\0';
 /** Změna stavu z rolety v seznamu; ostatní údaje článku se nemění. */
 async function zmenStav(c: Clanek, flag: 'Y' | 'N' | 'K') {
   try {
@@ -519,14 +522,21 @@ function kresliSeznam() {
   const h = pole('hledat').value.trim().toLocaleLowerCase('cs');
   const nalezene = clanky.filter((c) => !h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h));
   // koš je vidět jen pod vlastním filtrem
-  const patri = (c: Clanek, f: typeof filtr) => (f === 'vse' ? stavClanku(c) !== 'kos' : stavClanku(c) === f);
-  $('filtr').replaceChildren(...(['vse', 'web', 'ceka', 'koncept', 'kos'] as const).map((f) => {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(f === filtr));
-    b.textContent = `${f === 'vse' ? 'Vše' : STAVY[f]} (${nalezene.filter((c) => patri(c, f)).length})`;
-    b.onclick = () => { filtr = f; kresliSeznam(); };
-    return b;
-  }));
-  const vyber = nalezene.filter((c) => patri(c, filtr));
+  const veStavu = (c: Clanek, f: FiltrStavu) => (f === 'vse' ? stavClanku(c) !== 'kos' : stavClanku(c) === f);
+  const vKategorii = (c: Clanek, k: string) => !k || kategorieClanku(c) === (k === BEZ_KATEGORIE ? '' : k);
+  const rStav = $<HTMLSelectElement>('f-stav'), rKat = $<HTMLSelectElement>('f-kategorie');
+  const stav = (rStav.value || 'vse') as FiltrStavu;
+  const nazvy = [...new Set(clanky.map(kategorieClanku))].sort((x, y) => x.localeCompare(y, 'cs'));
+  const volby = ['', ...nazvy.filter(Boolean), ...(nazvy.includes('') ? [BEZ_KATEGORIE] : [])];
+  // kategorie, která mezitím zmizela, se vrátí na Všechny
+  const kat = volby.includes(rKat.value) ? rKat.value : '';
+  // počet u volby platí při současném nastavení druhé rolety a hledání
+  const pocet = (f: FiltrStavu, k: string) => nalezene.filter((c) => veStavu(c, f) && vKategorii(c, k)).length;
+  rStav.replaceChildren(...(['vse', 'web', 'ceka', 'koncept', 'kos'] as const).map((f) => new Option(`${f === 'vse' ? 'Všechny' : STAVY[f]} (${pocet(f, kat)})`, f)));
+  rStav.value = stav;
+  rKat.replaceChildren(...volby.map((k) => new Option(`${k === '' ? 'Všechny' : k === BEZ_KATEGORIE ? 'Bez kategorie' : k} (${pocet(stav, k)})`, k)));
+  rKat.value = kat;
+  const vyber = nalezene.filter((c) => veStavu(c, stav) && vKategorii(c, kat));
   $('radky').replaceChildren(...vyber.map((c) => {
     const radek = document.createElement('div'), n = document.createElement('button'), i = document.createElement('span'), s = document.createElement('select');
     const st = stavClanku(c);
@@ -550,6 +560,7 @@ async function seznam() {
   try { clanky = (await api('clanky')).clanky; kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
 $('hledat').oninput = kresliSeznam;
+$('f-stav').onchange = $('f-kategorie').onchange = kresliSeznam;
 $('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null });
 $('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
 $('odejit-ano').onclick = () => void seznam();
