@@ -106,6 +106,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
 
       {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
 
+      {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
 
       {body.length > 0 && (
         <section class="card box">
@@ -118,6 +119,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           </ul>
         </section>
       )}
+      {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
       {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
     </main>
     <aside class="tour-aside">
