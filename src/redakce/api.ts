@@ -2,10 +2,12 @@
 // Běží ve Workeru. Hesla jsou jen v tajných proměnných Workeru (Cloudflare → Settings → Variables and Secrets):
 // EDITOR_HESLO, DB_USER, DB_PASSWORD, DEPLOY_HOOK. Bez EDITOR_HESLO je redakce vypnutá (i v náhledech větví).
 import mysql from 'mysql2/promise';
+import { ceka, ceskyCas } from '../lib/cas';
 
 export interface RedakceEnv {
   EDITOR_HESLO?: string; DB_HOST?: string; DB_PORT?: string; DB_USER?: string; DB_PASSWORD?: string; DB_NAME?: string; DEPLOY_HOOK?: string;
   FOTO: { put(klic: string, telo: ReadableStream | null, o: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown> };
+  ASSETS: { fetch(r: Request): Promise<Response> };
   POKUSY?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 
@@ -81,8 +83,8 @@ function sloupce(vstup: Record<string, unknown>): Record<string, string | null> 
     if (max && s[p] && [...s[p]].length > max) throw new Chyba(400, `${nazev}: nejvýš ${max} znaků.`);
   }
   if ('NADPIS' in s && !s.NADPIS) throw new Chyba(400, 'Vyplň nadpis.');
-  if ('FLAG' in s && s.FLAG !== 'Y' && s.FLAG !== 'N') throw new Chyba(400, 'Neplatný stav článku.');
-  if (s.DATUM && (!/^\d{4}-\d{2}-\d{2}$/.test(s.DATUM) || Number.isNaN(Date.parse(s.DATUM)))) throw new Chyba(400, 'Neplatné datum.');
+  if ('FLAG' in s && !['Y', 'N', 'K'].includes(s.FLAG ?? '')) throw new Chyba(400, 'Neplatný stav článku.');
+  if (s.DATUM && (!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(s.DATUM) || Number.isNaN(Date.parse(s.DATUM.replace(' ', 'T'))))) throw new Chyba(400, 'Neplatné datum nebo čas.');
   return s;
 }
 
@@ -94,6 +96,22 @@ async function sestavit(env: RedakceEnv): Promise<string | null> {
     const r = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
     return r.ok ? null : `Cloudflare odpověděl chybou ${r.status}`;
   } catch { return 'Cloudflare neodpověděl'; }
+}
+
+/** Je článek s tímto stavem a datem vidět na webu? Y = publikovaný (s datem v budoucnu čeká), N = koncept, K = koš. */
+const viditelny = (flag: string | null | undefined, datum: string | null | undefined) => flag === 'Y' && !ceka(datum);
+
+/** Článkům, kterým nastal čas až po posledním sestavení webu, spustí nové sestavení. Volá se každých 5 minut. */
+export async function naplanovane(env: RedakceEnv): Promise<void> {
+  if (!env.EDITOR_HESLO || !env.DB_USER || !env.DEPLOY_HOOK) return;
+  const stav = await env.ASSETS.fetch(new Request('https://web/redakce/stav.json')).then((r) => r.json() as Promise<{ nacteno?: number }>).catch(() => null);
+  if (!stav?.nacteno) return;
+  // nejvýš půl hodiny zpátky: kdyby sestavení opakovaně končilo chybou, nebude se spouštět donekonečna
+  const od = Math.max(stav.nacteno, Date.now() - 30 * 60000);
+  const [r] = await sDb(env, (c) => c.query("SELECT COUNT(*) AS n FROM ccgt_CLANEK WHERE CLANEK_FLAG = 'Y' AND CLANEK_DATUM > ? AND CLANEK_DATUM <= ?", [ceskyCas(od), ceskyCas()]));
+  if (!Number((r as { n: number }[])[0].n)) return;
+  const chyba = await sestavit(env);
+  console.log('[redakce] naplánovaný článek, nové sestavení:', chyba ?? 'spuštěno');
 }
 
 async function telo(req: Request): Promise<Record<string, unknown>> {
@@ -149,20 +167,24 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
     if (!id && !s.NADPIS) throw new Chyba(400, 'Vyplň nadpis.');
     if (!jmena.length) throw new Chyba(400, 'Není co uložit.');
     if (!id && !s.FLAG) { s.FLAG = 'N'; jmena.push('FLAG'); }
-    const { noveId, bylo } = await sDb(env, async (c) => {
+    const { noveId, bylo, je } = await sDb(env, async (c) => {
       if (!id) {
         const [r] = await c.query(`INSERT INTO ccgt_CLANEK (${jmena.map((x) => `CLANEK_${x}`).join(', ')}) VALUES (${jmena.map(() => '?').join(', ')})`, jmena.map((x) => s[x]));
-        return { noveId: (r as mysql.ResultSetHeader).insertId, bylo: 'N' };
+        return { noveId: (r as mysql.ResultSetHeader).insertId, bylo: false, je: viditelny(s.FLAG, s.DATUM) };
       }
-      const [p] = await c.query('SELECT CLANEK_FLAG FROM ccgt_CLANEK WHERE CLANEK_ID = ?', [Number(id)]);
-      const pred = (p as { CLANEK_FLAG: string }[])[0];
+      const [p] = await c.query('SELECT CLANEK_FLAG, CLANEK_DATUM FROM ccgt_CLANEK WHERE CLANEK_ID = ?', [Number(id)]);
+      const pred = (p as { CLANEK_FLAG: string; CLANEK_DATUM: string | null }[])[0];
       if (!pred) throw new Chyba(404, 'Článek v databázi není.');
+      if (s.FLAG === 'K') {
+        const [t] = await c.query("SHOW COLUMNS FROM ccgt_CLANEK LIKE 'CLANEK_FLAG'");
+        if (!/'K'/.test((t as { Type: string }[])[0]?.Type ?? '')) throw new Chyba(409, 'Databáze zatím stav Koš nezná. Spusť v ní jednou skript 51_clanek_kos.sql.');
+      }
       await c.query(`UPDATE ccgt_CLANEK SET ${jmena.map((x) => `CLANEK_${x} = ?`).join(', ')} WHERE CLANEK_ID = ?`, [...jmena.map((x) => s[x]), Number(id)]);
-      return { noveId: Number(id), bylo: pred.CLANEK_FLAG };
+      return { noveId: Number(id), bylo: viditelny(pred.CLANEK_FLAG, pred.CLANEK_DATUM), je: viditelny(s.FLAG ?? pred.CLANEK_FLAG, 'DATUM' in s ? s.DATUM : pred.CLANEK_DATUM) };
     });
     // web se sestavuje znovu, jen když se změní něco viditelného (článek na webu je, má být, nebo z něj mizí)
-    const cas = Date.now(), verejne = bylo === 'Y' || s.FLAG === 'Y';
-    return json({ id: noveId, cas, sestaveni: verejne, chybaSestaveni: verejne ? await sestavit(env) : null });
+    const cas = Date.now(), verejne = bylo || je;
+    return json({ id: noveId, cas, naWebu: je, sestaveni: verejne, chybaSestaveni: verejne ? await sestavit(env) : null });
   }
 
   if (cesta === 'foto' && m === 'POST') {

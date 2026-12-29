@@ -1,7 +1,7 @@
 // Cloudflare Worker: fotky galerií turnajů z úložiště R2 (bucket golftour-foto) na adrese /foto/<cesta v bucketu>.
 // Druhá část je redakce článků na /redakce/api/ (src/redakce/api.ts).
 // Všechno ostatní jsou statické soubory z ./dist, Worker se pro ně nespouští (wrangler.jsonc, run_worker_first).
-import { API, redakceApi, type RedakceEnv } from './redakce/api';
+import { API, naplanovane, redakceApi, type RedakceEnv } from './redakce/api';
 
 interface Objekt { httpEtag: string; writeHttpMetadata(h: Headers): void; body?: ReadableStream; }
 interface Env extends RedakceEnv {
@@ -35,4 +35,6 @@ export default {
     if (req.method === 'GET') ctx.waitUntil(cache.put(klicCache, odpoved.clone()));
     return odpoved;
   },
+  // každých 5 minut (wrangler.jsonc, triggers): naplánované články, kterým právě nastal čas publikace
+  async scheduled(_udalost: unknown, env: Env): Promise<void> { await naplanovane(env); },
 };

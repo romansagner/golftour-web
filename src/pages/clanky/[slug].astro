@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { bezHtml, data, datumKratke, type Clanek } from '../../lib/db';
-import { teloClanku } from '../../lib/clanky';
+import { bezHtml, data, type Clanek } from '../../lib/db';
+import { klic, teloClanku } from '../../lib/clanky';
+import { datumCas } from '../../lib/cas';
 import { IKONY } from '../../lib/ikony';
 export async function getStaticPaths() {
   const { clanky } = await data();
@@ -17,12 +18,15 @@ const adresa = new URL(c.url, Astro.site).href;
     <div class="crumbs"><a href="/clanky/">Články</a></div>
     <h1>{c.nadpis}</h1>
     <div class="clanek-meta">
-      {c.datum && <span><Fragment set:html={IKONY.kalendar} /><time datetime={c.datum}>{datumKratke(c.datum)}</time></span>}
+      {c.datum && <span><Fragment set:html={IKONY.kalendar} /><time datetime={c.datum.slice(0, 16)}>{datumCas(c.datum)}</time></span>}
       {c.autor && <span><Fragment set:html={IKONY.autor} />{c.autor}</span>}
-      <span title="Počet zhlédnutí"><Fragment set:html={IKONY.oko} />{c.hits.toLocaleString('cs-CZ')}×</span>
       <a id="sdilet-fb" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</a>
       <button type="button" id="sdilet-odkaz"><Fragment set:html={IKONY.odkaz} /><span aria-live="polite">Kopírovat odkaz</span></button>
     </div>
+    {(c.kategorie || c.tagy.length > 0) && <div class="clanek-stitky">
+      {c.kategorie && <span>Kategorie: <a href={`/clanky/#kategorie=${klic(c.kategorie)}`}>{c.kategorie}</a></span>}
+      {c.tagy.map((t) => <a class="tag" href={`/clanky/#tag=${klic(t)}`}>#{t}</a>)}
+    </div>}
     {c.full && <img class="clanek-full" src={c.full} alt="" />}
     <div class="clanek-body" set:html={teloClanku(c.body)} />
   </article>

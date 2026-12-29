@@ -5,6 +5,7 @@ import mysql from 'mysql2/promise';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
+import { ceka, ceskyCas } from './cas';
 import fotkyGalerii from '../data/galerie.json';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
@@ -62,8 +63,8 @@ export interface Rekord { REK_ID: number; NAZEV: string; POPIS: string | null; F
 /** Partner tour (ccgt_PARTNER). Seznam je seřazený podle typu a uvnitř typu podle KREDIT sestupně; samotný KREDIT je interní a na web se nepředává. */
 export interface Partner { PART_ID: number; nazev: string; typ: number; tourIds: number[]; logo: string | null; web: string | null; }
 
-/** Článek (ccgt_CLANEK, jen FLAG = Y, od nejnovějšího). body = HTML z DB beze změny, úpravy pro web dělá clanky.ts. */
-export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; hits: number; url: string; }
+/** Článek (ccgt_CLANEK, jen FLAG = Y s datem a časem do okamžiku sestavení, od nejnovějšího). datum = "2026-12-29 12:05:00", český čas. body = HTML z DB beze změny, úpravy pro web dělá clanky.ts. */
+export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; url: string; }
 
 /** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
 export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
@@ -571,15 +572,16 @@ async function load() {
     catch { console.warn('[rekordy] tabulka ccgt_REKORD není k dispozici'); }
     const rekordy = r0.map(bezPrefixu('REK')).filter((r) => jeY(r) && txt(r.NAZEV)).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.REK_ID) - Number(b.REK_ID))
       .map((r): Rekord => ({ REK_ID: Number(r.REK_ID), NAZEV: txt(r.NAZEV)!, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE) ?? '', ORDER: txt(r.ORDER) ?? '', FILTR: txt(r.FILTR) ?? '' }));
-    // články (ccgt_CLANEK): jen FLAG = Y, od nejnovějšího; bez tabulky nejsou v menu ani na homepage
+    // články (ccgt_CLANEK): jen FLAG = Y, od nejnovějšího; článek s datem v budoucnu čeká, web pro něj znovu sestaví Worker (src/redakce/api.ts, naplanovane); bez tabulky nejsou v menu ani na homepage
     let c0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_CLANEK'); c0 = x as any[]; }
     catch { console.warn('[článek] tabulka ccgt_CLANEK není k dispozici'); }
-    const clanky = c0.map(bezPrefixu('CLANEK')).filter((r) => jeY(r) && txt(r.NADPIS)).map((r): Clanek => ({
-      CLANEK_ID: Number(r.CLANEK_ID), datum: datum(r.DATUM), autor: txt(r.AUTOR), kategorie: txt(r.KATEGORIE), nadpis: txt(r.NADPIS)!, body: txt(r.BODY),
+    const ted = ceskyCas(nacteno);
+    const clanky = c0.map(bezPrefixu('CLANEK')).filter((r) => jeY(r) && txt(r.NADPIS) && !ceka(datum(r.DATUM) && String(r.DATUM), ted)).map((r): Clanek => ({
+      CLANEK_ID: Number(r.CLANEK_ID), datum: datum(r.DATUM) && String(r.DATUM), autor: txt(r.AUTOR), kategorie: txt(r.KATEGORIE), nadpis: txt(r.NADPIS)!, body: txt(r.BODY),
       // "#MAXX #MASTERS" i "maxx, masters"
       tagy: String(r.TAGS ?? '').split(/[#,;|\n]+/).map((x) => x.trim()).filter(Boolean),
-      intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS), hits: Number(r.HITS) || 0,
+      intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS),
       url: `/clanky/${`${r.CLANEK_ID}-${slugify(txt(r.NADPIS)!).slice(0, 80)}`.replace(/-+$/, '')}/`,
     })).sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? '') || b.CLANEK_ID - a.CLANEK_ID);
     // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií
