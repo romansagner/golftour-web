@@ -183,7 +183,7 @@ const obrazkyClanku = existsSync(CLANEK_DIR) ? (readdirSync(CLANEK_DIR, { recurs
 function obrazekClanku(v: unknown, slozka: 'intro' | 'full'): string | null {
   const x = String(v ?? '').trim().replace(/\\/g, '/');
   if (!x) return null;
-  if (/^https?:\/\//i.test(x)) return x;
+  if (/^(https?:\/\/|\/foto\/)/i.test(x)) return x; // /foto/… = fotka nahraná v redakci (R2)
   const f = x.replace(/^.*article\//i, '').replace(/^\/+/, '').toLowerCase();
   const nazev = f.split('/').pop()!;
   const najdi = (cesta: string) => obrazkyClanku.find((y) => y.toLowerCase() === cesta);
@@ -320,6 +320,8 @@ const bezVerzalek = (s: string) => s.replace(/\p{Lu}{2,}/gu, (w) => w[0] + w.sli
 const prazdnyVitez = (s: unknown) => /^[-–—?.\s]*$/.test(String(s ?? ''));
 const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 
+/** Kdy se začala číst databáze; redakce podle toho pozná, že je článek už na webu. */
+export let nacteno = 0;
 let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[]; rekordy: Rekord[]; clanky: Clanek[] }> | undefined;
 
 export function data() {
@@ -327,6 +329,7 @@ export function data() {
 }
 
 async function load() {
+  nacteno = Date.now();
   const env = import.meta.env;
   const conn = await mysql.createConnection({
     host: env.DB_HOST ?? process.env.DB_HOST,

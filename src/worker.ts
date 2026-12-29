@@ -1,8 +1,11 @@
 // Cloudflare Worker: fotky galerií turnajů z úložiště R2 (bucket golftour-foto) na adrese /foto/<cesta v bucketu>.
+// Druhá část je redakce článků na /redakce/api/ (src/redakce/api.ts).
 // Všechno ostatní jsou statické soubory z ./dist, Worker se pro ně nespouští (wrangler.jsonc, run_worker_first).
+import { API, redakceApi, type RedakceEnv } from './redakce/api';
+
 interface Objekt { httpEtag: string; writeHttpMetadata(h: Headers): void; body?: ReadableStream; }
-interface Env {
-  FOTO: { get(klic: string, o: { onlyIf: Headers }): Promise<Objekt | null>; };
+interface Env extends RedakceEnv {
+  FOTO: RedakceEnv['FOTO'] & { get(klic: string, o: { onlyIf: Headers }): Promise<Objekt | null>; };
   ASSETS: { fetch(r: Request): Promise<Response>; };
 }
 const CESTA = '/foto/';
@@ -10,6 +13,7 @@ const CESTA = '/foto/';
 export default {
   async fetch(req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname.startsWith(API)) return redakceApi(req, env, url);
     if (!url.pathname.startsWith(CESTA)) return env.ASSETS.fetch(req);
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 

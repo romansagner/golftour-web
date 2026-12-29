@@ -33,6 +33,7 @@ npm run build          # výsledný web ve složce dist/
 | `/hrac/`, `/hrac/<golferId>-<jmeno>/` | přehled hráčů z výsledků (hledání, písmena) a osobní stránka hráče: filtr roku (`#rok=2025`), statistika včetně součtů stableford bodů a nachozených km ze skóre karet, 5 nejlepších výsledků, výkony na jamkách, odehrané turnaje se stránkováním, graf vývoje (HCP, rány, stableford, pary, birdie), skóre karty (`ccgt_SCORECARD`) |
 | `/galerie/`, `/galerie/<id>-<nazev>/` | fotogalerie z turnajů (filtry rok a TOUR_GROUP) a detail s odkazem na turnaj a fotografem |
 | `/clanky/`, `/clanky/<id>-<nadpis>/` | články s filtrem kategorií a tagy (výběr je v adrese, např. `#tag=maxx`) a detail článku |
+| `/redakce/` | neveřejný editor článků (heslo) |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 15 řádcích |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
 
@@ -47,6 +48,10 @@ Partneři: tabulka `ccgt_PARTNER` (`db/45_partner.sql`), jen `PART_FLAG` = Y. Lo
 Fotogalerie hřiště: `ccgt_HRISTE.HRISTE_GALLERY` je název složky v `public/img/hriste/gallery/` (velké fotky WebP max. 1920 px, náhledy 640 px se stejným názvem v podsložce `nahled/`). První fotka podle čísla v názvu je v záhlaví stránky hřiště.
 
 Fotogalerie turnajů: tabulka `ccgt_GALLERY` (jen `GAL_FLAG` = Y), rok se bere z `GAL_DATUM`, barvy a TOUR_GROUP přes `GAL_TOUR_ID`. `GAL_ADRESAR` je cesta v počítači (`_aaa\gallery\turnaje\…`), fotky jsou v Cloudflare R2 (bucket `golftour-foto`, klíč `turnaje/…`, WebP max. 1280 px, náhledy 480 px v podsložce `nahled/`) a web je čte na `/foto/turnaje/…` přes `src/worker.ts`. Seznam fotek je v `src/data/galerie.json`; nové fotky se nejdřív nahrají do R2, pak se doplní do seznamu. Úvodní fotka karty v přehledu je hlavní fotka hřiště; hřiště bez galerie má fotku vybranou v `uvodni` u složky v `galerie.json`, jinak první fotku galerie. Galerie bez fotek se vynechá (varování při sestavení). Fotograf: `ccgt_LOOKUP` s `LU_TYPE` = foto a `LU_NUM1` = `GAL_FOTO_ID`, `LU_TXT1` = jméno, `LU_TXT2`, `LU_TXT3` a `LU_TEXT1` = info a kontakt. Ukázka na stránce turnaje se řídí `TURNAJ_GALLERY_ID`.
+
+Redakce článků je na `/redakce/` (není v menu, vyhledávače ji vynechávají). Stránka je statická (`src/pages/redakce/`, `src/redakce/editor.ts`, editor Tiptap), přihlášení a ukládání řeší Worker na `/redakce/api/` (`src/redakce/api.ts`). Ukládá do `ccgt_CLANEK` jen změněné sloupce, koncept má `CLANEK_FLAG` = N. Fotky se zmenší v prohlížeči (max. 1600 px, WebP) a uloží do R2 pod `clanky/rok/`, na webu jsou na `/foto/clanky/…`. Publikování spustí nové sestavení webu a redakce podle `/redakce/stav.json` pozná, kdy je hotové. Starý článek s formátováním, které editor neumí, zůstane beze změny, dokud ho člověk sám nezjednoduší.
+
+Redakce potřebuje tajné proměnné Workeru (Cloudflare: golftour-web → Settings → Variables and Secrets, typ Secret; proměnné buildu Worker nevidí): `EDITOR_HESLO` (aspoň 12 znaků), `DB_USER`, `DB_PASSWORD`, `DEPLOY_HOOK` (adresa ze Settings → Builds → Deploy Hooks, větev main). `DB_HOST`, `DB_PORT` a `DB_NAME` jsou nepovinné. Bez `EDITOR_HESLO` je redakce vypnutá. Místní zkouška: stejné proměnné do `.dev.vars` a `npx wrangler dev`.
 
 Statistiky hřiště počítá `src/lib/statistikaHriste.ts` ze skóre karet a výsledků. Resort s více okruhy (Konopiště, Kácov) má průměry a rekordy pro každý okruh zvlášť, okruh určuje `SCORECARD_PREDEPSANE_KOLO`.
 
