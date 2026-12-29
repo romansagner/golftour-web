@@ -46,7 +46,10 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
     <main id="seznam" class="wrap red-seznam" hidden>
       <div class="red-hlava"><h1>Články</h1><button type="button" class="btn btn-lime" id="novy">Nový článek</button></div>
       <input type="search" id="hledat" placeholder="Hledat podle nadpisu, kategorie nebo tagu" aria-label="Hledat články" />
-      <div id="filtr" class="red-filtr" role="group" aria-label="Stav článku"></div>
+      <div class="red-filtr">
+        <label>Stav<select id="f-stav"></select></label>
+        <label>Kategorie<select id="f-kategorie"></select></label>
+      </div>
       <div id="radky"></div>
       <p class="red-pata"><button type="button" class="red-odkaz" id="kontrola">Vyzkoušet připojení k databázi</button></p>
     </main>
