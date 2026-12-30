@@ -9,6 +9,7 @@ import { data } from '../lib/db';
 import { jeOchranaUdaju, klic } from '../lib/clanky';
 import { tourSerie } from '../lib/homepage';
 import nastaveni from '../data/homepage.json';
+import mereni from '../data/mereni.json';
 const { firma } = kontakt;
 // image = obrázek pro sdílení na sociálních sítích (cesta od kořene webu)
 interface Props { title: string; description?: string; keywords?: string | null; image?: string | null; type?: 'website' | 'article'; }
@@ -165,5 +166,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
         if (r) { otevri(null); r.focus(); } else if (n.classList.contains('open')) { mobil(false); b.focus(); }
       });
     </script>
+    {/* měření návštěvnosti bez cookies (Cloudflare Web Analytics); redakce má vlastní stránku a neměří se */}
+    {mereni.cloudflareToken && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: mereni.cloudflareToken })}></script>}
   </body>
 </html>
