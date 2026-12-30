@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Galerie from '../../components/Galerie.astro';
 import { bezHtml, data, type Clanek } from '../../lib/db';
 import { klic, teloClanku } from '../../lib/clanky';
 import { opravOdkazy } from '../../lib/odkazy';
@@ -31,6 +32,7 @@ const adresa = new URL(c.url, Astro.site).href;
     </div>}
     {c.full && <img class="clanek-full" src={c.full} alt="" />}
     <div class="clanek-body" set:html={telo} />
+    {telo.includes('clanek-galerie') && <Galerie fotky={[]} nazev={c.nadpis} />}
   </article>
 </Base>
 <script>

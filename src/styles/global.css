@@ -1134,6 +1134,12 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-body :is(img[align=left],img[align=right]){max-width:65%}.clanek-body :is(img[align=left],img[align=right]):not([width]){max-width:50%}
 .clanek-body img[align=center]{margin-left:auto;margin-right:auto}
 .clanek-body :is(img[align],img[style*=float])~:is(ul,ol){display:flow-root}
+/* tři a více fotek za sebou = fotogalerie (src/lib/clanky.ts); fotky v původním poměru stran, vlastní popisky */
+.clanek-galerie{margin:20px 0 28px}.clanek-galerie .galerie-mrizka{gap:18px 14px;align-items:start}.clanek-galerie figure{margin:0}
+.clanek-galerie .galerie-mrizka a{aspect-ratio:auto;min-height:60px}.clanek-galerie .galerie-mrizka img{display:block;height:auto;border-radius:0}
+.clanek-galerie figcaption{margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted)}
+.clanek-galerie .galerie-pocet{padding:0 76px;line-height:1.4}.clanek-galerie .galerie-okno>img{max-height:calc(100dvh - 130px)}
+@media (max-width:640px){.clanek-galerie .galerie-okno>img{align-self:start;margin-top:72px;max-height:calc(100dvh - 232px)}.clanek-galerie .galerie-pocet{font-size:14px}}
 .clanek-body a{color:var(--green)}.clanek-body a.btn{margin:4px 8px 4px 0;color:var(--ink)}
 .clanek-body .tabulka{overflow-x:auto}
 @media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}
