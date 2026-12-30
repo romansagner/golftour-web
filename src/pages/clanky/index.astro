@@ -4,9 +4,9 @@ import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import ClanekCard from '../../components/ClanekCard.astro';
 import { data } from '../../lib/db';
-import { klic, unikatni } from '../../lib/clanky';
+import { jeOchranaUdaju, klic, unikatni } from '../../lib/clanky';
 const naStranku = 12; // 3 řady po 4 kartách
-const { clanky } = await data();
+const clanky = (await data()).clanky.filter((c) => !jeOchranaUdaju(c));
 const kategorie = unikatni(clanky.flatMap((c) => c.kategorie ?? []));
 // stejný tag dvakrát u jednoho článku se počítá jednou
 const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(t), t])).values()]));
