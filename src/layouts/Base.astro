@@ -167,6 +167,6 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
       });
     </script>
     {/* měření návštěvnosti bez cookies (Cloudflare Web Analytics); redakce má vlastní stránku a neměří se */}
-    {mereni.cloudflareToken && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: mereni.cloudflareToken })}></script>}
+    {mereni.cloudflareToken && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: mereni.cloudflareToken })}></script>}
   </body>
 </html>
