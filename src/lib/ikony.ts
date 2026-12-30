@@ -51,7 +51,10 @@ export const IKONY = {
   fotak: svg('<path d="M4 7h3.5L9 4.5h6L16.5 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>'),
   listina: svg('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11h.01M11.5 11H16M8 16h.01M11.5 16H16"/>'),
   noviny: svg('<path d="M4 4h13v14.5a2.5 2.5 0 0 0 2.5 2.5H6a2 2 0 0 1-2-2z"/><path d="M17 9h4v9.5a2 2 0 0 1-4 0M7.5 8h6M7.5 12h6M7.5 16h4"/>'),
-  letadlo: svg('<path d="M10.5 13.5 3 11l1.5-1.5 7 .5L16 5.5c1.200-1.200 3-1.800 4-1.5.3 1-.3 2.800-1.5 4L14 12.5l.5 7L13 21z"/><path d="M10.5 13.5 7 17l-3-.5M7 17l.5 3"/>'),
+  letadlo: svg('<path d="M10.5 13.5 3 11l1.5-1.5 7 .5L16 5.5c1.2-1.2 3-1.8 4-1.5.3 1-.3 2.8-1.5 4L14 12.5l.5 7L13 21z"/><path d="M10.5 13.5 7 17l-3-.5M7 17l.5 3"/>'),
+  // tlačítka tour v menu: MAXX a BARCELÓ (MASTERS má pohar, EPIC golfista)
+  diamant: svg('<path d="M6.5 4h11L22 9.5 12 21 2 9.5z"/><path d="M2 9.5h20M9 9.5l3 11.5 3-11.5M6.5 4 9 9.5 12 4l3 5.5L17.5 4"/>'),
+  lahev: svg('<path d="M10 2h4v5.5c0 1.8 2.5 2.7 2.5 5.5V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-7c0-2.8 2.5-3.7 2.5-5.5z"/><path d="M10 5h4M7.5 13.5h9M7.5 18h9"/>'),
   telefon: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
 };
 
