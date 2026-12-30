@@ -68,4 +68,4 @@ Statistiky turnajů na stránce tour (tabulka pod mapou) počítá `src/lib/stat
 
 Tlačítko „Zapojit se“ pro hráče (`src/components/Zapojit.astro`) je u každého turnaje, který ještě neproběhl. Nabízí ČGF server (jen s vyplněným `TURNAJ_CGF_LINK`) a mail; texty, e-mail a předmět mailu jsou v `src/data/zapojeni.json`. Po skončení turnaje zmizí samo. Box Cena na detailu turnaje ukazuje jen `TURNAJ_PRICE_KREDIT` („Poplatek za turnaj“).
 
-Počasí se načítá živě z Open-Meteo podle GPS hřiště, mapa je Google Maps podle GPS.
+Počasí se načítá živě z Open-Meteo podle GPS hřiště (zdroj se mění v `src/lib/pocasi.ts`). Pruh s počasím na homepage ukazuje 5 různých hřišť nejbližších turnajů; mapa je Google Maps podle GPS.
