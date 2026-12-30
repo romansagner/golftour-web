@@ -40,12 +40,13 @@ const skupiny = [
       <p>Za turnaji stojí agentura <a href="/kontakt/">Epicon s.r.o.</a>, která partnerům zajišťuje veškerý servis.</p>
     </div>
     <figure class="p-osoba">
-      <img src={`/img/tym/${roman.foto}`} alt={roman.jmeno} width="275" height="275" />
+      <a href="/kontakt/" title="Kontakt"><img src={`/img/tym/${roman.foto}`} alt={`${roman.jmeno}, kontakt`} width="275" height="275" /></a>
       <figcaption><strong>{roman.jmeno}</strong>{roman.pozice}</figcaption>
     </figure>
     <div class="p-potkate">
       <h2>Koho u nás potkáte</h2>
       <ul class="p-klienti">{klienti.map((k) => <li>{k}</li>)}</ul>
+      <p class="p-potkaji">... a oni potkají vás</p>
     </div>
   </section>
 

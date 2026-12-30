@@ -43,6 +43,15 @@ export const IKONY = {
   // stránka Partner: hrací karta, peníze (bankovka a mince)
   karta: svg('<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 9.5h20M6 15h4M15 15h3"/>'),
   penize: svg('<rect x="2" y="4" width="20" height="11" rx="2"/><circle cx="12" cy="9.5" r="2.6"/><path d="M5.5 9.5h.01M18.5 9.5h.01M4 18h16M6 21h12"/>'),
+  // hlavní menu: klubovna, podání rukou, historie, stupně vítězů, fotoaparát, výsledková listina, noviny, letadlo
+  klub: svg('<path d="M3 21h18M5 21v-9l7-5 7 5v9M10 21v-5h4v5"/><path d="M12 7V2l4 1.5L12 5"/>'),
+  ruce: svg('<path d="M2 6l4-1 5 1.5M22 6l-4-1-4.5 1-5 4.2a1.6 1.6 0 0 0 2.2 2.3L13 11l6 5.2"/><path d="M2 15l3 .5 5.4 4.3a2 2 0 0 0 2.6-.1l5.8-3.6L22 15"/>'),
+  historie: svg('<path d="M3.5 9A9 9 0 1 1 3 12.5"/><path d="M3 4v5h5M12 7.5V12l3 2"/>'),
+  stupne: svg('<path d="M9 21V8h6v13M9 13H3v8h18v-5h-6"/><path d="M12 2v2.5"/>'),
+  fotak: svg('<path d="M4 7h3.5L9 4.5h6L16.5 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>'),
+  listina: svg('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11h.01M11.5 11H16M8 16h.01M11.5 16H16"/>'),
+  noviny: svg('<path d="M4 4h13v14.5a2.5 2.5 0 0 0 2.5 2.5H6a2 2 0 0 1-2-2z"/><path d="M17 9h4v9.5a2 2 0 0 1-4 0M7.5 8h6M7.5 12h6M7.5 16h4"/>'),
+  letadlo: svg('<path d="M10.5 13.5 3 11l1.5-1.5 7 .5L16 5.5c1.200-1.200 3-1.800 4-1.5.3 1-.3 2.800-1.5 4L14 12.5l.5 7L13 21z"/><path d="M10.5 13.5 7 17l-3-.5M7 17l.5 3"/>'),
   telefon: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
 };
 

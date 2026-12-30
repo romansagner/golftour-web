@@ -1,12 +1,13 @@
 ---
 // Počasí živě podle GPS (zdroj: src/lib/pocasi.ts). Na datum turnaje jen pokud je do 14 dnů, jinak aktuální předpověď.
-interface Props { lat: number; lng: number; datum?: string; }
-const { lat, lng, datum } = Astro.props;
+// obloha = pozadí přechází od zelené země dole do světle modré oblohy nahoře (stránka hřiště)
+interface Props { lat: number; lng: number; datum?: string; obloha?: boolean; }
+const { lat, lng, datum, obloha = false } = Astro.props;
 ---
-<div class="card box weather" data-pocasi data-lat={lat} data-lng={lng} data-datum={datum ?? ''}>
+<div class:list={['card box weather', { 'weather-obloha': obloha }]} data-pocasi data-lat={lat} data-lng={lng} data-datum={datum ?? ''}>
   <h2>Počasí</h2>
   <div class="weather-now"><span class="weather-ico" data-ico aria-hidden="true"></span><div class="temp" data-temp>–</div></div>
-  <div data-popis style="color:#D7E5DC;font-size:14px">Načítám předpověď…</div>
+  <div class="weather-popis" data-popis>Načítám předpověď…</div>
   <div class="days" data-dny></div>
 </div>
 <script>
@@ -23,7 +24,7 @@ const { lat, lng, datum } = Astro.props;
         el.querySelector('[data-ico]')!.innerHTML = ico;
         el.querySelector('[data-temp]')!.textContent = `${temp} °C`;
         el.querySelector('[data-popis]')!.textContent = popis;
-        el.querySelector('[data-dny]')!.innerHTML = dny.slice(0, 6).map((x) => `<div class="den"><span>${DNY[new Date(x.datum).getDay()]} ${Number(x.datum.slice(8))}.</span><span class="day-ico">${ikonaPocasi(x.kod)}</span><strong style="color:#fff">${x.max}°</strong></div>`).join('');
+        el.querySelector('[data-dny]')!.innerHTML = dny.slice(0, 6).map((x) => `<div class="den"><span>${DNY[new Date(x.datum).getDay()]} ${Number(x.datum.slice(8))}.</span><span class="day-ico">${ikonaPocasi(x.kod)}</span><strong>${x.max}°</strong></div>`).join('');
       })
       .catch(() => { el.querySelector('[data-popis]')!.textContent = 'Předpověď se nepodařilo načíst.'; });
   }
