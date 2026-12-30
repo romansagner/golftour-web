@@ -18,6 +18,8 @@ export interface Zebricek { typ: 'TURNAJE' | 'TOP' | 'HRISTE' | 'SUMA' | 'JAMKY'
 // Organizátoři (GOLFER_ID) se o celoroční vítězství neucházejí: v žebříčcích zůstávají se svými body, ale bez pořadí,
 // a číslování je přeskočí (rozhodnutí Romana 26. 12. 2026): Ságner Roman, Kratochvíl Matyáš, Kratochvíl Martin
 const ORGANIZATORI = new Set([5602, 128444, 60030]);
+/** Ročníky, ve kterých organizátoři hráli v pořadí (původní žebříčky 2025, vítěz BARCELÓ 2025 = Kratochvíl Matyáš) */
+const ORGANIZATORI_V_PORADI = new Set([2025]);
 
 /** Neodehraná jamka v eklektiku: stejná hodnota jako ve sloupcích SCORECARD_RELRAN_x */
 export const NEODEHRANO = 9;
@@ -153,7 +155,7 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
     return 0;
   };
   radky.sort((a, b) => porovnej(a, b) || a.hrac.prijmeniJmeno.localeCompare(b.hrac.prijmeniJmeno, 'cs'));
-  const poradove = radky.filter((r) => !ORGANIZATORI.has(r.hrac.GOLFER_ID));
+  const poradove = radky.filter((r) => ORGANIZATORI_V_PORADI.has(s.ROK) || !ORGANIZATORI.has(r.hrac.GOLFER_ID));
   poradove.forEach((r, i) => { r.poradi = i && porovnej(poradove[i - 1], r) === 0 ? poradove[i - 1].poradi : i + 1; });
 
   const misto = (t: Turnaj) => t.hriste?.kratce ?? t.NAZEV;
