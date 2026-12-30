@@ -681,9 +681,10 @@ table.karta .v-dbogey,table.karta .v-tbogey,table.karta .v-ostatni{background:co
 @media (max-width:640px){.staty-soucty div:last-child{grid-column:1/-1}}
 
 /* soutěže: karta v přehledu, záhlaví s celým obrázkem, žebříček */
-.soutez-card .tour-card-head strong{font-size:22px;line-height:1.2}
-.soutez-card .tour-card-cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.7))}
-.soutez-card .soutez-card-nazev{position:absolute;z-index:1;left:24px;right:24px;bottom:16px;font-size:clamp(28px,2.6vw,34px);font-weight:700;line-height:1.05;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55);overflow-wrap:break-word}
+.soutez-card .tour-card-head{gap:6px}
+.soutez-card .soutez-card-nazev{font-size:clamp(28px,2.6vw,34px);font-weight:700;line-height:1.05;max-width:100%;overflow-wrap:break-word}
+.soutez-card .soutez-card-nazev2{font-size:20px;line-height:1.2}
+.soutez-card .soutez-card-rok{position:absolute;z-index:1;left:16px;top:16px;background:var(--c);color:var(--fc,#fff);box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .soutez-card-foto{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line)}
 .soutez-slider{position:absolute;top:0;right:0;z-index:0;height:100%;width:auto;max-width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%);mask-image:linear-gradient(90deg,transparent,#000 16%)}
 .soutez-hero-foto .wrap>*{max-width:42%}
