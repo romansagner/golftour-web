@@ -7,13 +7,13 @@ const n = s.turnaje.length;
 <a class="card tour-card soutez-card" href={s.url} style={`--c:${s.bg};--fc:${s.fg};--c2:${s.bg2}`} data-rok={s.ROK}>
   <span class="tour-card-cover">
     {s.cover ? <img src={s.cover} alt="" loading="lazy" decoding="async" /> : <span class="tour-card-cover-text" aria-hidden="true">{s.ROK}</span>}
+    <strong class="soutez-card-nazev">{s.nazev1}</strong>
   </span>
   <span class="tour-card-head">
     <span class="pill">{s.ROK}</span>
-    <strong>{s.NAZEV}</strong>
+    {s.nazev2 && <strong>{s.nazev2}</strong>}
   </span>
   <span class="tour-card-body">
-    {s.POPIS && <span class="soutez-card-popis">{s.POPIS}</span>}
     {s.vitez && <span class="tour-vitez"><img class="soutez-card-foto" src={s.vitez.foto} alt="" width="44" height="44" loading="lazy" /><span><span class="muted">Vítěz soutěže</span><strong>{s.vitez.jmeno}</strong></span></span>}
     <span class="more">{n} {n === 1 ? 'turnaj' : n >= 2 && n <= 4 ? 'turnaje' : 'turnajů'} · žebříček →</span>
   </span>

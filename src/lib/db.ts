@@ -53,7 +53,9 @@ export interface Skorekarta { turnaj: Turnaj; ODPALISTE: string | null; HCP_PRED
   /** celý řádek ccgt_SCORECARD bez předpony (pro vzorce soutěží) */
   radek: Record<string, unknown>; }
 /** Soutěž (celoroční žebříček) nad jednou nebo více tour, ccgt_SOUTEZ. Výpočet žebříčku je v soutez.ts. */
-export interface Soutez { SOUTEZ_ID: number; NAZEV: string; ROK: number; POPIS: string | null; FUNKCE: string | null;
+export interface Soutez { SOUTEZ_ID: number;
+  /** celý název = SOUTEZ_NAZEV + SOUTEZ_NAZEV_2; na kartě v přehledu jsou obě části zvlášť */
+  NAZEV: string; nazev1: string; nazev2: string | null; ROK: number; POPIS: string | null; FUNKCE: string | null;
   /** pravidlo pro shodu bodů z konce SOUTEZ_FUNKCE („…v případě shody bodů, řaď dle hcp hráčů vzestupně“): nižší / vyšší HCP první; null = lepší nejlepší výsledek */
   shodaHcp: 'ASC' | 'DESC' | null; SORT: string | null; SLOUPCE: string | null; TOP_N: number; POCET_CEN: number; CENA: string | null; slug: string; url: string;
   /** obrázky z SOUTEZ_LOGO a SOUTEZ_SLIDER ve složce public/img/ */
@@ -590,7 +592,8 @@ async function load() {
     const souteze = s0.map(bezPrefixu('SOUTEZ')).filter(jeY).sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SOUTEZ_ID) - Number(b.SOUTEZ_ID)).map((r): Soutez => {
       const ids = String(r.TOUR_IDS ?? '').split(/[,;\s]+/).map(Number).filter(Boolean);
       const toury = ids.flatMap((id) => tById.get(id) ?? []);
-      const nazev = String(r.NAZEV ?? '').trim() || `Soutěž ${r.SOUTEZ_ID}`;
+      const nazev1 = String(r.NAZEV ?? '').trim() || `Soutěž ${r.SOUTEZ_ID}`, nazev2 = txt(r.NAZEV_2);
+      const nazev = [nazev1, nazev2].filter(Boolean).join(' ');
       const [bg, bg2, fg] = String(r.COLORS ?? '').split(';').map(barva);
       const hlavni = bg ?? toury[0]?.bg ?? '#1E5A3F';
       // za vzorcem může být slovy pravidlo pro shodu bodů
@@ -601,7 +604,7 @@ async function load() {
       const slug = slugify(nazev.replace(/\b(19|20)\d{2}\b/g, ' ')) || `soutez-${r.SOUTEZ_ID}`;
       const rok = Number(r.ROK) || toury[0]?.ROK || 0;
       return {
-        SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(funkce), shodaHcp: /hcp|handicap/i.test(shoda) ? (/sestup/i.test(shoda) ? 'DESC' : 'ASC') : null, SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
+        SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, nazev1, nazev2, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(funkce), shodaHcp: /hcp|handicap/i.test(shoda) ? (/sestup/i.test(shoda) ? 'DESC' : 'ASC') : null, SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
         slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? textNa(hlavni),
         toury, turnaje: turnaje.filter((t) => t.soutezTourIds.some((id) => ids.includes(id))),
         vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_GOLFER_ID, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.soutezTourIds.some((id) => ids.includes(id)))),
