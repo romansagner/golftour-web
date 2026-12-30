@@ -1,0 +1,6 @@
+---
+// Tlačítko „Zapojit se“ pro firmy (menu, stránka tour): vede na registraci na stránce Partner. Pro hráče u turnajů je Zapojit.astro.
+import { IKONY } from '../lib/ikony';
+interface Props { class?: string; }
+---
+<a class:list={['btn btn-lime btn-ikona', Astro.props.class]} href="/partner/#registrace"><Fragment set:html={IKONY.plus} />Zapojit se</a>

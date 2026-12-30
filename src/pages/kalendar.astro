@@ -68,6 +68,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
       </label>
       <button type="reset" class="f-reset">Zrušit filtry</button>
     </form>
+    <p class="kal-zobrazeno" id="pocet" aria-live="polite">Počet zobrazených turnajů: <strong>{turnaje.filter((t) => konec(t) >= today).length}</strong></p>
     <div class="cal-list" id="list">
       {[...mesice].map(([k, list]) => (
         <section class="cal-month" data-month={k}>
@@ -113,6 +114,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
           </select>
         </label>
       </form>
+      <p class="kal-zobrazeno" id="km-pocet" aria-live="polite">Počet zobrazených turnajů: <strong></strong></p>
       <div id="km-mesice"></div>
     </div>
     <script type="application/json" id="kal-data" set:html={kalJson} />
@@ -139,9 +141,10 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
   });
 
   const matice = document.getElementById('matice')!;
+  const pocet = document.getElementById('pocet')!;
   function render() {
     const kal = tab === 'kalendar';
-    matice.hidden = !kal; list.hidden = kal; form.hidden = kal;
+    matice.hidden = !kal; list.hidden = kal; form.hidden = kal; pocet.hidden = kal;
     if (kal) { document.getElementById('empty')!.hidden = true; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); renderKal(); return; }
     const f = new FormData(form);
     const rok = tab === 'minule' ? String(f.get('rok') ?? '') : '';
@@ -154,6 +157,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
       r.hidden = !ok;
       if (ok) vidno++;
     }
+    pocet.querySelector('strong')!.textContent = String(vidno);
     list.querySelectorAll<HTMLElement>('.cal-month').forEach((m) => { m.hidden = !m.querySelector('.cal-row:not([hidden])'); });
     list.classList.toggle('reverse', tab === 'minule');
     fRok.hidden = tab !== 'minule';
@@ -194,6 +198,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
     }
     const mesice = mesic ? [mesic] : MES.map((_, i) => i + 1);
     let html = '';
+    const zobrazene = new Set<KT>(); // vícedenní turnaj se počítá jednou
     for (const m of mesice) {
       const prvni = Date.UTC(rok, m - 1, 1);
       const posledni = Date.UTC(rok, m, 0);
@@ -206,6 +211,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
           const mimo = d < prvni || d > posledni;
           const cls = ['km-den', mimo && 'mimo', i >= 5 && 'vikend', k === today && 'dnes'].filter(Boolean).join(' ');
           const vDen = mimo ? [] : podleDne.get(k) ?? [];
+          vDen.forEach(({ t }) => zobrazene.add(t));
           const tt = vDen.map(({ t, tour }, j) => {
             const popis = [t.nazev, t.hriste].filter(Boolean).join(' – ');
             const logo = t.logo ? `<span class="km-logo"><img src="${esc(t.logo)}" alt="" loading="lazy" decoding="async"></span>` : '<span class="km-logo km-logo-prazdne" aria-hidden="true">⛳</span>';
@@ -218,6 +224,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
       html += `<section class="km-mesic"><h2>${MES[m - 1]} ${rok}</h2><div class="km-wrap"><table class="km-tab"><thead><tr>${DNY.map((x, i) => `<th${i >= 5 ? ' class="vikend"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${radky}</tbody></table></div></section>`;
     }
     kalBox.innerHTML = html;
+    document.querySelector('#km-pocet strong')!.textContent = String(zobrazene.size);
   }
   // Tour se vybírá roletou nebo rychlým tlačítkem; volba platí pro seznam i maticový kalendář
   const tourSel = [form, kalForm].map((f) => f.elements.namedItem('group') as HTMLSelectElement);

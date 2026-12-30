@@ -21,7 +21,7 @@ export interface DataRekordu { rekordy: RekordDef[];
 export type Filtry = Partial<Record<KlicFiltru, string>>;
 export interface Radek { popis: string; hodnota: string; }
 
-export const NA_STRANKU = 15;
+export const NA_STRANKU = 10;
 /** Klíč součtu ran proti paru k hodnotě PARY („suma (počet)“) */
 export const PARY = 'PARY', PARY_SUMA = 'PARY_SUMA';
 

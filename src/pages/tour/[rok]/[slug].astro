@@ -3,6 +3,7 @@ import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
 import PartneriTour from '../../../components/PartneriTour.astro';
+import ZapojitFirma from '../../../components/ZapojitFirma.astro';
 import Zapojit from '../../../components/Zapojit.astro';
 import TourStatistika from '../../../components/TourStatistika.astro';
 import Zalozky from '../../../components/Zalozky.astro';
@@ -123,6 +124,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         {finaliste && <div class="price-row"><span class="muted">Počet finalistů</span><strong>{finaliste}</strong></div>}
         {!tour.vitez && <div class="price-row"><span class="muted">Vítěz</span><strong>–</strong></div>}
       </div>
+      <ZapojitFirma class="tour-zapojit" />
       {finaliste && (
         <div class="card box finale-box">
           <span class="finale-ico" set:html={IKONY.pohar} />
@@ -159,6 +161,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
     {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
     {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
   </div>
+  <div class="wrap tour-zapojit-dole"><ZapojitFirma class="tour-zapojit" /></div>
   <PartneriTour partneri={partneriTour} />
 </Base>
 <script>

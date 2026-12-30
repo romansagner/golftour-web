@@ -3,6 +3,8 @@ import '../styles/global.css';
 import Socialni from '../components/Socialni.astro';
 import kontakt from '../data/kontakt.json';
 import { tel, telHref } from '../lib/telefon';
+import { IKONY } from '../lib/ikony';
+import ZapojitFirma from '../components/ZapojitFirma.astro';
 import { data } from '../lib/db';
 import { tourSerie } from '../lib/homepage';
 import nastaveni from '../data/homepage.json';
@@ -14,34 +16,32 @@ const fullTitle = title === 'GolfTour.cz' ? 'GolfTour.cz – golfové tour a tur
 const path = Astro.url.pathname;
 // Hlavní menu: nejvýš 2 úrovně. Položka s klíčem se rozbaluje, "sekce" = cesty, pod kterými je položka zvýrazněná.
 // Nová sekce se přidá, až bude mít svou stránku.
-type Odkaz = { href: string; label: string; popis?: string };
+type Odkaz = { href: string; label: string; ikona: string; popis?: string };
 type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky' | 'klub'; odkazy?: Odkaz[] };
 const { rokOd, rokSezony, serie } = nastaveni;
 const { tours, rekordy, clanky } = await data();
 const toury = tourSerie(tours, serie, rokSezony);
-const travel = { href: 'https://www.epictravel.cz/', label: 'Epic Travel', popis: 'Golfové zájezdy', sekce: [] };
+const travel = { href: 'https://www.epictravel.cz/', label: 'Epic Travel', ikona: IKONY.letadlo, popis: 'Golfové zájezdy', sekce: [] };
 const menu: Polozka[] = [
-  { href: '/kalendar/', label: 'Kalendář', sekce: ['/kalendar/', '/turnaj/'] },
-  { href: '/tour/', label: 'Tour', sekce: ['/tour/'], klic: 'tour', odkazy: [
-    { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}` },
+  { href: '/kalendar/', label: 'Kalendář', ikona: IKONY.kalendar, sekce: ['/kalendar/', '/turnaj/'] },
+  { href: '/tour/', label: 'Tour', ikona: IKONY.golfista, sekce: ['/tour/'], klic: 'tour', odkazy: [
+    { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}`, ikona: IKONY.historie },
   ] },
-  { href: '/soutez/', label: 'Výsledky', sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/'], klic: 'vysledky', odkazy: [
-    { href: '/soutez/', label: 'Žebříčky a soutěže', popis: 'Průběžné pořadí celé sezóny' },
-    ...(rekordy.length ? [{ href: '/rekordy/', label: 'Rekordy', popis: 'Nejlepší výkony v historii' }] : []),
-    { href: '/galerie/', label: 'Fotogalerie', popis: 'Fotky z turnajů' },
-    { href: '/kalendar/#minule', label: 'Výsledky turnajů', popis: `Odehrané turnaje od roku ${rokOd}` },
-    { href: '/hrac/', label: 'Hráči', popis: 'Profily, statistiky, historie' },
+  { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar, sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/'], klic: 'vysledky', odkazy: [
+    { href: '/soutez/', label: 'Žebříčky a soutěže', ikona: IKONY.stupne, popis: 'Průběžné pořadí celé sezóny' },
+    ...(rekordy.length ? [{ href: '/rekordy/', label: 'Rekordy', ikona: IKONY.medaile, popis: 'Nejlepší výkony v historii' }] : []),
+    { href: '/galerie/', label: 'Fotogalerie', ikona: IKONY.fotak, popis: 'Fotky z turnajů' },
+    { href: '/kalendar/#minule', label: 'Výsledky turnajů', ikona: IKONY.listina, popis: `Odehrané turnaje od roku ${rokOd}` },
+    { href: '/hrac/', label: 'Hráči', ikona: IKONY.hraci, popis: 'Profily, statistiky, historie' },
   ] },
-  { href: '/hriste/', label: 'Hřiště', sekce: ['/hriste/'] },
-  ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [
-    { href: '/clanky/', label: 'Články', popis: 'Novinky a zprávy z turnajů' },
+  { href: '/hriste/', label: 'Hřiště', ikona: IKONY.jamka, sekce: ['/hriste/'] },
+  ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', ikona: IKONY.klub, sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [
+    { href: '/clanky/', label: 'Články', ikona: IKONY.noviny, popis: 'Novinky a zprávy z turnajů' },
     travel,
   ] }] : [travel]),
-  { href: '/partner/', label: 'Partner', sekce: ['/partner/'] },
-  { href: '/kontakt/', label: 'Kontakt', sekce: ['/kontakt/'] },
+  { href: '/partner/', label: 'Partner', ikona: IKONY.ruce, sekce: ['/partner/'] },
+  { href: '/kontakt/', label: 'Kontakt', ikona: IKONY.mail, sekce: ['/kontakt/'] },
 ];
-// tlačítko vpravo: zapojení firem, vede na registraci na stránce Partner
-const zapojitSe = '/partner/#registrace';
 const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
 // patička: všechny stránky v jedné úrovni
 const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
@@ -82,24 +82,24 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           {menu.map((p) => p.klic ? (
             <div class="nav-skupina">
               <button type="button" class:list={['nav-rozbal', { aktivni: vSekci(p) }]} aria-expanded="false" aria-controls={`menu-${p.klic}`}>
-                {p.label}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+                <Fragment set:html={p.ikona} />{p.label}<svg class="nav-sipka" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
               </button>
               <div class={`nav-panel nav-panel-${p.klic}`} id={`menu-${p.klic}`} hidden>
                 {p.klic === 'tour' && toury.length > 0 && <>
                   <strong>Golf Tour {rokSezony}</strong>
-                  <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}>{t.kod}</a>)}</div>
+                  <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}><Fragment set:html={IKONY.micek} />{t.kod}</a>)}</div>
                 </>}
                 <div class="nav-odkazy">
-                  {p.odkazy!.map((o) => <a href={o.href} {...ext(o.href)} aria-current={path === o.href ? 'page' : undefined}>{o.label}{o.popis && <small>{o.popis}</small>}</a>)}
+                  {p.odkazy!.map((o) => <a href={o.href} {...ext(o.href)} aria-current={path === o.href ? 'page' : undefined}><Fragment set:html={o.ikona} /><span>{o.label}{o.popis && <small>{o.popis}</small>}</span></a>)}
                 </div>
               </div>
             </div>
           ) : (
-            <a class="nav-odkaz" href={p.href} {...ext(p.href)} aria-current={path === p.href ? 'page' : vSekci(p) ? 'true' : undefined}>{p.label}{p.href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>
+            <a class="nav-odkaz" href={p.href} {...ext(p.href)} aria-current={path === p.href ? 'page' : vSekci(p) ? 'true' : undefined}><Fragment set:html={p.ikona} />{p.label}{p.href.startsWith('http') && <span aria-hidden="true" style="font-size:.8em;margin-left:4px">↗</span>}</a>
           ))}
-          <a class="btn btn-lime nav-cta" href={zapojitSe}>Zapojit se</a>
+          <ZapojitFirma class="nav-cta" />
         </nav>
-        <a class="btn btn-lime header-cta" href={zapojitSe}>Zapojit se</a>
+        <ZapojitFirma class="header-cta" />
       </div>
     </header>
     <slot />
