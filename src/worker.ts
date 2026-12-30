@@ -1,7 +1,9 @@
 // Cloudflare Worker: fotky galerií turnajů z úložiště R2 (bucket golftour-foto) na adrese /foto/<cesta v bucketu>.
 // Druhá část je redakce článků na /redakce/api/ (src/redakce/api.ts).
+// Adresy starého webu (/index.php/…, /images/…) přesměrovává src/stareAdresy.ts.
 // Všechno ostatní jsou statické soubory z ./dist, Worker se pro ně nespouští (wrangler.jsonc, run_worker_first).
 import { API, naplanovane, redakceApi, type RedakceEnv } from './redakce/api';
+import { jeStara, novaAdresa, type Mapa } from './stareAdresy';
 
 interface Objekt { httpEtag: string; writeHttpMetadata(h: Headers): void; body?: ReadableStream; }
 interface Env extends RedakceEnv {
@@ -14,6 +16,11 @@ export default {
   async fetch(req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname.startsWith(API)) return redakceApi(req, env, url);
+    if (jeStara(url.pathname)) {
+      const mapa = await (await env.ASSETS.fetch(new Request(`${url.origin}/stare-adresy.json`))).json() as Mapa;
+      const nova = novaAdresa(url, mapa);
+      return new Response(null, { status: nova.status, headers: { Location: nova.url } });
+    }
     if (!url.pathname.startsWith(CESTA)) return env.ASSETS.fetch(req);
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 
