@@ -153,6 +153,13 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
           <label class="red-pole"><span>Kategorie</span><input type="text" id="kategorie" list="kategorie-vyber" maxlength="200" autocomplete="off" /><datalist id="kategorie-vyber"></datalist></label>
           <div class="red-pole"><span id="tagy-popis">Tagy</span><div id="tagy" class="red-tagy" role="group" aria-labelledby="tagy-popis"></div><input type="text" id="tag-novy" placeholder="Nový tag a Enter" aria-label="Nový tag" maxlength="60" /></div>
           <label class="red-pole"><span>Autor</span><input type="text" id="autor" maxlength="100" /></label>
+          <fieldset class="red-pole red-volby"><legend>Zobrazit u článku</legend>
+            {[['SHOW_DATUM', 'Datum a čas'], ['SHOW_AUTOR', 'Autor'], ['SHOW_FB', 'Sdílet na Facebooku'], ['SHOW_ODKAZ', 'Kopírovat odkaz'], ['SHOW_KATEGORIE', 'Kategorie'], ['SHOW_TAGS', 'Tagy']].map(([p, t]) => <label><input type="checkbox" data-priznak={p} checked />{t}</label>)}
+          </fieldset>
+          <fieldset class="red-pole red-volby"><legend>Featured</legend>
+            <label><input type="checkbox" data-priznak="FEATURED" checked />V novinkách na homepage a v sekci Články</label>
+            <small>Bez zaškrtnutí se článek otevře jen přes přímý odkaz, např. z menu nebo z jiného článku.</small>
+          </fieldset>
           <label class="red-pole"><span>Popis pro Google (nepovinný)</span><textarea id="popis" rows="3" maxlength="300"></textarea><small>Prázdný = použije se začátek článku.</small></label>
           <label class="red-pole"><span>Klíčová slova (nepovinná)</span><textarea id="klicova" rows="3" maxlength="500"></textarea><small>Odděluj čárkou, např. golf, turnaj, Konopiště.</small></label>
         </aside>
@@ -161,7 +168,7 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
 
     <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">
       <div class="red-nahled-lista"><span>Náhled článku</span><button type="button" class="btn btn-lime" id="nahled-zavrit">Zpět k úpravám</button></div>
-      <article class="wrap clanek"><h1 id="n-nadpis"></h1><div class="clanek-meta"><span id="n-datum"><Fragment set:html={IKONY.kalendar} /><span></span></span><span id="n-autor"><Fragment set:html={IKONY.autor} /><span></span></span></div><div class="clanek-stitky" id="n-stitky"></div><img class="clanek-full" id="n-full" alt="" hidden /><div class="clanek-body" id="n-text"></div></article>
+      <article class="wrap clanek"><h1 id="n-nadpis"></h1><div class="clanek-meta"><span id="n-datum"><Fragment set:html={IKONY.kalendar} /><span></span></span><span id="n-autor"><Fragment set:html={IKONY.autor} /><span></span></span><span id="n-fb"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</span><span id="n-kopirovat"><Fragment set:html={IKONY.odkaz} />Kopírovat odkaz</span></div><div class="clanek-stitky" id="n-stitky"></div><img class="clanek-full" id="n-full" alt="" hidden /><div class="clanek-body" id="n-text"></div></article>
     </dialog>
     <dialog id="prihlaseni" class="red-prihlaseni" aria-labelledby="p-nadpis">
       <form id="p-form"><h1 id="p-nadpis">Redakce GolfTour.cz</h1>

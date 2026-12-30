@@ -90,3 +90,5 @@
   .red-lista{padding:0 16px}.red-lista .red-akce{gap:16px}
 }
 @media (max-width:640px){.red-radek{grid-template-columns:1fr auto 36px}.red-radek .n{grid-column:1/-1}.red .red-btn,.red .btn{padding-left:16px;padding-right:16px}}
+.red-volby{margin:0;padding:0;border:0}.red-volby legend{margin-bottom:4px;padding:0;font-size:14px;font-weight:600}
+.red-volby label{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}.red .red-volby input{flex:none;width:20px;min-height:0;height:20px;margin:0;accent-color:var(--green);cursor:pointer}

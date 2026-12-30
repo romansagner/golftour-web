@@ -6,7 +6,7 @@ interface Props { c: Clanek; hidden?: boolean; }
 const { c, hidden = false } = Astro.props;
 const foto = c.intro ?? c.full;
 ---
-<a class="card clanek-card" href={c.url} hidden={hidden} data-kategorie={klic(c.kategorie ?? '')} data-tagy={c.tagy.map(klic).join(' ')}>
+<a class="card clanek-card" href={c.url} hidden={hidden} data-rok={c.datum?.slice(0, 4)} data-kategorie={klic(c.kategorie ?? '')} data-tagy={c.tagy.map(klic).join(' ')}>
   <span class="clanek-foto">{foto ? <img src={foto} alt="" loading="lazy" decoding="async" /> : <img class="bez" src="/img/GT_logo_no1tig_flat___white_fafafa.png" alt="" loading="lazy" />}</span>
   <span class="clanek-text"><strong>{c.nadpis}</strong><span class="clanek-vice">Více →</span></span>
 </a>

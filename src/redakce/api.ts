@@ -63,12 +63,15 @@ function chybaDb(e: unknown): Chyba {
   if (kod === 'ER_ACCESS_DENIED_ERROR') return new Chyba(502, 'Databáze odmítla přihlášení. Zkontroluj DB_USER a DB_PASSWORD v Cloudflare.');
   if (/ER_(TABLEACCESS|DBACCESS|COLUMNACCESS|SPECIFIC_ACCESS)_DENIED/.test(kod)) return new Chyba(502, 'Databázový uživatel nemá právo zapisovat do tabulky ccgt_CLANEK.');
   if (kod === 'ER_NO_SUCH_TABLE') return new Chyba(502, 'V databázi chybí tabulka ccgt_CLANEK.');
+  if (kod === 'ER_BAD_FIELD_ERROR') return new Chyba(502, 'V databázi chybí nové sloupce pro zobrazení článku. Spusť v ní jednou skript 61_clanek_zobrazeni.sql.');
   if (/^ER_/.test(kod)) return new Chyba(502, `Databáze článek nepřijala (${kod}).`);
   return new Chyba(502, `K databázi se nepodařilo připojit${kod ? ` (${kod})` : ''}. Zkus to za chvíli znovu.`);
 }
 
 // ---- články ----
-const POLE = ['FLAG', 'DATUM', 'AUTOR', 'KATEGORIE', 'NADPIS', 'BODY', 'TAGS', 'INTRO_IMG', 'FULL_IMG', 'META_DESC', 'KEYWORDS'] as const;
+/** Y/N ze skriptu 61: co se u článku na webu ukazuje a jestli je v novinkách a přehledu článků (FEATURED) */
+const PRIZNAKY = ['SHOW_DATUM', 'SHOW_AUTOR', 'SHOW_FB', 'SHOW_ODKAZ', 'SHOW_KATEGORIE', 'SHOW_TAGS', 'FEATURED'] as const;
+const POLE = ['FLAG', 'DATUM', 'AUTOR', 'KATEGORIE', 'NADPIS', 'BODY', 'TAGS', 'INTRO_IMG', 'FULL_IMG', 'META_DESC', 'KEYWORDS', ...PRIZNAKY] as const;
 const DELKY: Partial<Record<(typeof POLE)[number], [number, string]>> = { AUTOR: [100, 'Autor'], KATEGORIE: [200, 'Kategorie'], NADPIS: [255, 'Nadpis'], TAGS: [255, 'Tagy dohromady'], INTRO_IMG: [255, 'Adresa fotky'], FULL_IMG: [255, 'Adresa fotky'], META_DESC: [2000, 'Popis pro Google'], KEYWORDS: [2000, 'Klíčová slova'] };
 
 /** Ověří a připraví sloupce k uložení; co v požadavku není, se v databázi nemění. */
@@ -84,6 +87,7 @@ function sloupce(vstup: Record<string, unknown>): Record<string, string | null> 
   }
   if ('NADPIS' in s && !s.NADPIS) throw new Chyba(400, 'Vyplň nadpis.');
   if ('FLAG' in s && !['Y', 'N', 'K'].includes(s.FLAG ?? '')) throw new Chyba(400, 'Neplatný stav článku.');
+  for (const p of PRIZNAKY) if (p in s && s[p] !== 'Y' && s[p] !== 'N') throw new Chyba(400, `Neplatná hodnota pole ${p}.`);
   if (s.DATUM && (!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(s.DATUM) || Number.isNaN(Date.parse(s.DATUM.replace(' ', 'T'))))) throw new Chyba(400, 'Neplatné datum nebo čas.');
   return s;
 }
@@ -144,7 +148,7 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
   // zkouška nastavení: práva se ověří příkazy, které nezmění žádný řádek
   if (cesta === 'kontrola' && m === 'GET') {
     const db = await sDb(env, async (c) => {
-      await c.query('SELECT CLANEK_ID FROM ccgt_CLANEK LIMIT 1');
+      await c.query('SELECT CLANEK_ID, CLANEK_FEATURED FROM ccgt_CLANEK LIMIT 1');
       await c.query("UPDATE ccgt_CLANEK SET CLANEK_FLAG = 'N' WHERE 1 = 0");
       await c.query('INSERT INTO ccgt_CLANEK (CLANEK_NADPIS) SELECT CLANEK_NADPIS FROM ccgt_CLANEK WHERE 1 = 0');
       return null;
@@ -158,7 +162,7 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
   }
   const id = cesta.match(/^clanky\/(\d{1,9})$/)?.[1];
   if (id && m === 'GET') {
-    const r = await sDb(env, async (c) => (await c.query(`SELECT CLANEK_ID, ${POLE.map((p) => `CLANEK_${p}`).join(', ')} FROM ccgt_CLANEK WHERE CLANEK_ID = ?`, [Number(id)]))[0] as unknown[]);
+    const r = await sDb(env, async (c) => (await c.query('SELECT * FROM ccgt_CLANEK WHERE CLANEK_ID = ?', [Number(id)]))[0] as unknown[]);
     if (!r.length) throw new Chyba(404, 'Článek v databázi není.');
     return json({ clanek: r[0] });
   }

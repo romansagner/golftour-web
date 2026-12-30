@@ -9,6 +9,9 @@ export const klic = (s: string) => slugify(s);
 /** Článek „Ochrana osobních údajů“ se pozná podle nadpisu. Odkazuje na něj zápatí, mezi novinkami a v přehledu článků není. */
 export const jeOchranaUdaju = (c: Clanek) => slugify(c.nadpis) === 'ochrana-osobnich-udaju';
 
+/** Je článek v novinkách na homepage a v přehledu článků? */
+export const jeVPrehledu = (c: Clanek) => c.vPrehledu && !jeOchranaUdaju(c);
+
 /** Unikátní hodnoty podle klíče s počtem článků, podle abecedy (zobrazí se první nalezený zápis) */
 export function unikatni(hodnoty: string[]): { klic: string; nazev: string; pocet: number }[] {
   const m = new Map<string, { klic: string; nazev: string; pocet: number }>();

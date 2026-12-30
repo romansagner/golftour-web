@@ -1103,7 +1103,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanky-filtry{margin:32px 0 28px;display:grid;gap:18px}
 .tagy{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:15px}
 .tagy a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none;font-weight:500;color:var(--green)}
-.tagy a:hover{text-decoration:underline}
+.tagy a:hover{text-decoration:underline}.tagy a.nic{opacity:.4}.clanky-filtry .filterbar{margin:0}@media (min-width:641px){.clanky-filtry .filterbar{flex-flow:row nowrap;align-items:flex-end;gap:20px}.clanky-filtry .filterbar>label{flex:none}}.clanky-filtry .chips label{color:var(--ink)}
 .tagy a[aria-current]{padding:0 12px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:600}
 .clanek{max-width:1000px;padding-top:44px;padding-bottom:72px}
 .clanek .crumbs{margin-bottom:16px}.clanek .crumbs a{color:var(--green)}
