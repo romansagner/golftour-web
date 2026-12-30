@@ -20,7 +20,7 @@ const pravidla = z ? popisBodu(s, z.typ) : null;
 const odehrano = s.turnaje.filter((t) => hraci.some((h) => h.karty.some((k) => k.turnaj === t))).length;
 const dalsi = souteze.filter((x) => x.ROK === s.ROK && x !== s);
 const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
-const turnajuTour = (id: number) => turnaje.filter((t) => t.tourIds.includes(id)).length;
+const turnajuTour = (id: number) => turnaje.filter((t) => t.soutezTourIds.includes(id)).length;
 const barvaJamky = (n: number) => (n <= -2 ? 'j-eagle' : n === -1 ? 'j-birdie' : n === 0 ? 'j-par' : 'j-nad');
 const organizatori = !!z?.radky.some((r) => r.poradi == null);
 const zolici = !!z?.radky.some((r) => r.zolik);
