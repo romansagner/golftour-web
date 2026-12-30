@@ -6,7 +6,7 @@ import { tel, telHref } from '../lib/telefon';
 import { IKONY } from '../lib/ikony';
 import ZapojitFirma from '../components/ZapojitFirma.astro';
 import { data } from '../lib/db';
-import { jeOchranaUdaju } from '../lib/clanky';
+import { jeOchranaUdaju, klic } from '../lib/clanky';
 import { tourSerie } from '../lib/homepage';
 import nastaveni from '../data/homepage.json';
 const { firma } = kontakt;
@@ -26,10 +26,17 @@ const toury = tourSerie(tours, serie, rokSezony);
 // ikony tlačítek tour podle série (TOUR_GROUP), jiná série má míček
 const IKONY_TOUR: Record<string, string> = { MAXX: IKONY.diamant, MASTERS: IKONY.pohar, EPIC: IKONY.golfista, BARCELO: IKONY.lahev };
 const travel = { href: 'https://www.epictravel.cz/', label: 'Epic Travel', ikona: IKONY.letadlo, popis: 'Golfové zájezdy', sekce: [] };
+// články, na které vede menu: podle nadpisu (Ceník a Propozice sezóny) a podle tagu; bez publikovaného článku položka není
+const clanekSezony = (nadpis: string) => clanky.find((c) => klic(c.nadpis) === klic(`${nadpis} Golf Tour ${rokSezony}`));
+const cenik = clanekSezony('Ceník'), propozice = clanekSezony('Propozice');
+const clankyTagu = (tag: string, odkaz: Omit<Odkaz, 'href'>): Odkaz[] =>
+  clanky.some((c) => c.tagy.some((t) => klic(t) === tag)) ? [{ href: `/clanky/#tag=${tag}`, ...odkaz }] : [];
 const menu: Polozka[] = [
   { href: '/kalendar/', label: 'Kalendář', ikona: IKONY.kalendar, sekce: ['/kalendar/', '/turnaj/'] },
-  { href: '/tour/', label: 'Tour', ikona: IKONY.golfista, sekce: ['/tour/'], klic: 'tour', odkazy: [
+  { href: '/tour/', label: 'Tour', ikona: IKONY.golfista, sekce: ['/tour/', ...[cenik, propozice].flatMap((c) => c?.url ?? [])], klic: 'tour', odkazy: [
     { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}`, ikona: IKONY.historie },
+    ...(cenik ? [{ href: cenik.url, label: 'Ceník', ikona: IKONY.penize }] : []),
+    ...(propozice ? [{ href: propozice.url, label: 'Propozice', ikona: IKONY.dokument }] : []),
   ] },
   { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar, sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/'], klic: 'vysledky', odkazy: [
     { href: '/soutez/', label: 'Žebříčky a soutěže', ikona: IKONY.stupne, popis: 'Průběžné pořadí celé sezóny' },
@@ -42,11 +49,16 @@ const menu: Polozka[] = [
   ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', ikona: IKONY.klub, sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [
     { href: '/clanky/', label: 'Články', ikona: IKONY.noviny, popis: 'Novinky a zprávy z turnajů' },
     travel,
+    { href: 'https://www.legendynagolfu.cz/', label: 'Legendy na golfu', ikona: IKONY.hvezda, popis: 'www.legendynagolfu.cz' },
+    ...clankyTagu('texas', { label: 'Texas', ikona: IKONY.klobouk, popis: 'Články o texas scramble' }),
+    ...clankyTagu('rydercup', { label: 'Ryder Cup', ikona: IKONY.pohar, popis: 'Články o Ryder Cupu' }),
   ] }] : [travel]),
   { href: '/partner/', label: 'Partner', ikona: IKONY.ruce, sekce: ['/partner/'] },
   { href: '/kontakt/', label: 'Kontakt', ikona: IKONY.mail, sekce: ['/kontakt/'] },
 ];
-const vSekci = (p: Polozka) => p.sekce.some((x) => path.startsWith(x));
+// zvýrazněná je první vyhovující položka: Ceník a Propozice jsou články, ale patří pod Tour
+const aktivni = menu.find((p) => p.sekce.some((x) => path.startsWith(x)));
+const vSekci = (p: Polozka) => p === aktivni;
 // patička: všechny stránky v jedné úrovni
 const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
 const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
@@ -134,8 +146,16 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
         r.setAttribute('aria-expanded', String(r === ktery));
         document.getElementById(r.getAttribute('aria-controls')!)!.hidden = r !== ktery;
       });
+      // odkazy lišící se jen částí za # (Články × Texas): vybraný je ten, který odpovídá celé adrese
+      const vyber = () => {
+        const zde = [...n.querySelectorAll<HTMLAnchorElement>('.nav-odkazy a')].filter((a) => a.host === location.host && a.pathname === location.pathname);
+        const ten = zde.find((a) => a.hash && a.hash === location.hash) ?? zde.find((a) => !a.hash);
+        zde.forEach((a) => (a === ten ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+      };
+      vyber();
+      window.addEventListener('hashchange', vyber);
       const mobil = (o: boolean) => { n.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); if (!o) otevri(null); };
-      rozbalovaci.forEach((r) => r.addEventListener('click', () => otevri(r.getAttribute('aria-expanded') === 'true' ? null : r)));
+      rozbalovaci.forEach((r) => r.addEventListener('click', () => { vyber(); otevri(r.getAttribute('aria-expanded') === 'true' ? null : r); }));
       b.addEventListener('click', () => mobil(!n.classList.contains('open')));
       n.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) mobil(false); });
       document.addEventListener('click', (e) => { if (!(e.target as Element).closest('.site-header')) mobil(false); });

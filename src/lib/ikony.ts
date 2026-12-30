@@ -55,6 +55,9 @@ export const IKONY = {
   // tlačítka tour v menu: MAXX a BARCELÓ (MASTERS má pohar, EPIC golfista)
   diamant: svg('<path d="M6.5 4h11L22 9.5 12 21 2 9.5z"/><path d="M2 9.5h20M9 9.5l3 11.5 3-11.5M6.5 4 9 9.5 12 4l3 5.5L17.5 4"/>'),
   lahev: svg('<path d="M10 2h4v5.5c0 1.8 2.5 2.7 2.5 5.5V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-7c0-2.8 2.5-3.7 2.5-5.5z"/><path d="M10 5h4M7.5 13.5h9M7.5 18h9"/>'),
+  // menu Klub: Legendy na golfu (hvězda), Texas (klobouk)
+  hvezda: svg('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.2 6.1-.8z"/>'),
+  klobouk: svg('<path d="M2 14.5c2.8 3 6 4.5 10 4.5s7.2-1.5 10-4.5c-1.8.6-3.5.8-5 .5"/><path d="M2 14.5c1.8.6 3.5.8 5 .5L8.2 7.5C8.5 5.5 10.5 5 12 6.5 13.5 5 15.5 5.5 15.8 7.5L17 15c-3.2 1.2-6.8 1.2-10 0z"/>'),
   telefon: svg('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
 };
 
