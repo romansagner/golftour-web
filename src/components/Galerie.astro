@@ -37,7 +37,8 @@ const pocet = celkem && celkem > vsechny.length ? `${vsechny.length} z ${celkem}
       i = (n + odkazy.length) % odkazy.length;
       foto.src = odkazy[i].href;
       foto.alt = odkazy[i].querySelector('img')!.alt;
-      pocet.textContent = `${i + 1} / ${odkazy.length}`;
+      const popis = odkazy[i].parentElement!.querySelector('figcaption')?.textContent; // popisky mají jen fotogalerie v článcích
+      pocet.textContent = `${i + 1} / ${odkazy.length}${popis ? ` · ${popis}` : ''}`;
       if (odkazy.length > 1) new Image().src = odkazy[(i + 1) % odkazy.length].href; // další fotka dopředu
     };
     odkazy.forEach((a, n) => a.addEventListener('click', (e) => {
