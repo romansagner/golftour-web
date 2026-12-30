@@ -2,6 +2,7 @@
 import HeroSlides from '../../../components/HeroSlides.astro';
 import Base from '../../../layouts/Base.astro';
 import HristeLogo from '../../../components/HristeLogo.astro';
+import Infografika from '../../../components/Infografika.astro';
 import PartneriTour from '../../../components/PartneriTour.astro';
 import ZapojitFirma from '../../../components/ZapojitFirma.astro';
 import Zapojit from '../../../components/Zapojit.astro';
@@ -105,6 +106,20 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
         </ol>
       </div>
       {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
+      {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
+      {body.length > 0 && (
+        <section class="card box">
+          <h2>Kde se hraje</h2>
+          <div id="mapaTour" class="mapa-hrist-box mapa-tour-box" data-body={JSON.stringify(body)}></div>
+          <ul class="map-legend" aria-label="Legenda mapy">
+            {jamky.has('v') && <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>}
+            {jamky.has('s') && <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>}
+            {jamky.has('m') && <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek</li>}
+          </ul>
+        </section>
+      )}
+      {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
+      {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
     </main>
     <aside class="tour-aside">
       <div class="card box tour-param">
@@ -142,24 +157,8 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           <div class="tour-souteze">{soutezeTour.map((x) => <a href={x.url}>{x.NAZEV} →</a>)}</div>
         </div>
       )}
+      {tour.infografika && <Infografika obrazky={[tour.infografika]} nazev={tour.NAZEV} />}
     </aside>
-  </div>
-  {/* bloky od TOUR_SLIDER_1 dál jsou přes celou šířku, pravý sloupec je vedle kalendáře a propozic */}
-  <div class="wrap tour-bloky tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
-    {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
-    {body.length > 0 && (
-      <section class="card box">
-        <h2>Kde se hraje</h2>
-        <div id="mapaTour" class="mapa-hrist-box mapa-tour-box" data-body={JSON.stringify(body)}></div>
-        <ul class="map-legend" aria-label="Legenda mapy">
-          {jamky.has('v') && <li><span class="leg-flag" set:html={pinSvg('#E5383B')} /> více než 18 jamek</li>}
-          {jamky.has('s') && <li><span class="leg-flag" set:html={pinSvg('#2BA84A')} /> 18 jamek</li>}
-          {jamky.has('m') && <li><span class="leg-flag" set:html={pinSvg('#F5C518')} /> méně než 18 jamek</li>}
-        </ul>
-      </section>
-    )}
-    {tour.slider2 && <img class="tour-slider" src={tour.slider2.src} width={tour.slider2.width} height={tour.slider2.height} alt="" loading="lazy" />}
-    {statistika.radky.length > 0 && <TourStatistika s={statistika} />}
   </div>
   <div class="wrap tour-zapojit-dole"><ZapojitFirma class="tour-zapojit" /></div>
   <PartneriTour partneri={partneriTour} />

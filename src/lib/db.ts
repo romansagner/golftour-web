@@ -20,7 +20,7 @@ export interface Fotka { src: string; nahled: string; }
 /** Infografika; okruh = popisek u resortu s více okruhy, jinak null */
 export interface Infografika extends Fotka { okruh: string | null; }
 export interface Obrazek { src: string; width: number; height: number; }
-export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; /** obrázky na stránce tour ze sloupců TOUR_SLIDER_1 a _2 */ slider1: Obrazek | null; slider2: Obrazek | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
+export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: number; POPIS: string | null; SEQ: number; LOGO_FILE: string | null; LETAK: string | null; VITEZ: string | null; PARTNER_IDS: string | null; BG_COLOR?: string | null; COLOR?: string | null; GROUP?: string | null; ROCNIK?: number | null; PROPOZICE?: string | null; PROP_TOUR?: string | null; PROP_SYSTEM?: string | null; PROP_DALSI?: string | null; FINALISTE?: number | string | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; vitez: Vitez | null; kod: string; cover: string | null; /** obrázky na stránce tour ze sloupců TOUR_SLIDER_1 a _2 */ slider1: Obrazek | null; slider2: Obrazek | null; /** infografika tour: velký obrázek a náhled */ infografika: Fotka | null; slug: string; url: string; bg: string; fg: string; skupina: string; }
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; /** infografika turnaje: velký obrázek a náhled */ infografika: Fotka | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
   toury: Tour[]; tourIds: number[];
@@ -209,10 +209,10 @@ function obrazekClanku(v: unknown, slozka: 'intro' | 'full'): string | null {
   return `/img/article/${y.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-// Infografiky: TURNAJ_INFOGRAFIKA a HRISTE_INFOGRAFIKA = název souboru (i s rokem) z _aaa\\infografika\\{turnaj|hriste}\\{rok},
+// Infografiky: TURNAJ_INFOGRAFIKA, HRISTE_INFOGRAFIKA a TOUR_INFOGRAFIKA = název souboru (i s cestou) z _aaa\\infografika\\{turnaj|hriste|tour}\\{rok},
 // na webu WebP ve stejné podsložce public/img/infografika/. Rozhoduje název bez cesty, přípony a velikosti písmen; náhled je v nahled/.
 const klicInfografiky = (f: string) => f.split(/[\\/]/).pop()!.replace(/\.(webp|jpe?g|png)$/i, '').toLowerCase();
-function infografiky(druh: 'turnaj' | 'hriste') {
+function infografiky(druh: 'turnaj' | 'hriste' | 'tour') {
   const dir = join(process.cwd(), 'public/img/infografika', druh);
   const vse = existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(webp|jpe?g|png)$/i.test(f)) : [];
   const jeNahled = (f: string) => /(^|\/)nahled\//i.test(f);
@@ -227,7 +227,7 @@ function infografiky(druh: 'turnaj' | 'hriste') {
     return f ? fotka(f) : null;
   } };
 }
-const infografikyTurnaju = infografiky('turnaj'), infografikyHrist = infografiky('hriste');
+const infografikyTurnaju = infografiky('turnaj'), infografikyHrist = infografiky('hriste'), infografikyTour = infografiky('tour');
 
 // Názvy okruhů v popisku infografiky (v názvu souboru jsou bez diakritiky); neznámý okruh se ukáže tak, jak je v názvu souboru
 const OKRUHY: Record<string, string> = { radecky: 'Radecký', deste: 'd’Este', river_meadows: 'River & Meadows', river_forest: 'River & Forest', forest_meadows: 'Forest & Meadows', a_b: 'A + B', b_c: 'B + C',
@@ -438,7 +438,7 @@ async function load() {
       const fg = barva(r.COLOR) ?? '#FFFFFF';
       // vítěz "---" / "-" / "?" = zatím neznámý
       const vitez = String(r.VITEZ ?? '').trim();
-      return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, vitez: null, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod), slider1: await sliderTour(r.SLIDER_1), slider2: await sliderTour(r.SLIDER_2) };
+      return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, vitez: null, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod), slider1: await sliderTour(r.SLIDER_1), slider2: await sliderTour(r.SLIDER_2), infografika: infografikyTour.najdi(r.INFOGRAFIKA) };
     }));
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));
