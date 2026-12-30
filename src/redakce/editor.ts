@@ -1,5 +1,6 @@
 // Redakce v prohlížeči: seznam článků, editor textu (Tiptap), fotky a publikování. Server je v api.ts.
 import { Editor, Node } from '@tiptap/core';
+import { TextSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -323,6 +324,25 @@ function vlozOdkaz() {
 }
 $('odkaz-ok').onclick = vlozOdkaz;
 $('odkaz-adresa').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozOdkaz(); } };
+/** Nové tlačítko dostane vlastní řádek zarovnaný na střed; vedle jiného tlačítka se jen přidá. */
+function vlozTlacitko(attrs: Record<string, unknown>) {
+  editor.commands.command(({ tr, state }) => {
+    // označený text se stal textem tlačítka; vybraná fotka nebo mapa zůstane
+    if (tr.selection instanceof TextSelection && !tr.selection.empty) tr.deleteSelection();
+    const { paragraph, tlacitko } = state.schema.nodes, { $from, to } = tr.selection, radek = $from.parent, novy = tlacitko.create(attrs);
+    let jenTlacitka = radek.isTextblock && radek.childCount > 0;
+    radek.forEach((n) => { if (n.type !== tlacitko && n.text?.trim() !== '') jenTlacitka = false; });
+    if (jenTlacitka) { tr.insert(to, novy).setSelection(TextSelection.create(tr.doc, to + 1)); return true; }
+    const p = paragraph.create({ textAlign: 'center' }, novy), prazdny = radek.isTextblock && !radek.content.size;
+    const kam = prazdny ? $from.before() : radek.isTextblock ? $from.after() : to;
+    tr.replaceWith(kam, prazdny ? $from.after() : kam, p);
+    // psaní pokračuje na dalším řádku, který už vycentrovaný není
+    const za = kam + p.nodeSize;
+    if (!tr.doc.nodeAt(za)?.isTextblock) tr.insert(za, paragraph.create());
+    tr.setSelection(TextSelection.create(tr.doc, za + 1)).scrollIntoView();
+    return true;
+  });
+}
 function ulozTlacitko() {
   const napis = pole('tlacitko-text').value.trim(), adresa = pole('tlacitko-adresa').value.trim();
   if (!napis || !adresa) { zprava(napis ? 'Doplň adresu, kam má tlačítko vést.' : 'Doplň text tlačítka.', 'chyba'); $(napis ? 'tlacitko-adresa' : 'tlacitko-text').focus(); return; }
@@ -330,10 +350,11 @@ function ulozTlacitko() {
   if (!at) return;
   if (!bezpecna(at.href)) { zprava('Adresa odkazu není správně.', 'chyba'); return; }
   zprava(''); noveTlacitko = false;
-  if (editor.isActive('tlacitko')) editor.chain().updateAttributes('tlacitko', { text: napis, ...at }).run();
-  else editor.chain().insertContent({ type: 'tlacitko', attrs: { text: napis, ...at } }).run();
-  // kurzor za tlačítko, aby ho další psaní nepřepsalo
-  editor.commands.setTextSelection(editor.state.selection.to);
+  if (editor.isActive('tlacitko')) {
+    editor.commands.updateAttributes('tlacitko', { text: napis, ...at });
+    // kurzor za tlačítko, aby ho další psaní nepřepsalo
+    editor.commands.setTextSelection(editor.state.selection.to);
+  } else vlozTlacitko({ text: napis, ...at });
   editor.view.focus();
 }
 $('tlacitko-ok').onclick = ulozTlacitko;
