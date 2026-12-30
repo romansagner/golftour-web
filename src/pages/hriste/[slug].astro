@@ -97,7 +97,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
           </ul>
         </div>
       )}
-      {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} obloha />}
+      {h.lat != null && h.lng != null && <Pocasi lat={h.lat} lng={h.lng} />}
       {h.infografiky.length > 0 && <Infografika obrazky={h.infografiky} nazev={h.NAZEV} />}
     </aside>
   </div>

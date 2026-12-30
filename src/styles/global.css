@@ -106,7 +106,7 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .price-row strong{white-space:nowrap}
 .price-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:10px}
 .map{width:100%;height:280px;border:0;border-radius:12px;background:#DCE7DF}
-.weather{background:var(--ink);color:#fff}
+.weather{background:linear-gradient(to top,#3F8F2E 0%,#6DB36A 38%,#A9DBF7 78%,#BDE5FB 100%);color:var(--ink);--dest:#1769B5}
 .weather .temp{font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700}
 .weather .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;font-size:13px;color:#D7E5DC}
 
@@ -332,10 +332,8 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 .weather .days .den{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:10px 4px;border:1.5px solid rgba(255,255,255,.85);border-radius:12px}
 .weather .days .den .day-ico{display:block;width:36px;height:36px;margin:0 auto}
 .weather .days .den strong{font-size:16px;color:#fff}
-.weather-popis{color:#D7E5DC;font-size:14px}
-.weather-obloha{background:linear-gradient(to top,#3F8F2E 0%,#6DB36A 38%,#A9DBF7 78%,#BDE5FB 100%);color:var(--ink);--dest:#1769B5}
-.weather-obloha .weather-popis{color:var(--ink);font-weight:500}
-.weather-obloha .days .den{background:rgba(14,42,31,.62);border-color:rgba(255,255,255,.7);color:#fff;--dest:#7CC4FF}
+.weather-popis{font-size:14px;font-weight:500}
+.weather .days .den{background:rgba(14,42,31,.62);border-color:rgba(255,255,255,.7);color:#fff;--dest:#7CC4FF}
 /* Detail turnaje */
 .tour-link-hero{text-decoration:none}.tour-link-hero:hover{filter:brightness(1.12);color:inherit}
 .logo-link{display:block;flex:none;border-radius:14px;transition:transform .15s}.logo-link:hover{transform:scale(1.04)}
@@ -427,7 +425,6 @@ td{padding:10px 8px;border-top:1px solid var(--line)}
 
 /* barvy tour na detailu tour a turnaje: plochy v barvě tour, o kousek tmavší */
 .tour-barvy{--cd:color-mix(in srgb,var(--c) 85%,#000)}
-.tour-barvy .weather{background:var(--cd)}
 .tour-barvy .cena-box{border-top:6px solid var(--cd)}
 .btn-tour{border-radius:12px;background:var(--cd,var(--ink));color:var(--fc,#fff)}
 .btn-cgf{display:flex;justify-content:center;align-items:center;width:100%;padding:16px 24px;border-radius:999px;font-size:17px;text-align:center;box-shadow:0 4px 14px rgba(14,42,31,.15)}
@@ -1164,8 +1161,8 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .p-uvod h2{font-size:30px;margin-bottom:16px}.p-uvod p{margin:0 0 14px;font-size:18px;line-height:1.6;max-width:62ch}
 .p-klienti{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
 .p-klienti li{padding:13px 0;border-top:1px solid #B9BDB9;font-weight:700;font-size:19px;line-height:1.25}
-.p-potkate{padding:28px;border-radius:var(--radius);background:#EFE6FE;border:1px solid #000;color:#000;display:flex;flex-direction:column}
-.p-uvod .p-potkaji{margin:auto auto 0;padding-top:22px;text-align:center;font:700 22px/1.25 'Space Grotesk',sans-serif}
+.p-potkate{padding:28px;border-radius:var(--radius);background:#fff;border:2px solid crimson;border-top-width:10px;color:#000;display:flex;flex-direction:column}
+.p-uvod .p-potkaji{margin:auto auto 0;padding-top:22px;text-align:center;font:italic 700 22px/1.25 'Space Grotesk',sans-serif}
 .p-osoba{margin:0;text-align:center}
 .p-osoba img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--radius)}
 .p-osoba figcaption{margin-top:12px;color:var(--muted);line-height:1.4}

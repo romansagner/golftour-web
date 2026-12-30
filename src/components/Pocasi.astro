@@ -1,10 +1,10 @@
 ---
 // Počasí živě podle GPS (zdroj: src/lib/pocasi.ts). Na datum turnaje jen pokud je do 14 dnů, jinak aktuální předpověď.
-// obloha = pozadí přechází od zelené země dole do světle modré oblohy nahoře (stránka hřiště)
-interface Props { lat: number; lng: number; datum?: string; obloha?: boolean; }
-const { lat, lng, datum, obloha = false } = Astro.props;
+// Pozadí přechází od zelené země dole do světle modré oblohy nahoře.
+interface Props { lat: number; lng: number; datum?: string; }
+const { lat, lng, datum } = Astro.props;
 ---
-<div class:list={['card box weather', { 'weather-obloha': obloha }]} data-pocasi data-lat={lat} data-lng={lng} data-datum={datum ?? ''}>
+<div class="card box weather" data-pocasi data-lat={lat} data-lng={lng} data-datum={datum ?? ''}>
   <h2>Počasí</h2>
   <div class="weather-now"><span class="weather-ico" data-ico aria-hidden="true"></span><div class="temp" data-temp>–</div></div>
   <div class="weather-popis" data-popis>Načítám předpověď…</div>
