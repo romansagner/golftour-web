@@ -9,7 +9,10 @@ import TextAlign from '@tiptap/extension-text-align';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { ceka, ceskyCas, datumCas } from '../lib/cas';
 
-type Clanek = { CLANEK_ID: number | null } & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC' | 'KEYWORDS'}`, string | null>;
+/** Zaškrtávátka: ve formuláři data-priznak, v databázi Y/N; chybějící sloupec znamená Y */
+const PRIZNAKY = ['SHOW_DATUM', 'SHOW_AUTOR', 'SHOW_FB', 'SHOW_ODKAZ', 'SHOW_KATEGORIE', 'SHOW_TAGS', 'FEATURED'] as const;
+type Priznak = (typeof PRIZNAKY)[number];
+type Clanek = { CLANEK_ID: number | null } & Partial<Record<`CLANEK_${Priznak}`, string | null>> & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC' | 'KEYWORDS'}`, string | null>;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pole = (id: string) => $<HTMLInputElement>(id);
 const API = '/redakce/api/';
@@ -83,6 +86,7 @@ async function zmensit(f: File): Promise<Blob> {
   if (!jiny) throw new Error(`Fotku ${f.name} se nepodařilo zmenšit.`);
   return jiny;
 }
+const priznak = (p: Priznak) => document.querySelector<HTMLInputElement>(`[data-priznak=${p}]`)!;
 let nahrava = 0;
 async function nahrat(f: File): Promise<string> {
   nahrava++;
@@ -633,6 +637,7 @@ function otevri(c: Clanek) {
   const maDatum = !!datumCas(c.CLANEK_DATUM);
   pole('datum').value = maDatum ? c.CLANEK_DATUM!.slice(0, 10) : ''; pole('cas').value = maDatum ? c.CLANEK_DATUM!.slice(11, 16) || '00:00' : '';
   pole('autor').value = c.CLANEK_AUTOR ?? ''; pole('kategorie').value = c.CLANEK_KATEGORIE ?? ''; pole('popis').value = c.CLANEK_META_DESC ?? ''; pole('klicova').value = c.CLANEK_KEYWORDS ?? '';
+  for (const p of PRIZNAKY) priznak(p).checked = c[`CLANEK_${p}`] !== 'N';
   tagy = naTagy(c.CLANEK_TAGS); fotky.FULL_IMG = c.CLANEK_FULL_IMG; fotky.INTRO_IMG = c.CLANEK_INTRO_IMG;
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
   zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
@@ -643,6 +648,7 @@ function otevri(c: Clanek) {
 }
 
 for (const id of ['nadpis', 'datum', 'cas', 'autor', 'kategorie', 'popis', 'klicova']) $(id).addEventListener('input', zmena);
+for (const p of PRIZNAKY) priznak(p).addEventListener('change', zmena);
 $('nadpis').addEventListener('input', vyskaNadpisu);
 $('nadpis').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!$('psani').hidden) { editor.view.focus(); editor.commands.focus('start'); } } };
 window.addEventListener('beforeunload', (e) => { if (zmeneno) e.preventDefault(); });
@@ -659,6 +665,7 @@ async function ulozit(flag: 'Y' | 'N') {
     FLAG: flag, NADPIS: pole('nadpis').value, DATUM: datumZPoli(), AUTOR: pole('autor').value, KATEGORIE: pole('kategorie').value,
     TAGS: tagy.map((t) => `#${t}`).join(' '), META_DESC: pole('popis').value, KEYWORDS: pole('klicova').value, INTRO_IMG: fotky.INTRO_IMG, FULL_IMG: fotky.FULL_IMG,
   };
+  for (const p of PRIZNAKY) { const v = priznak(p).checked ? 'Y' : 'N'; if (v !== (c[`CLANEK_${p}`] ?? 'Y')) nove[p] = v; }
   if (textZmenen) nove.BODY = teloTextu();
   // nezměněné údaje se neposílají, v databázi zůstanou přesně tak, jak jsou
   if (c.CLANEK_ID) {
@@ -706,12 +713,14 @@ $('stahnout').onclick = () => ulozit('N');
 // ---- náhled ----
 $('nahled').onclick = () => {
   $('n-nadpis').textContent = pole('nadpis').value || 'Bez nadpisu';
-  for (const [id, h] of [['n-datum', datumCas(datumZPoli())], ['n-autor', pole('autor').value.trim()]]) { $(id).hidden = !h; $(id).querySelector('span')!.textContent = h; }
-  const kat = pole('kategorie').value.trim(), stitky = $('n-stitky');
+  const ukaz = (p: Priznak) => priznak(p).checked;
+  for (const [id, h] of [['n-datum', ukaz('SHOW_DATUM') ? datumCas(datumZPoli()) : ''], ['n-autor', ukaz('SHOW_AUTOR') ? pole('autor').value.trim() : '']]) { $(id).hidden = !h; $(id).querySelector('span')!.textContent = h; }
+  $('n-fb').hidden = !ukaz('SHOW_FB'); $('n-kopirovat').hidden = !ukaz('SHOW_ODKAZ');
+  const kat = ukaz('SHOW_KATEGORIE') ? pole('kategorie').value.trim() : '', stitky = $('n-stitky'), videt = ukaz('SHOW_TAGS') ? tagy : [];
   const odkaz = (t: string, trida = '') => { const a = document.createElement('a'); a.textContent = t; a.className = trida; return a; };
-  stitky.replaceChildren(); stitky.hidden = !kat && !tagy.length;
+  stitky.replaceChildren(); stitky.hidden = !kat && !videt.length;
   if (kat) { const s = document.createElement('span'); s.append('Kategorie: ', odkaz(kat)); stitky.append(s); }
-  stitky.append(...tagy.map((t) => odkaz(`#${t}`, 'tag')));
+  stitky.append(...videt.map((t) => odkaz(`#${t}`, 'tag')));
   const f = $<HTMLImageElement>('n-full'); f.hidden = !fotky.FULL_IMG; if (fotky.FULL_IMG) ukazat(f, fotky.FULL_IMG, 'full');
   vlozHtml($('n-text'), teloTextu());
   $<HTMLDialogElement>('nahled-okno').showModal(); $('nahled-okno').scrollTop = 0;
@@ -748,6 +757,7 @@ async function zduplikuj(c: Clanek) {
     const { id } = await poslat('clanky', 'POST', {
       FLAG: 'N', DATUM: ceskyCas(), NADPIS: nadpis, AUTOR: d.CLANEK_AUTOR, KATEGORIE: d.CLANEK_KATEGORIE, BODY: d.CLANEK_BODY,
       TAGS: d.CLANEK_TAGS, INTRO_IMG: d.CLANEK_INTRO_IMG, FULL_IMG: d.CLANEK_FULL_IMG, META_DESC: d.CLANEK_META_DESC, KEYWORDS: d.CLANEK_KEYWORDS,
+      ...Object.fromEntries(PRIZNAKY.filter((p) => d[`CLANEK_${p}`] === 'N').map((p) => [p, 'N'])),
     });
     novaKopie = id;
     clanky = (await api('clanky')).clanky;

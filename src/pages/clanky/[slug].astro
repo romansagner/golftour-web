@@ -11,6 +11,7 @@ export async function getStaticPaths() {
   return clanky.map((c) => ({ params: { slug: c.url.split('/')[2] }, props: { c } }));
 }
 const { c } = Astro.props as { c: Clanek };
+const u = c.ukaz, kategorie = u.kategorie && c.kategorie, tagy = u.tagy ? c.tagy : [];
 const telo = await opravOdkazy(teloClanku(c.body));
 const text = bezHtml(c.body);
 const popis = c.metaDesc ?? (text && text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text) ?? c.nadpis;
@@ -20,15 +21,15 @@ const adresa = new URL(c.url, Astro.site).href;
   <article class="wrap clanek">
     <div class="crumbs"><a href="/clanky/">Články</a></div>
     <h1>{c.nadpis}</h1>
-    <div class="clanek-meta">
-      {c.datum && <span><Fragment set:html={IKONY.kalendar} /><time datetime={c.datum.slice(0, 16)}>{datumCas(c.datum)}</time></span>}
-      {c.autor && <span><Fragment set:html={IKONY.autor} />{c.autor}</span>}
-      <a id="sdilet-fb" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</a>
-      <button type="button" id="sdilet-odkaz"><Fragment set:html={IKONY.odkaz} /><span aria-live="polite">Kopírovat odkaz</span></button>
-    </div>
-    {(c.kategorie || c.tagy.length > 0) && <div class="clanek-stitky">
-      {c.kategorie && <span>Kategorie: <a href={`/clanky/#kategorie=${klic(c.kategorie)}`}>{c.kategorie}</a></span>}
-      {c.tagy.map((t) => <a class="tag" href={`/clanky/#tag=${klic(t)}`}>#{t}</a>)}
+    {((u.datum && c.datum) || (u.autor && c.autor) || u.fb || u.odkaz) && <div class="clanek-meta">
+      {u.datum && c.datum && <span><Fragment set:html={IKONY.kalendar} /><time datetime={c.datum.slice(0, 16)}>{datumCas(c.datum)}</time></span>}
+      {u.autor && c.autor && <span><Fragment set:html={IKONY.autor} />{c.autor}</span>}
+      {u.fb && <a id="sdilet-fb" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`} target="_blank" rel="noopener"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</a>}
+      {u.odkaz && <button type="button" id="sdilet-odkaz"><Fragment set:html={IKONY.odkaz} /><span aria-live="polite">Kopírovat odkaz</span></button>}
+    </div>}
+    {(kategorie || tagy.length > 0) && <div class="clanek-stitky">
+      {kategorie && <span>Kategorie: <a href={`/clanky/#kategorie=${klic(kategorie)}`}>{kategorie}</a></span>}
+      {tagy.map((t) => <a class="tag" href={`/clanky/#tag=${klic(t)}`}>#{t}</a>)}
     </div>}
     {c.full && <img class="clanek-full" src={c.full} alt="" />}
     <div class="clanek-body" set:html={telo} />
@@ -38,10 +39,12 @@ const adresa = new URL(c.url, Astro.site).href;
 <script>
   // sdílí se adresa, na které článek právě je (web zatím běží i mimo www.golftour.cz)
   const adresa = location.origin + location.pathname;
-  (document.getElementById('sdilet-fb') as HTMLAnchorElement).href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`;
-  const b = document.getElementById('sdilet-odkaz')!, popisek = b.querySelector('span')!, puvodni = popisek.textContent;
+  const fb = document.getElementById('sdilet-fb') as HTMLAnchorElement | null, b = document.getElementById('sdilet-odkaz');
+  if (fb) fb.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresa)}`;
+  const popisek = b?.querySelector('span'), puvodni = popisek?.textContent ?? '';
   let casovac: ReturnType<typeof setTimeout> | undefined;
-  b.addEventListener('click', async () => {
+  b?.addEventListener('click', async () => {
+    if (!popisek) return;
     try { await navigator.clipboard.writeText(adresa); popisek.textContent = 'Odkaz zkopírován'; }
     catch { window.prompt('Odkaz na článek:', adresa); return; }
     clearTimeout(casovac);

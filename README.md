@@ -60,6 +60,10 @@ Tlačítko v článku je odkaz s třídami `btn btn-lime` (stejné jako „Zapoj
 
 Řádek „Odkaz na“ v editoru nabízí stránky webu ze sestaveného souboru `/redakce/odkazy.json` (`src/lib/odkazy.ts`), nový obsah se v nabídce objeví po dalším sestavení. Odkazy v článcích na článek, turnaj, galerii a hráče se při sestavení podle čísla v adrese opraví, když se název v adrese změní.
 
+Zaškrtávátka v redakci (sloupce Y/N ze skriptu `db/61_clanek_zobrazeni.sql`, bez nich se ukazuje vše): `CLANEK_SHOW_DATUM`, `_AUTOR`, `_FB`, `_ODKAZ`, `_KATEGORIE` a `_TAGS` určují, co je vidět na stránce článku. `CLANEK_FEATURED` = N článek vynechá z novinek na homepage a z přehledu `/clanky/` (i z jeho filtrů), stránka článku zůstává dostupná přes odkaz.
+
+Filtr v přehledu článků je v adrese: `/clanky/#rok=2026&kategorie=…&tag=epic&tag=vitez`, více tagů vybere články, které mají všechny.
+
 Stavy článku (`CLANEK_FLAG`): Y = na webu, N = koncept, K = koš (potřebuje skript 51_clanek_kos.sql). `CLANEK_DATUM` je DATETIME v českém čase; článek Y s datem v budoucnu čeká, sestavení ho vynechá. Worker se každých 5 minut podívá (`triggers` ve `wrangler.jsonc`, funkce `naplanovane`), jestli některému článku nenastal čas až po posledním sestavení, a spustí nové. Čas 0:00 znamená, že není zadaný, a na webu se neukazuje.
 
 Redakce potřebuje tajné proměnné Workeru (Cloudflare: golftour-web → Settings → Variables and Secrets, typ Secret; proměnné buildu Worker nevidí): `EDITOR_HESLO` (aspoň 12 znaků), `DB_USER`, `DB_PASSWORD`, `DEPLOY_HOOK` (adresa ze Settings → Builds → Deploy Hooks, větev main). `DB_HOST`, `DB_PORT` a `DB_NAME` jsou nepovinné. Bez `EDITOR_HESLO` je redakce vypnutá. Místní zkouška: stejné proměnné do `.dev.vars` a `npx wrangler dev`.

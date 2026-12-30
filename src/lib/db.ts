@@ -69,7 +69,11 @@ export interface Rekord { REK_ID: number; NAZEV: string; POPIS: string | null; F
 export interface Partner { PART_ID: number; nazev: string; typ: number; tourIds: number[]; logo: string | null; web: string | null; }
 
 /** Článek (ccgt_CLANEK, jen FLAG = Y s datem a časem do okamžiku sestavení, od nejnovějšího). datum = "2026-12-29 12:05:00", český čas. body = HTML z DB beze změny, úpravy pro web dělá clanky.ts. */
-export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; url: string; }
+export interface Clanek { CLANEK_ID: number; datum: string | null; autor: string | null; kategorie: string | null; nadpis: string; body: string | null; tagy: string[]; intro: string | null; full: string | null; metaDesc: string | null; keywords: string | null; url: string;
+  /** false = není v novinkách na homepage ani v přehledu článků, stránka článku existuje dál (FEATURED = N) */
+  vPrehledu: boolean;
+  /** co z údajů se na stránce článku ukáže (sloupce SHOW_…) */
+  ukaz: Record<'datum' | 'autor' | 'fb' | 'odkaz' | 'kategorie' | 'tagy', boolean>; }
 
 /** Fotogalerie z turnaje (ccgt_GALLERY, jen FLAG = Y a složka s fotkami). */
 export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: number; tour: Tour; turnaj: Turnaj | null; url: string;
@@ -635,6 +639,8 @@ async function load() {
       // "#MAXX #MASTERS" i "maxx, masters"
       tagy: String(r.TAGS ?? '').split(/[#,;|\n]+/).map((x) => x.trim()).filter(Boolean),
       intro: obrazekClanku(r.INTRO_IMG, 'intro'), full: obrazekClanku(r.FULL_IMG, 'full'), metaDesc: txt(r.META_DESC), keywords: txt(r.KEYWORDS),
+      // bez sloupců ze skriptu db/61_clanek_zobrazeni.sql se ukazuje vše
+      vPrehledu: r.FEATURED !== 'N', ukaz: { datum: r.SHOW_DATUM !== 'N', autor: r.SHOW_AUTOR !== 'N', fb: r.SHOW_FB !== 'N', odkaz: r.SHOW_ODKAZ !== 'N', kategorie: r.SHOW_KATEGORIE !== 'N', tagy: r.SHOW_TAGS !== 'N' },
       url: `/clanky/${`${r.CLANEK_ID}-${slugify(txt(r.NADPIS)!).slice(0, 80)}`.replace(/-+$/, '')}/`,
     })).sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? '') || b.CLANEK_ID - a.CLANEK_ID);
     // fotogalerie turnajů (ccgt_GALLERY) a fotografové (ccgt_LOOKUP); bez tabulek web funguje dál bez galerií

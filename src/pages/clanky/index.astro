@@ -1,12 +1,13 @@
 ---
-// Přehled článků (ccgt_CLANEK) s filtrem kategorií a tagy; výběr i stránka jsou v adrese (#kategorie=…&tag=…&strana=2), dá se tak poslat odkazem
+// Přehled článků (ccgt_CLANEK) s filtrem kategorií a tagy; rokem; výběr i stránka jsou v adrese (#rok=2026&kategorie=…&tag=…&tag=…&strana=2), více tagů = články, které mají všechny, dá se tak poslat odkazem
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import ClanekCard from '../../components/ClanekCard.astro';
 import { data } from '../../lib/db';
-import { jeOchranaUdaju, klic, unikatni } from '../../lib/clanky';
+import { jeVPrehledu, klic, unikatni } from '../../lib/clanky';
 const naStranku = 12; // 3 řady po 4 kartách
-const clanky = (await data()).clanky.filter((c) => !jeOchranaUdaju(c));
+const clanky = (await data()).clanky.filter(jeVPrehledu);
+const roky = [...new Set(clanky.flatMap((c) => c.datum?.slice(0, 4) ?? []))].sort().reverse();
 const kategorie = unikatni(clanky.flatMap((c) => c.kategorie ?? []));
 // stejný tag dvakrát u jednoho článku se počítá jednou
 const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(t), t])).values()]));
@@ -17,11 +18,14 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
     {clanky.length > 0 ? (
       <>
         <div class="clanky-filtry">
-          {kategorie.length > 0 && <form id="filtry" onsubmit="return false">
-            <fieldset class="chips" aria-label="Kategorie">
+          {(kategorie.length > 0 || roky.length > 1) && <form id="filtry" class="filterbar" onsubmit="return false">
+            {roky.length > 1 && <label>Rok
+              <select name="rok" autocomplete="off"><option value="">Všechny roky</option>{roky.map((r) => <option value={r}>{r}</option>)}</select>
+            </label>}
+            {kategorie.length > 0 && <fieldset class="chips" aria-label="Kategorie">
               <label><input type="radio" name="kategorie" value="" checked /><span>Vše <i class="cnt">({clanky.length})</i></span></label>
               {kategorie.map((k) => <label><input type="radio" name="kategorie" value={k.klic} /><span>{k.nazev} <i class="cnt">({k.pocet})</i></span></label>)}
-            </fieldset>
+            </fieldset>}
           </form>}
           {tagy.length > 0 && <nav class="tagy" aria-label="Tagy">{tagy.map((t) => <a href={`#tag=${t.klic}`} data-tag={t.klic}>#{t.nazev}</a>)}</nav>}
         </div>
@@ -37,7 +41,19 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
   const karty = [...document.querySelectorAll<HTMLElement>('.clanek-card')];
   const volby = [...document.querySelectorAll<HTMLInputElement>('[name=kategorie]')];
   const tagy = [...document.querySelectorAll<HTMLAnchorElement>('[data-tag]')];
-  const adresa = (kategorie: string, tag: string) => '#' + new URLSearchParams({ ...(kategorie && { kategorie }), ...(tag && { tag }) });
+  const rRok = document.querySelector<HTMLSelectElement>('[name=rok]');
+  type Vyber = { rok: string; kategorie: string; tagy: string[] };
+  const adresa = (v: Vyber) => {
+    const p = new URLSearchParams({ ...(v.rok && { rok: v.rok }), ...(v.kategorie && { kategorie: v.kategorie }) });
+    for (const t of v.tagy) p.append('tag', t);
+    return `#${p}`;
+  };
+  const zAdresy = (p: URLSearchParams): Vyber => ({
+    rok: [...(rRok?.options ?? [])].some((o) => o.value === p.get('rok')) ? p.get('rok')! : '',
+    kategorie: volby.some((v) => v.value === p.get('kategorie')) ? p.get('kategorie')! : '',
+    tagy: [...new Set(p.getAll('tag').filter(Boolean))],
+  });
+  const odpovidajici = (v: Vyber) => karty.filter((k) => (!v.rok || k.dataset.rok === v.rok) && (!v.kategorie || k.dataset.kategorie === v.kategorie) && v.tagy.every((t) => k.dataset.tagy!.split(' ').includes(t)));
   // číslo stránky se zapisuje do adresy, aby se po návratu z článku ukázala stejná stránka
   let vyber: HTMLElement[] = [], kresliSe = false;
   const nav = document.querySelector<HTMLElement>('.strankovani');
@@ -53,19 +69,23 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
   });
   function render() {
     const p = new URLSearchParams(location.hash.slice(1));
-    const kategorie = volby.some((v) => v.value === p.get('kategorie')) ? p.get('kategorie')! : '';
-    const tag = p.get('tag') ?? '';
-    vyber = karty.filter((k) => (!kategorie || k.dataset.kategorie === kategorie) && (!tag || k.dataset.tagy!.split(' ').includes(tag)));
+    const v = zAdresy(p);
+    vyber = odpovidajici(v);
     kresliSe = true;
     nastavStrany?.(vyber.length, Number(p.get('strana')) || 1);
     kresliSe = false;
-    for (const v of volby) v.checked = v.value === kategorie;
-    // odkaz tagu drží zvolenou kategorii, klik na aktivní tag ho zruší
+    if (rRok) rRok.value = v.rok;
+    // počet u kategorie platí při současném roku a tazích
+    for (const x of volby) {
+      x.checked = x.value === v.kategorie;
+      x.parentElement!.querySelector('.cnt')!.textContent = `(${odpovidajici({ ...v, kategorie: x.value }).length})`;
+    }
+    // klik na tag ho přidá k vybraným, klik na vybraný ho zruší; tag, který by k výběru nic nenašel, je ztlumený
     for (const t of tagy) {
-      const aktivni = t.dataset.tag === tag;
-      t.toggleAttribute('aria-current', aktivni);
-      if (aktivni) t.setAttribute('aria-current', 'true');
-      t.href = adresa(kategorie, aktivni ? '' : t.dataset.tag!);
+      const k = t.dataset.tag!, aktivni = v.tagy.includes(k), dalsi = { ...v, tagy: aktivni ? v.tagy.filter((x) => x !== k) : [...v.tagy, k] };
+      if (aktivni) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+      t.classList.toggle('nic', !aktivni && !odpovidajici(dalsi).length);
+      t.href = adresa(dalsi);
     }
     const prazdno = document.getElementById('empty');
     if (prazdno) prazdno.hidden = vyber.length > 0;
@@ -75,8 +95,8 @@ const tagy = unikatni(clanky.flatMap((c) => [...new Map(c.tagy.map((t) => [klic(
     const a = (e.target as Element).closest<HTMLAnchorElement>('.tagy a, #empty a');
     if (a?.getAttribute('href') === '#') { e.preventDefault(); history.pushState(null, '', location.pathname); render(); }
   });
-  for (const v of volby) v.addEventListener('change', () => {
-    const h = adresa(v.value, new URLSearchParams(location.hash.slice(1)).get('tag') ?? '');
+  for (const x of [...volby, ...(rRok ? [rRok] : [])]) x.addEventListener('change', () => {
+    const h = adresa({ ...zAdresy(new URLSearchParams(location.hash.slice(1))), [x.name]: x.value });
     history.pushState(null, '', h === '#' ? location.pathname : h); render();
   });
   addEventListener('hashchange', render);
