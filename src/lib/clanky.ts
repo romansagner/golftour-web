@@ -1,10 +1,13 @@
 // Pomocné funkce pro články (ccgt_CLANEK)
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { naHtml, slugify } from './db';
+import { naHtml, slugify, type Clanek } from './db';
 
 /** Klíč kategorie / tagu do adresy a filtru; stejný pro "Golf Tour" i "golf tour" */
 export const klic = (s: string) => slugify(s);
+
+/** Článek „Ochrana osobních údajů“ se pozná podle nadpisu. Odkazuje na něj zápatí, mezi novinkami a v přehledu článků není. */
+export const jeOchranaUdaju = (c: Clanek) => slugify(c.nadpis) === 'ochrana-osobnich-udaju';
 
 /** Unikátní hodnoty podle klíče s počtem článků, podle abecedy (zobrazí se první nalezený zápis) */
 export function unikatni(hodnoty: string[]): { klic: string; nazev: string; pocet: number }[] {
