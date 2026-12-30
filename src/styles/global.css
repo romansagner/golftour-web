@@ -1095,7 +1095,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .clanek-body :is(img[align=left],img[align=right]){max-width:65%}.clanek-body :is(img[align=left],img[align=right]):not([width]){max-width:50%}
 .clanek-body img[align=center]{margin-left:auto;margin-right:auto}
 .clanek-body :is(img[align],img[style*=float])~:is(ul,ol){display:flow-root}
-.clanek-body a{color:var(--green)}
+.clanek-body a{color:var(--green)}.clanek-body a.btn{margin:4px 8px 4px 0;color:var(--ink)}
 .clanek-body .tabulka{overflow-x:auto}
 @media (max-width:640px){.clanek{padding-top:32px}.clanek h1{font-size:31px}.clanek-body{font-size:16px}
   .clanek-body :is(img[align=left],img[align=right]){float:none;width:auto;max-width:100%!important;margin:0 0 16px}}

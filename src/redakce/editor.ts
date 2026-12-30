@@ -134,6 +134,8 @@ const Fotka = Image.extend({
     };
   },
 });
+const TLACITKO = 'btn btn-lime';
+const bezpecna = (a: string) => /^(https?:|mailto:|tel:|\/|#)/i.test(a);
 // ---- mapa nebo video (iframe) ----
 const HTTPS = /^(https:)?\/\//i;
 /** Vložený iframe se ukládá se všemi atributy, jak byly v kódu; v editoru se na něj kliká jako na fotku. */
@@ -156,6 +158,18 @@ const Vlozene = Node.create({
     dom.append(f);
     return { dom, ignoreMutation: () => true };
   },
+});
+// ---- tlačítko s odkazem, stejné jako „Zapojit se“ v menu ----
+const Tlacitko = Node.create({
+  name: 'tlacitko', group: 'inline', inline: true, atom: true, draggable: true,
+  addAttributes: () => ({
+    text: { default: '', parseHTML: (e: HTMLElement) => e.textContent!.trim(), rendered: false },
+    href: { default: '' }, target: { default: null }, rel: { default: null },
+  }),
+  // přednost před obyčejným odkazem
+  parseHTML: () => [{ tag: 'a.btn[href]', priority: 100, getAttrs: (e) => (bezpecna(e.getAttribute('href')!) ? null : false) }],
+  renderHTML: ({ node, HTMLAttributes }) => ['a', { class: TLACITKO, ...HTMLAttributes }, node.attrs.text],
+  renderText: ({ node }) => node.attrs.text,
 });
 /** Zkopírovaný kód mapy či videa, nebo odkaz na YouTube, na atributy iframe. Vyhodí srozumitelnou chybu. */
 function vlozeneZKodu(zadani: string): Record<string, string> {
@@ -190,7 +204,7 @@ const editor = new Editor({
   extensions: [
     StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https', HTMLAttributes: { target: null, rel: null } } }),
     TextStyle, Color, TextAlign.configure({ types: ['heading', 'paragraph'] }),
-    Fotka, Vlozene, TableKit.configure({ table: { resizable: false } }), Placeholder.configure({ placeholder: 'Začni psát…' }),
+    Fotka, Vlozene, Tlacitko, TableKit.configure({ table: { resizable: false } }), Placeholder.configure({ placeholder: 'Začni psát…' }),
   ],
   editorProps: {
     attributes: { 'aria-label': 'Text článku' },
@@ -220,7 +234,10 @@ const editor = new Editor({
 // soubor puštěný mimo text by jinak otevřel fotku místo stránky a rozepsaný článek by zmizel
 for (const u of ['dragover', 'drop']) window.addEventListener(u, (e) => e.preventDefault());
 
+// klik na tlačítko v textu ho jen vybere, neotevře jeho odkaz
+$('text').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) e.preventDefault(); });
 const externi = (a: string) => /^https?:/i.test(a) && new URL(a).host !== location.host;
+let noveTlacitko = false; // otevřený řádek pro nové tlačítko
 function nastroje() {
   if (!$('nastroje')) return;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#nastroje [data-a]')) {
@@ -229,6 +246,12 @@ function nastroje() {
   }
   $<HTMLSelectElement>('styl').value = editor.isActive('heading', { level: 2 }) ? '2' : editor.isActive('heading') ? '3' : '0';
   $('n-vybrane').hidden = !editor.isActive('vlozene');
+  const tl = editor.isActive('tlacitko');
+  if (tl) noveTlacitko = false;
+  $('n-tlacitko').hidden = !tl && !noveTlacitko;
+  $('tlacitko-ok').textContent = tl ? 'Uložit' : 'Vložit tlačítko';
+  $('tlacitko-smazat').hidden = !tl;
+  if (tl && !$('n-tlacitko').contains(document.activeElement)) { const at = editor.getAttributes('tlacitko'); pole('tlacitko-text').value = at.text; pole('tlacitko-adresa').value = at.href; }
   const foto = editor.isActive('image');
   $('n-foto').hidden = !foto;
   if (foto) {
@@ -267,6 +290,14 @@ $('nastroje').addEventListener('click', (e) => {
   else if (a === 'redo') c.redo().run();
   else if (a === 'foto') vybrat((f) => doTextu(f), true);
   else if (a === 'vlozit') { const n = $('n-vlozit'); n.hidden = !n.hidden; pole('vlozit-kod').value = ''; if (!n.hidden) $('vlozit-kod').focus(); }
+  else if (a === 'tlacitko') {
+    if (editor.isActive('tlacitko')) { $('tlacitko-text').focus(); return; }
+    noveTlacitko = !noveTlacitko;
+    const { from, to } = editor.state.selection;
+    pole('tlacitko-text').value = editor.state.doc.textBetween(from, to, ' ').trim(); pole('tlacitko-adresa').value = editor.getAttributes('link').href ?? '';
+    nastroje();
+    if (noveTlacitko) $(pole('tlacitko-text').value ? 'tlacitko-adresa' : 'tlacitko-text').focus();
+  }
   else if (a === 'link') { $('n-odkaz').hidden = !$('n-odkaz').hidden; pole('odkaz-adresa').value = editor.getAttributes('link').href ?? ''; if (!$('n-odkaz').hidden) $('odkaz-adresa').focus(); }
 });
 $('styl').addEventListener('change', () => {
@@ -274,14 +305,17 @@ $('styl').addEventListener('change', () => {
   if (u) editor.chain().focus().setHeading({ level: u as 2 | 3 }).run(); else editor.chain().focus().setParagraph().run();
   editor.view.focus();
 });
-function vlozOdkaz() {
-  let a = pole('odkaz-adresa').value.trim();
-  if (!a) return;
+/** Zapsaná adresa na atributy odkazu; null, když není správně. */
+function odkazNa(zadani: string) {
+  let a = zadani.trim();
   if (/^[^\s@/:]+@[^\s@/]+\.\w+$/.test(a)) a = `mailto:${a}`;
   else if (!/^([a-z][a-z\d+.-]*:|\/|#)/i.test(a)) a = `https://${a}`;
-  let vne = false;
-  try { vne = externi(a); } catch { zprava('Adresa odkazu není správně.', 'chyba'); return; }
-  const at = { href: a, target: vne ? '_blank' : null, rel: vne ? 'noopener' : null };
+  try { const vne = externi(a); return { href: a, target: vne ? '_blank' : null, rel: vne ? 'noopener' : null }; } catch { zprava('Adresa odkazu není správně.', 'chyba'); return null; }
+}
+function vlozOdkaz() {
+  if (!pole('odkaz-adresa').value.trim()) return;
+  const at = odkazNa(pole('odkaz-adresa').value), a = at?.href;
+  if (!at || !a) return;
   if (editor.state.selection.empty && !editor.isActive('link')) editor.chain().focus().insertContent({ type: 'text', text: a.replace(/^(https?:\/\/|mailto:)/, ''), marks: [{ type: 'link', attrs: at }] }).run();
   else editor.chain().focus().extendMarkRange('link').setLink(at).run();
   $('n-odkaz').hidden = true;
@@ -289,6 +323,22 @@ function vlozOdkaz() {
 }
 $('odkaz-ok').onclick = vlozOdkaz;
 $('odkaz-adresa').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozOdkaz(); } };
+function ulozTlacitko() {
+  const napis = pole('tlacitko-text').value.trim(), adresa = pole('tlacitko-adresa').value.trim();
+  if (!napis || !adresa) { zprava(napis ? 'Doplň adresu, kam má tlačítko vést.' : 'Doplň text tlačítka.', 'chyba'); $(napis ? 'tlacitko-adresa' : 'tlacitko-text').focus(); return; }
+  const at = odkazNa(adresa);
+  if (!at) return;
+  if (!bezpecna(at.href)) { zprava('Adresa odkazu není správně.', 'chyba'); return; }
+  zprava(''); noveTlacitko = false;
+  if (editor.isActive('tlacitko')) editor.chain().updateAttributes('tlacitko', { text: napis, ...at }).run();
+  else editor.chain().insertContent({ type: 'tlacitko', attrs: { text: napis, ...at } }).run();
+  // kurzor za tlačítko, aby ho další psaní nepřepsalo
+  editor.commands.setTextSelection(editor.state.selection.to);
+  editor.view.focus();
+}
+$('tlacitko-ok').onclick = ulozTlacitko;
+$('n-tlacitko').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); ulozTlacitko(); } });
+$('tlacitko-smazat').onclick = () => editor.chain().focus().deleteSelection().run();
 const vlozZPole = () => { if (pole('vlozit-kod').value.trim() && vlozMapu(pole('vlozit-kod').value)) { $('n-vlozit').hidden = true; editor.view.focus(); } };
 $('vlozit-ok').onclick = vlozZPole;
 $('vlozit-kod').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); vlozZPole(); } };
@@ -322,6 +372,8 @@ function zavriOdkazy() {
 }
 function vlozOdkazNa([nazev, url, , t]: Odkaz) {
   zavriOdkazy();
+  // rozepsané tlačítko si z nabídky vezme adresu
+  if (!$('n-tlacitko').hidden) { pole('tlacitko-adresa').value = url; pole('tlacitko-text').value ||= t ?? nazev; $('tlacitko-text').focus(); return; }
   const { empty, $from } = editor.state.selection, c = editor.chain().focus();
   const mark = { type: 'link', attrs: { href: url, target: null, rel: null } };
   // označený text se na odkaz jen změní, jinak se vloží název; od předchozího slova ho oddělí mezera
@@ -392,6 +444,7 @@ function neumi(html: string): string[] {
   for (const e of d.querySelectorAll('*')) {
     // rám se v editoru uloží celý i se styly; bez bezpečné adresy ho editor nezná
     if (e.tagName === 'IFRAME' && HTTPS.test(e.getAttribute('src') ?? '')) continue;
+    if (e.tagName === 'A' && e.className === TLACITKO && !e.children.length && !e.getAttribute('style') && bezpecna(e.getAttribute('href') ?? '')) continue;
     if (['IFRAME', 'VIDEO', 'OBJECT', 'EMBED'].includes(e.tagName)) co.add('vložené video nebo mapa');
     else if (e.tagName === 'H1') co.add('velký nadpis');
     else if (!ZNA.has(e.tagName)) co.add('rozvržení stránky');
@@ -563,7 +616,7 @@ function otevri(c: Clanek) {
   $('kategorie-vyber').replaceChildren(...unikatni(clanky.map((x) => x.CLANEK_KATEGORIE?.trim() ?? '')).map((k) => new Option(k)));
   zobrazTelo(naHtml(c.CLANEK_BODY ?? ''));
   clanek = c; zmeneno = false; textZmenen = false;
-  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true; $('n-vlozit').hidden = true; zavriOdkazy();
+  $('seznam').hidden = true; $('editor').hidden = false; $('odejit').hidden = true; $('n-odkaz').hidden = true; $('n-vlozit').hidden = true; noveTlacitko = false; zavriOdkazy();
   kresliTagy(); kresliFotku($('f-full')); kresliFotku($('f-intro')); vyskaNadpisu(); stav(); nastroje();
   scrollTo(0, 0);
 }
