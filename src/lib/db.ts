@@ -24,6 +24,8 @@ export interface Tour { TOUR_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; ROK: nu
 export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOUR_ID: number; HRISTE_ID: number | null; DATUM_OD: string; DATUM_DO: string | null; CAS: string | null; START: string | null; LOGO_FILE: string | null; INTRO_POPIS: string | null; POPIS: string | null; CGF_LINK: string | null; STARTOVKA_FILE: string | null; GALLERY_ID: number | null; /** infografika turnaje: velký obrázek a náhled */ infografika: Fotka | null; VITEZ: string | null; PRICE_FULL: number | null; PRICE_START: number | null; PRICE_KREDIT: number | null; OBED_TXT: string | null; OBED_IMG?: string | null; STARTOVKA_IMG?: string | null; PROGRAM?: string | null; PROPOZICE?: string | null; OTHER?: string | null; url: string; tour: Tour; hriste: Hriste | null;
   /** všechny tour turnaje: hlavní (TOUR_ID) první, ostatní podle priority MAXX > MASTERS > EPIC > BARCELO > ostatní */
   toury: Tour[]; tourIds: number[];
+  /** tour, do jejichž celoročních soutěží se turnaj počítá: tourIds a navíc vazby s TURNAJ_TOUR_KALENDAR = N */
+  soutezTourIds: number[];
   VITEZ_BODY?: number | null; VITEZ_GOLFER_ID?: number | null; VITEZ_FOTO?: string | null; HOUSKY?: number | null; KOLACKY?: number | null;
   /** pořadové číslo turnaje v rámci skupiny tour od prvního ročníku (ccgt_TURNAJ_TOUR.GLOBAL_SEQ hlavní tour) */
   cislo: number | null; vitez: Vitez | null;
@@ -450,9 +452,12 @@ async function load() {
     const PRIORITA = ['MAXX', 'MASTERS', 'EPIC', 'BARCELO'];
     const prio = (x: Tour) => { const i = PRIORITA.indexOf(x.skupina.toUpperCase()); return i < 0 ? PRIORITA.length : i; };
     const dalsi = new Map<number, Set<number>>();
+    // vazba s KALENDAR = N: turnaj se počítá do soutěží tour, ale není v jejím kalendáři ani na její stránce
+    const jenSoutez = new Map<number, number[]>();
     for (const v of vazby) {
       const zid = Number(v.TURNAJ_ID), tid = Number(v.TOUR_ID);
       if (!zid || !tid) continue;
+      if (String(v.KALENDAR ?? '').toUpperCase() === 'N') { jenSoutez.set(zid, [...(jenSoutez.get(zid) ?? []), tid]); continue; }
       if (!dalsi.has(zid)) dalsi.set(zid, new Set());
       dalsi.get(zid)!.add(tid);
     }
@@ -470,7 +475,7 @@ async function load() {
         const seq = kladne((vz.find((v) => Number(v.TOUR_ID) === tour.TOUR_ID) ?? vz.find((v) => String(v.HLAVNI).toUpperCase() === 'Y'))?.GLOBAL_SEQ);
         const vitez = String(r.VITEZ ?? '').trim();
         return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, VITEZ_BODY: kladne(r.VITEZ_BODY), HOUSKY: kladne(r.HOUSKY), KOLACKY: kladne(r.KOLACKY), cislo: seq, vitez: null, vitezAbsolutni: false, longest: [], nearest: [],
-          tour, toury, tourIds: toury.map((x) => x.TOUR_ID), hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
+          tour, toury, tourIds: toury.map((x) => x.TOUR_ID), soutezTourIds: [...toury.map((x) => x.TOUR_ID), ...(jenSoutez.get(r.TURNAJ_ID) ?? [])], hriste: hr, url: `/turnaj/${r.TURNAJ_ID}-${slugify(`${tour.kod} ${hr?.NAZEV ?? ''} ${r.DATUM_OD}`)}/` };
       });
     if (chybiSoubory.length) console.warn(`[turnaj] ${chybiSoubory.length} souborů (startovky, obědy) není v public/, např. ${chybiSoubory.slice(0, 3).join(', ')}`);
     // výsledky turnajů (ccgt_VYSLEDKY); bez tabulky web funguje dál bez výsledků
@@ -598,8 +603,8 @@ async function load() {
       return {
         SOUTEZ_ID: Number(r.SOUTEZ_ID), NAZEV: nazev, ROK: rok, POPIS: txt(r.POPIS), FUNKCE: txt(funkce), shodaHcp: /hcp|handicap/i.test(shoda) ? (/sestup/i.test(shoda) ? 'DESC' : 'ASC') : null, SORT: txt(r.SORT), SLOUPCE: txt(r.SLOUPCE), TOP_N: kladne(r.TOP_N) ?? 0, POCET_CEN: kladne(r.POCET_CEN) ?? 0, CENA: txt(r.CENA),
         slug, url: `/soutez/${rok}/${slug}/`, cover: obrazek(r.LOGO) ?? toury[0]?.cover ?? null, slider: obrazek(r.SLIDER), bg: hlavni, bg2: bg2 ?? hlavni, fg: fg ?? textNa(hlavni),
-        toury, turnaje: turnaje.filter((t) => t.tourIds.some((id) => ids.includes(id))),
-        vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_GOLFER_ID, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.tourIds.some((id) => ids.includes(id)))),
+        toury, turnaje: turnaje.filter((t) => t.soutezTourIds.some((id) => ids.includes(id))),
+        vitez: prazdnyVitez(vitez) ? null : najdiVitez(vitez, r.VITEZ_GOLFER_ID, r.VITEZ_FOTO, (x) => x.vysledky.some((v) => v.turnaj.soutezTourIds.some((id) => ids.includes(id)))),
       };
     });
     // dvě soutěže se stejným názvem v roce: druhá dostane do adresy ID
