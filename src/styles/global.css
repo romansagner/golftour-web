@@ -871,6 +871,26 @@ a.slide-obsah:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .hero.hp-start{min-height:0;background:#FF6600 linear-gradient(90deg,crimson,#FF6600)}
 .slider~.hero.hp-start{border-top:5px solid #fff}
 .krivky{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1;color:#fff;opacity:.38;pointer-events:none}.krivky path{vector-effect:non-scaling-stroke}
+/* pruh s počasím: text běží zprava a zajíždí pod tmavě modrý box; barvy ikon jsou na světlé pozadí */
+.pocasi-pruh{--mrak:#8FA9C4;--mrak-zadni:#B7C9DB;--snih:#5B9BD5;--mesic:#5A6FA8;--slunce:#F5A800;--dest:#1E7FD6;display:flex;height:57px;border-top:5px solid #fff;background:#E6F3FF;color:#0B2A5B;overflow:hidden}
+.pocasi-pruh[hidden]{display:none}
+.pocasi-nazev{--mrak:#fff;--slunce:#FFD23F;position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:10px;padding:0 24px 0 32px;border:0;background:#0B2A5B;color:#fff;font:700 18px 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:4px 0 10px rgba(11,42,91,.25)}
+.pocasi-nazev:focus-visible{outline:3px solid #FFD23F;outline-offset:-5px}
+.pocasi-ico{display:block;flex:none;width:30px;height:30px}
+.pocasi-okno{flex:1;min-width:0;display:flex;align-items:center;white-space:nowrap;font-size:16px}
+.pocasi-draha{display:flex;width:max-content;animation:pocasi var(--doba,60s) linear infinite}
+.pocasi-draha ul{display:flex;flex:none;margin:0;padding:0;list-style:none}
+.pocasi-draha li{display:flex;align-items:center;gap:8px;padding:0 24px;border-right:1px solid #B5D3EE}
+.pocasi-draha[hidden],.pocasi-draha li[hidden]{display:none}
+.pocasi-draha a{color:inherit;font-weight:600;text-decoration:none}.pocasi-draha a:hover{text-decoration:underline}
+.pocasi-draha strong{font-size:18px}
+.pocasi-cekani{padding:0 24px}
+.pocasi-okno:hover .pocasi-draha,.pocasi-pruh.stoji .pocasi-draha{animation-play-state:paused}
+@keyframes pocasi{to{transform:translateX(calc(-1px*var(--posun,0)))}}
+/* při ovládání klávesnicí a s omezeným pohybem se pruh posouvá ručně */
+.pocasi-okno:has(a:focus-visible){overflow-x:auto}.pocasi-okno:has(a:focus-visible) .pocasi-draha{animation:none}
+@media (prefers-reduced-motion:reduce){.pocasi-okno{overflow-x:auto}.pocasi-draha{animation:none}.pocasi-draha ul[aria-hidden]{display:none}.pocasi-nazev{cursor:default}}
+@media (max-width:640px){.pocasi-pruh{height:51px}.pocasi-nazev{padding:0 14px 0 18px;font-size:16px;gap:8px}.pocasi-ico{width:26px;height:26px}.pocasi-okno{font-size:15px}.pocasi-draha li{padding:0 16px}}
 .hp-start .cd-units>span{background:#000;border-color:#000}.hp-start .cd-units small{color:#fff}
 .btn-zluta{background:#FFD500;color:#000}.btn-zluta:hover{background:#000;color:#fff}
 /* paralax: fotka stojí na místě a blok po ní přejíždí. clip-path + fixed funguje i na iPhonu, kde background-attachment:fixed ne */

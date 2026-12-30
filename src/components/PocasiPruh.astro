@@ -1,0 +1,93 @@
+---
+// Rolující pruh s počasím na homepage: 5 různých hřišť nejbližších turnajů (hřiště s více turnaji jen jednou), ať je to za jakkoli dlouho.
+// Web je statický, proto jsou v pruhu připravená hřiště všech budoucích turnajů a vybírá z nich až prohlížeč podle dneška.
+import { type Hriste, type Turnaj, dnes } from '../lib/db';
+import { ikonaPocasi, ZDROJ } from '../lib/pocasi';
+import { jeZastupne } from '../lib/statistikaHriste';
+interface Props { turnaje: Turnaj[]; }
+const terminy = new Map<Hriste, string[]>();
+for (const t of Astro.props.turnaje) {
+  const h = t.hriste, konec = t.DATUM_DO ?? t.DATUM_OD;
+  // zástupné záznamy zemí (Golf Turecko) nemají vlastní polohu
+  if (!h || h.lat == null || h.lng == null || jeZastupne(h) || konec < dnes()) continue;
+  terminy.set(h, [...(terminy.get(h) ?? []), `${t.DATUM_OD}/${konec}`]);
+}
+---
+{terminy.size > 0 && <section class="pocasi-pruh" data-pocasi-pruh aria-label="Počasí na hřištích">
+  <button type="button" class="pocasi-nazev" aria-label="Počasí, zastavit pohyb"><span class="pocasi-ico" set:html={ikonaPocasi(2)} />Počasí</button>
+  <div class="pocasi-okno">
+    <span class="pocasi-cekani">Načítám předpověď…</span>
+    <div class="pocasi-draha" hidden>
+      <ul>
+        {[...terminy].map(([h, d]) => (
+          <li hidden data-lat={h.lat} data-lng={h.lng} data-terminy={d.join()}>
+            {h.FLAG === 'Y' ? <a href={`/hriste/${h.slug}/`}>{h.kratce}</a> : <b>{h.kratce}</b>}
+            <span class="pocasi-ico" data-ico></span><strong data-ted></strong>
+            <span data-kdy></span><span class="pocasi-ico" data-ico-den></span><span data-den></span>
+          </li>
+        ))}
+        <li>Zdroj: <a href={ZDROJ.url} target="_blank" rel="noopener">{ZDROJ.nazev}</a></li>
+      </ul>
+    </div>
+  </div>
+</section>}
+<script>
+  import { DNY, ikonaPocasi, popisPocasi, predpoved } from '../lib/pocasi';
+  const HRIST = 5, RYCHLOST = 50; // počet hřišť; px za sekundu
+  const pruh = document.querySelector<HTMLElement>('[data-pocasi-pruh]');
+  if (pruh) {
+    const den = (posun: number) => new Date(Date.now() + posun * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+    const dnes = den(0);
+    const draha = pruh.querySelector<HTMLElement>('.pocasi-draha')!, sada = draha.querySelector('ul')!;
+    const hriste = [...sada.querySelectorAll<HTMLElement>('[data-terminy]')].flatMap((li) => {
+      const t = li.dataset.terminy!.split(',').map((x) => x.split('/')).find(([, konec]) => konec >= dnes);
+      return t ? [{ li, kdy: t[0] < dnes ? dnes : t[0] }] : [];
+    }).sort((a, b) => a.kdy.localeCompare(b.kdy));
+    const vybrane = hriste.slice(0, HRIST);
+
+    const napln = async () => {
+      if (!vybrane.length) throw new Error('žádné hřiště');
+      const data = await predpoved(vybrane.map(({ li }) => ({ lat: li.dataset.lat!, lng: li.dataset.lng! })));
+      vybrane.forEach(({ li, kdy }, i) => {
+        const { ted, dny } = data[i], q = (s: string) => li.querySelector<HTMLElement>(s)!;
+        const ikona = (el: HTMLElement, kod: number, jeDen = true) => { el.innerHTML = ikonaPocasi(kod, jeDen); el.setAttribute('role', 'img'); el.setAttribute('aria-label', popisPocasi(kod)); };
+        const now = ted ?? { teplota: dny[0].max, kod: dny[0].kod, jeDen: true };
+        ikona(q('[data-ico]'), now.kod, now.jeDen);
+        q('[data-ted]').textContent = `${now.teplota} °C`;
+        // předpověď na den turnaje, když je na dosah, jinak na zítřek
+        const d = dny.find((x) => x.datum === kdy) ?? dny[1];
+        const [r, m, dd] = d.datum.split('-').map(Number);
+        q('[data-kdy]').textContent = d.datum === dnes ? 'dnes' : d.datum === den(1) ? 'zítra' : `${DNY[new Date(r, m - 1, dd).getDay()]} ${dd}. ${m}.`;
+        ikona(q('[data-ico-den]'), d.kod);
+        q('[data-den]').textContent = `${d.min} až ${d.max} °C`;
+        li.hidden = false;
+        sada.insertBefore(li, sada.lastElementChild);
+      });
+      hriste.filter((h) => !vybrane.includes(h)).forEach((h) => h.li.remove());
+      sada.querySelectorAll('[data-terminy][hidden]').forEach((li) => li.remove());
+      pruh.querySelector('.pocasi-cekani')!.remove();
+      draha.hidden = false;
+
+      // smyčka beze švu: tolik kopií sady, aby pruh vyplnily i po posunu o jednu sadu
+      const rozmer = () => {
+        const sirka = sada.getBoundingClientRect().width;
+        if (!sirka) return;
+        draha.style.setProperty('--posun', String(sirka));
+        draha.style.setProperty('--doba', `${sirka / RYCHLOST}s`);
+        for (let n = draha.children.length; n < Math.ceil(innerWidth / sirka) + 1; n++) {
+          const kopie = sada.cloneNode(true) as HTMLElement;
+          kopie.setAttribute('aria-hidden', 'true');
+          kopie.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
+          draha.append(kopie);
+        }
+      };
+      new ResizeObserver(rozmer).observe(sada);
+      addEventListener('resize', rozmer);
+    };
+    // bez předpovědi by byl pruh prázdný, proto se celý skryje
+    napln().catch(() => { pruh.hidden = true; });
+
+    const tlacitko = pruh.querySelector<HTMLElement>('.pocasi-nazev')!;
+    tlacitko.addEventListener('click', () => tlacitko.setAttribute('aria-label', pruh.classList.toggle('stoji') ? 'Počasí, spustit pohyb' : 'Počasí, zastavit pohyb'));
+  }
+</script>
