@@ -23,6 +23,8 @@ const { rokOd, rokSezony, serie } = nastaveni;
 const { tours, rekordy, clanky: vsechnyClanky } = await data();
 const clanky = vsechnyClanky.filter((c) => !jeOchranaUdaju(c)), ochrana = vsechnyClanky.find(jeOchranaUdaju);
 const toury = tourSerie(tours, serie, rokSezony);
+// ikony tlačítek tour podle série (TOUR_GROUP), jiná série má míček
+const IKONY_TOUR: Record<string, string> = { MAXX: IKONY.diamant, MASTERS: IKONY.pohar, EPIC: IKONY.golfista, BARCELO: IKONY.lahev };
 const travel = { href: 'https://www.epictravel.cz/', label: 'Epic Travel', ikona: IKONY.letadlo, popis: 'Golfové zájezdy', sekce: [] };
 const menu: Polozka[] = [
   { href: '/kalendar/', label: 'Kalendář', ikona: IKONY.kalendar, sekce: ['/kalendar/', '/turnaj/'] },
@@ -62,7 +64,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {image && <meta property="og:image" content={new URL(image, Astro.site).href} />}
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href={new URL(path, Astro.site).href} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -75,7 +77,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
     <header class="site-header">
       <div class="wrap">
         <a class="brand" href="/">
-          <img src="/img/GT25_logo_08.png" width="400" height="400" alt="GolfTour.cz" />
+          <img src="/img/GT_logo_circle_black-red.png" width="400" height="400" alt="GolfTour.cz" />
         </a>
         <button class="menu-toggle" id="menuBtn" aria-label="Menu" aria-expanded="false">
           <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg>
@@ -89,7 +91,7 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
               <div class={`nav-panel nav-panel-${p.klic}`} id={`menu-${p.klic}`} hidden>
                 {p.klic === 'tour' && toury.length > 0 && <>
                   <strong>Golf Tour {rokSezony}</strong>
-                  <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}><Fragment set:html={IKONY.micek} />{t.kod}</a>)}</div>
+                  <div class="nav-toury">{toury.map((t) => <a href={t.url} style={`background:${t.bg};color:${t.fg}`}><Fragment set:html={IKONY_TOUR[t.skupina.trim().toUpperCase()] ?? IKONY.micek} />{t.kod}</a>)}</div>
                 </>}
                 <div class="nav-odkazy">
                   {p.odkazy!.map((o) => <a href={o.href} {...ext(o.href)} aria-current={path === o.href ? 'page' : undefined}><Fragment set:html={o.ikona} /><span>{o.label}{o.popis && <small>{o.popis}</small>}</span></a>)}
