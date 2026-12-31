@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import { ceka, ceskyCas } from './cas';
+import { kratkyNazev, slugify } from './nazvy';
 import fotkyGalerii from '../data/galerie.json';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
@@ -93,7 +94,7 @@ export interface Galerie { GAL_ID: number; nadpis: string; datum: string; rok: n
 /** jmeno = LU_TXT1, udaje = LU_TXT2, LU_TXT3 a LU_TEXT1 (info, kontakt; text nebo HTML odkaz) */
 export interface Fotograf { jmeno: string | null; udaje: string[]; }
 
-export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export { slugify };
 
 function parseGps(gps: string | null): [number | null, number | null] {
   const m = gps?.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
@@ -116,12 +117,6 @@ function textNa(pozadi: string): string {
   if (!x) return SVETLE.has(pozadi) ? '#000000' : '#FFFFFF';
   const [r, g, b] = (x.length === 3 ? [...x].map((c) => c + c) : x.match(/../g)!).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 2 ? '#FFFFFF' : '#000000';
-}
-
-// Krátký název hřiště do názvu turnaje: "Golf Konopiště" -> "Konopiště"
-const KRATCE: Record<string, string> = { 'golf-ypsilon-liberec': 'Liberec', 'panorama-kacov': 'Kácov', 'loreta-pysely': 'Pyšely' };
-function kratkyNazev(n: string) {
-  return KRATCE[slugify(n)] ?? n.replace(/^Golf(ový)?\s+(resort\s+|klub\s+)?/i, '').replace(/\s+Golf(\s+(Club|Resort|Klub))?$/i, '').trim();
 }
 
 // Logo hřiště: LOGO_FILE může být "konopiste.jpg", "konopiste" i cesta; soubor musí být v public/img/hriste/
@@ -169,9 +164,13 @@ function galerieTurnaje(v: unknown): { fotky: Fotka[]; celkem: number; uvodni: F
   return { celkem: g.celkem, fotky: g.fotky.map(fotka), uvodni: fotka(g.uvodni ?? g.fotky[0]) };
 }
 
+/** Obrázek tour nebo turnaje nahraný v redakci (úložiště R2) */
+const jeZRedakce = (v: unknown) => /^\/foto\/(tour|turnaj)\/[\w.-]+$/.test(String(v ?? '').trim());
+
 // Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
 // soubory jsou v public/img/tour/
 function coverTour(v: unknown, rok: number, kod: string): string | null {
+  if (jeZRedakce(v)) return String(v).trim();
   const kandidati: string[] = [];
   let f = String(v ?? '').trim().split(/[\\/]/).pop() ?? '';
   if (f) kandidati.push(/\.[a-z0-9]{3,4}$/i.test(f) ? f : `${f}.jpg`);
@@ -193,6 +192,9 @@ function obrazek(v: unknown): string | null {
 // Obrázek na stránce tour (TOUR_SLIDER_1, TOUR_SLIDER_2): cesta od _aaa, na webu stejná podsložka v public/img/.
 // Rozměry se čtou ze souboru, aby stránka při načítání neposkakovala; prázdný sloupec nebo chybějící soubor = nic.
 async function sliderTour(v: unknown): Promise<Obrazek | null> {
+  // obrázek z redakce má rozměr v názvu souboru ("…-1920x300-1a2b3c4d.webp")
+  const rozmer = jeZRedakce(v) && String(v).match(/-(\d{2,5})x(\d{2,5})-[0-9a-f]{8}\.\w+\s*$/);
+  if (rozmer) return { src: String(v).trim(), width: Number(rozmer[1]), height: Number(rozmer[2]) };
   const src = obrazek(String(v ?? '').trim().replace(/\\/g, '/').replace(/^\/*_aaa\//i, ''));
   if (!src) return null;
   try {
@@ -228,6 +230,7 @@ function infografiky(druh: 'turnaj' | 'hriste' | 'tour') {
   const velke = vse.filter((f) => !jeNahled(f)).sort();
   const fotka = (f: string): Fotka => ({ src: url(f), nahled: url(vse.find((x) => jeNahled(x) && klicInfografiky(x) === klicInfografiky(f)) ?? f) });
   return { klice: velke.map(klicInfografiky), najdi(v: unknown): Fotka | null {
+    if (jeZRedakce(v)) { const src = String(v).trim(); return { src, nahled: src }; }
     const chce = klicInfografiky(String(v ?? '').trim());
     if (!chce) return null;
     const f = velke.find((x) => klicInfografiky(x) === chce);
@@ -446,7 +449,7 @@ async function load() {
       const fg = barva(r.COLOR) ?? '#FFFFFF';
       // vítěz "---" / "-" / "?" = zatím neznámý
       const vitez = String(r.VITEZ ?? '').trim();
-      return { ...r, VITEZ: prazdnyVitez(vitez) ? null : vitez, vitez: null, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod), slider1: await sliderTour(r.SLIDER_1), slider2: await sliderTour(r.SLIDER_2), infografika: infografikyTour.najdi(r.INFOGRAFIKA) };
+      return { ...r, LETAK: r.LETAK || r.LETAK_FILE || null, VITEZ: prazdnyVitez(vitez) ? null : vitez, vitez: null, kod, slug, url: `/tour/${r.ROK}/${slug}/`, bg, fg, skupina: (r.GROUP ?? '').trim() || kod, cover: coverTour(r.LOGO_FILE, r.ROK, kod), slider1: await sliderTour(r.SLIDER_1), slider2: await sliderTour(r.SLIDER_2), infografika: infografikyTour.najdi(r.INFOGRAFIKA) };
     }));
     const hById = new Map(hriste.map((x) => [x.HRISTE_ID, x]));
     const tById = new Map(tours.map((x) => [x.TOUR_ID, x]));

@@ -1,10 +1,11 @@
 // Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, soubory do R2 a spuštění nového sestavení webu.
-// Slider je v sliderApi.ts, společný základ (databáze, chyby) v zaklad.ts.
+// Slider je v sliderApi.ts, tour a turnaje v tourApi.ts, společný základ (databáze, chyby) v zaklad.ts.
 // Běží ve Workeru. Hesla jsou jen v tajných proměnných Workeru (Cloudflare → Settings → Variables and Secrets):
 // EDITOR_HESLO, DB_USER, DB_PASSWORD, DEPLOY_HOOK. Bez EDITOR_HESLO je redakce vypnutá (i v náhledech větví).
 import type mysql from 'mysql2/promise';
 import { ceka, ceskyCas } from '../lib/cas';
 import { sliderApi } from './sliderApi';
+import { tourApi, turnajeApi } from './tourApi';
 import { Chyba, json, sDb, sestavit, telo, type RedakceEnv } from './zaklad';
 
 export type { RedakceEnv };
@@ -108,7 +109,15 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       await c.query("UPDATE ccgt_SLIDER SET SLIDER_FLAG = 'N' WHERE 1 = 0");
       await c.query('INSERT INTO ccgt_SLIDER (SLIDER_FILE) SELECT SLIDER_FILE FROM ccgt_SLIDER WHERE 1 = 0');
       return null;
-    }, 'ccgt_SLIDER').catch((e: Error) => e.message);
+    }, 'ccgt_SLIDER').catch((e: Error) => e.message) ?? await sDb(env, async (c) => {
+      for (const [t, id, sl] of [['TOUR', 'TOUR_ID', 'TOUR_NAZEV'], ['TURNAJ', 'TURNAJ_ID', 'TURNAJ_NAZEV'], ['TURNAJ_TOUR', 'TURNAJ_TOUR_ID', 'TURNAJ_TOUR_TOUR_ID']]) {
+        await c.query(`SELECT ${id} FROM ccgt_${t} LIMIT 1`);
+        await c.query(`UPDATE ccgt_${t} SET ${sl} = ${sl} WHERE 1 = 0`);
+        await c.query(`INSERT INTO ccgt_${t} (${sl}) SELECT ${sl} FROM ccgt_${t} WHERE 1 = 0`);
+      }
+      await c.query('DELETE FROM ccgt_TURNAJ_TOUR WHERE 1 = 0');
+      return null;
+    }, 'ccgt_TURNAJ').catch((e: Error) => e.message);
     return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, web se po publikování sám nesestaví.' });
   }
 
@@ -160,16 +169,26 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
     if (r) return r;
   }
 
+  if (/^tour(\/|$)/.test(cesta)) {
+    const r = await tourApi(req, env, cesta);
+    if (r) return r;
+  }
+  if (/^turnaje(\/|$)/.test(cesta)) {
+    const r = await turnajeApi(req, env, cesta, url);
+    if (r) return r;
+  }
+
   if (cesta === 'foto' && m === 'POST') {
     // soubory slideru (i video) mají vlastní složku; video a jeho statický snímek pojí stejný název, proto značku posílá prohlížeč
-    const proSlider = url.searchParams.get('kam') === 'slider', znacka = url.searchParams.get('znacka');
-    const typ = req.headers.get('Content-Type') ?? '', video = proSlider && typ === 'video/mp4', pripona = video ? 'mp4' : TYPY[typ], velikost = Number(req.headers.get('Content-Length'));
-    if (!pripona) throw new Chyba(415, `Tenhle typ souboru nejde vložit, použij JPG, PNG${proSlider ? ', WebP nebo video MP4' : ' nebo WebP'}.`);
+    // tour a turnaje mohou mít kromě obrázků i PDF (leták, startovka)
+    const kam = url.searchParams.get('kam'), slozka = ['slider', 'tour', 'turnaj'].find((x) => x === kam), proSlider = slozka === 'slider', znacka = url.searchParams.get('znacka');
+    const typ = req.headers.get('Content-Type') ?? '', video = proSlider && typ === 'video/mp4', pripona = video ? 'mp4' : slozka && !proSlider && typ === 'application/pdf' ? 'pdf' : TYPY[typ], velikost = Number(req.headers.get('Content-Length'));
+    if (!pripona) throw new Chyba(415, `Tenhle typ souboru nejde vložit, použij JPG, PNG${proSlider ? ', WebP nebo video MP4' : slozka ? ', WebP nebo PDF' : ' nebo WebP'}.`);
     if (!velikost) throw new Chyba(411, 'Soubor je prázdný.');
     if (velikost > (video ? MAX_VIDEO : MAX_FOTO)) throw new Chyba(413, video ? 'Video je moc velké, nejvýš 25 MB.' : 'Fotka je moc velká.');
     if (znacka !== null && !(proSlider && /^[0-9a-f]{8}$/.test(znacka))) throw new Chyba(400, 'Neplatný požadavek.');
-    const nazev = (url.searchParams.get('nazev') ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'foto';
-    const klic = `${proSlider ? 'slider' : `clanky/${new Date().getUTCFullYear()}`}/${nazev}-${znacka ?? crypto.randomUUID().slice(0, 8)}.${pripona}`;
+    const nazev = (url.searchParams.get('nazev') ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'foto';
+    const klic = `${slozka ?? `clanky/${new Date().getUTCFullYear()}`}/${nazev}-${znacka ?? crypto.randomUUID().slice(0, 8)}.${pripona}`;
     // název je pokaždé jiný, prohlížeč si proto soubor může pamatovat napořád
     await env.FOTO.put(klic, req.body, { httpMetadata: { contentType: typ, cacheControl: 'public, max-age=31536000, immutable' } });
     return json({ adresa: `/foto/${klic}` });

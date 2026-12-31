@@ -1,5 +1,5 @@
 ---
-// Redakce: neveřejná správa webu, sekce Články (ccgt_CLANEK) a Slider (ccgt_SLIDER). Stránka sama nic tajného neobsahuje,
+// Redakce: neveřejná správa webu, sekce Články (ccgt_CLANEK), Slider (ccgt_SLIDER), Tour (ccgt_TOUR) a Turnaje (ccgt_TURNAJ). Stránka sama nic tajného neobsahuje,
 // data a ukládání jsou až po přihlášení v src/redakce/api.ts. Novou sekci tvoří položka v SEKCE, její <main> a modul v src/redakce/. V menu není a vyhledávače ji mají vynechat.
 import '../../styles/global.css';
 import '../../styles/redakce.css';
@@ -21,7 +21,7 @@ const I = Object.fromEntries(Object.entries({
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
-const SEKCE = [['clanky', 'Články'], ['slider', 'Slider']];
+const SEKCE = [['clanky', 'Články'], ['slider', 'Slider'], ['tour', 'Tour'], ['turnaje', 'Turnaje']];
 // barvy textu; jinou barvu jde zapsat v HTML kódu (style="color:…")
 const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0B7A75'], ['Fialová', '#7A3DB8'], ['Červená', '#C0261C'], ['Oranžová', '#C75B00'], ['Zlatá', '#8F6A00'], ['Šedá', '#6B7A72']];
 ---
@@ -198,6 +198,46 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
           <label class="red-pole"><span>Text tlačítka (nepovinný)</span><input type="text" id="sl-button" maxlength="20" autocomplete="off" /><small>Bez tlačítka je odkazem celý slide.</small></label>
         </aside>
       </div>
+    </main>
+
+    <main id="tour-seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Tour</h1><button type="button" class="btn btn-lime" id="tour-nova">Nová tour</button></div>
+      <input type="search" id="tour-hledat" placeholder="Hledat podle názvu nebo vítěze ve všech letech" aria-label="Hledat tour" />
+      <div class="red-filtr"><label>Rok<select id="tour-rok"></select></label></div>
+      <p class="red-tip red-rada">Nový ročník založíš nejrychleji modrým tlačítkem u loňského, údaje se zkopírují.</p>
+      <div id="tour-radky" class="red-radky"></div>
+    </main>
+
+    <main id="tour-detail" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="tour-zpet">← Tour</button>
+        <span id="tour-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="tour-ulozit">Uložit</button></span>
+      </div>
+      <p id="tour-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="tour-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="tour-odejit-ne">Zůstat u tour</button></p>
+      <div id="tour-pole" class="red-formular"></div>
+    </main>
+
+    <main id="turnaje-seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Turnaje</h1><button type="button" class="btn btn-lime" id="turnaje-novy">Nový turnaj</button></div>
+      <input type="search" id="turnaje-hledat" placeholder="Hledat podle názvu, hřiště nebo vítěze" aria-label="Hledat turnaje" />
+      <div class="red-filtr">
+        <label>Rok<select id="turnaje-rok"></select></label>
+        <label>Tour<select id="turnaje-tour"></select></label>
+        <label>Stav<select id="turnaje-stav-filtr" autocomplete="off"><option value="">Všechny</option><option value="Y" selected>Na webu</option><option value="N">Vypnuté</option></select></label>
+      </div>
+      <p class="red-tip red-rada">Podobný turnaj založíš nejrychleji modrým tlačítkem, zkopíruje se tour, hřiště, texty i cena.</p>
+      <div id="turnaje-radky" class="red-radky"></div>
+    </main>
+
+    <main id="turnaje-detail" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="turnaje-zpet">← Turnaje</button>
+        <span id="turnaje-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="turnaje-ulozit">Uložit</button></span>
+      </div>
+      <p id="turnaje-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="turnaje-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="turnaje-odejit-ne">Zůstat u turnaje</button></p>
+      <div id="turnaje-pole" class="red-formular"></div>
     </main>
 
     <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">
