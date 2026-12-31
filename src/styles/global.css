@@ -639,6 +639,8 @@ table.vysledky .datum{white-space:nowrap}
 .g-bublina strong{font:700 16px 'Space Grotesk',sans-serif}
 .hrac-obdobi .hrac-staty{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:640px){.hrac-obdobi .hrac-staty{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hrac-staty .s-zbytek{grid-column:span var(--s3)}
+@media (max-width:640px){.hrac-staty .s-zbytek{grid-column:span var(--s2)}}
 /* detail hráče: pořadí v soutěžích, vyhrané tour */
 .s-tour{display:flex;align-items:baseline;gap:10px}
 .s-tour i{flex:none;width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.15);transform:translateY(2px)}

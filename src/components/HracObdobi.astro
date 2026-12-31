@@ -4,7 +4,8 @@
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
 import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Tour, type Vysledek } from '../lib/db';
 import type { UmisteniVSoutezi } from '../lib/soutez';
-import { VYKONY, hcpZmena, metry, pocty } from '../lib/vykony';
+import { VYKONY, celeKolo, hcpZmena, metry, pocty } from '../lib/vykony';
+import { ranyBrutto } from '../lib/rany';
 import { IKONY } from '../lib/ikony';
 import HristeLogo from './HristeLogo.astro';
 interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; }
@@ -25,6 +26,12 @@ const vyhry = umisteni.filter((v) => v.PORADI_SORT === 1).length;
 const podia = umisteni.filter((v) => v.PORADI_SORT! <= 3).length;
 const stbl = vysledky.map((v) => v.KOLO1_STBL_NETTO).filter((x): x is number => x != null);
 const rany = vysledky.filter((v) => !jeStbl(v) && v.HRA_S_HCP === 'Y' && v.SKORE).map((v) => v.SKORE!);
+// brutto je ze skóre karet, stejně jako rekordy: bez texasu, rány jen z dohraných kol na 18 jamek
+const vlastni = sKartou.filter((k) => !/texas|scramble/i.test(k.TYP_HRY ?? ''));
+const stblBrutto = vlastni.map((k) => body(k.brutto));
+const ranyBr = vlastni.filter((k) => celeKolo(k.par, k.rany)).map(ranyBrutto).filter((x): x is number => x != null);
+// HCP je poslední a vyplní zbytek řádku (3 sloupce na počítači, 2 na mobilu)
+const predHcp = 4 + (stblBrutto.length ? 1 : 0) + (rany.length ? 1 : 0) + (ranyBr.length ? 1 : 0);
 // nejlepší umístění, při shodě více stablefordových bodů netto, pak novější
 const nejlepsi = [...umisteni].sort((a, b) => a.PORADI_SORT! - b.PORADI_SORT! || (b.KOLO1_STBL_NETTO ?? 0) - (a.KOLO1_STBL_NETTO ?? 0) || b.turnaj.DATUM_OD.localeCompare(a.turnaj.DATUM_OD)).slice(0, 5);
 const sHcp = odehrane.filter((v) => v.HCP_PO != null).reverse(); // od nejstaršího
@@ -40,8 +47,10 @@ const n = odehrane.length;
     <div class="s-ikonou"><Fragment set:html={IKONY.pohar} /><strong>{vyhry}</strong><span>vítězství v kategorii</span></div>
     <div class="s-ikonou"><Fragment set:html={IKONY.medaile} /><strong>{podia}</strong><span>umístění na stupních vítězů</span></div>
     <div><strong>{stbl.length ? Math.max(...stbl) : '–'}</strong><span>nejlepší stableford netto</span></div>
+    {stblBrutto.length > 0 && <div><strong>{Math.max(...stblBrutto)}</strong><span>nejlepší stableford brutto</span></div>}
     {rany.length > 0 && <div><strong>{Math.min(...rany)}</strong><span>nejméně ran netto</span></div>}
-    <div><strong>{hcpZmena(hcpOd, hcpDo)}</strong><span>HCP před prvním a po posledním turnaji</span></div>
+    {ranyBr.length > 0 && <div><strong>{Math.min(...ranyBr)}</strong><span>nejméně ran brutto</span></div>}
+    <div class="s-zbytek" style={`--s3:${3 - (predHcp % 3)};--s2:${2 - (predHcp % 2)}`}><strong>{hcpZmena(hcpOd, hcpDo)}</strong><span>HCP před prvním a po posledním turnaji</span></div>
   </div>
   {sKartou.length > 0 && (
     <>
