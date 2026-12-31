@@ -113,7 +113,7 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       for (const [t, id, sl] of [['TOUR', 'TOUR_ID', 'TOUR_NAZEV'], ['TURNAJ', 'TURNAJ_ID', 'TURNAJ_NAZEV'], ['TURNAJ_TOUR', 'TURNAJ_TOUR_ID', 'TURNAJ_TOUR_TOUR_ID']]) {
         await c.query(`SELECT ${id} FROM ccgt_${t} LIMIT 1`);
         await c.query(`UPDATE ccgt_${t} SET ${sl} = ${sl} WHERE 1 = 0`);
-        await c.query(`INSERT INTO ccgt_${t} (${sl}) SELECT ${sl} FROM ccgt_${t} WHERE 1 = 0`);
+        await c.query(`INSERT INTO ccgt_${t} SELECT * FROM ccgt_${t} WHERE 1 = 0`);
       }
       await c.query('DELETE FROM ccgt_TURNAJ_TOUR WHERE 1 = 0');
       return null;
