@@ -1,16 +1,17 @@
 ---
-// Bloky osobní stránky hráče za jedno období (vše nebo jeden rok): statistiky, pořadí v soutěžích roku / vyhrané tour, 5 nejlepších výsledků, odehrané turnaje, vývoj HCP.
+// Bloky osobní stránky hráče za jedno období (vše nebo jeden rok): statistiky, pořadí v soutěžích roku / vyhrané tour, 5 nejlepších výsledků, odehrané turnaje. Vývoj výsledků je zvlášť (HracVyvoj), protože jde přes celou šířku stránky.
 // Umístění se počítá z hlavní kategorie (jeden výsledek za turnaj, viz hlavniVysledek); body a rány patří ke stejnému kolu
 // ve všech kategoriích, proto se nejlepší stableford a rány hledají ve všech výsledcích období.
 import { datumKratke, nazevTurnaje, poradiText, skoreText, type Skorekarta, type Tour, type Vysledek } from '../lib/db';
 import type { UmisteniVSoutezi } from '../lib/soutez';
-import { VYKONY, celeKolo, hcpZmena, metry, pocty } from '../lib/vykony';
-import { RADY, type GrafData } from '../lib/grafVyvoje';
+import { VYKONY, hcpZmena, metry, pocty } from '../lib/vykony';
 import { IKONY } from '../lib/ikony';
 import HristeLogo from './HristeLogo.astro';
-interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; maKarty: boolean; }
-const { rok, vysledky, odehrane, karty, umisteni: zebricky, vitezstvi, maKarty } = Astro.props;
+interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; }
+const { rok, vysledky, odehrane, karty, umisteni: zebricky, vitezstvi } = Astro.props;
 const NA_STRANKU = 5;
+// čtvereček před soutěží: barva tour; soutěž nad více tour (Eklektik, Ladies, …) má svoji vlastní barvu
+const barva = ({ soutez: s }: UmisteniVSoutezi) => (s.toury.length === 1 ? s.toury[0].bg : s.bg);
 const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
 // výkony na jamkách ze všech skóre karet období; karty bez jediného skóre (hráč nenastoupil) se nepočítají
 const sKartou = karty.filter((k) => k.rany.some(Boolean));
@@ -29,23 +30,6 @@ const nejlepsi = [...umisteni].sort((a, b) => a.PORADI_SORT! - b.PORADI_SORT! ||
 const sHcp = odehrane.filter((v) => v.HCP_PO != null).reverse(); // od nejstaršího
 const prvniHcp = odehrane.findLast((v) => v.HCP != null);
 const hcpOd = prvniHcp?.HCP, hcpDo = sHcp.at(-1)?.HCP_PO;
-// graf: první bod je HCP před prvním turnajem období, další HCP po každém turnaji
-const start = prvniHcp && (!sHcp.length || prvniHcp.turnaj.DATUM_OD <= sHcp[0].turnaj.DATUM_OD) ? prvniHcp : null;
-// ostatní řady jsou ze skóre karet. Kolo, které nemělo 18 jamek, se s ostatními srovnat nedá, proto v nich chybí; rány navíc
-// nemá kolo se škrtnutou jamkou (ani ČGF u něj výsledek na rány neuvádí). Rány netto jsou podle výsledků ČGF, jinak rány − hrací HCP.
-const kartaTurnaje = new Map(sKartou.map((k) => [k.turnaj.TURNAJ_ID, k]));
-const nettoCgf = new Map(vysledky.filter((v) => !jeStbl(v) && v.HRA_S_HCP === 'Y' && v.SKORE).map((v) => [v.TURNAJ_ID, v.SKORE!]));
-const cele = sKartou.filter((k) => celeKolo(k.par, k.rany)), bezSkrtu = cele.filter((k) => k.rany.every(Boolean));
-const graf: GrafData = {
-  start: start && [start.turnaj.DATUM_OD, nazevTurnaje(start.turnaj), start.HCP],
-  body: [...odehrane].reverse().map((v) => {
-    const k = kartaTurnaje.get(v.TURNAJ_ID), hralo18 = k && cele.includes(k), p = hralo18 ? pocty(k.par, k.rany) : null;
-    const brutto = k && bezSkrtu.includes(k) ? body(k.rany) : null, hcp = k?.HRACI_HCP_TURNAJOVY ?? k?.HRACI_HCP_PLNY;
-    return [v.turnaj.DATUM_OD, nazevTurnaje(v.turnaj), v.HCP_PO, brutto, brutto == null ? null : nettoCgf.get(v.TURNAJ_ID) ?? (hcp == null ? null : brutto - hcp),
-      hralo18 ? body(k.netto) : null, hralo18 ? body(k.brutto) : null, p && p[3], p && p[2]];
-  }),
-  kol: sKartou.length, bezRan: sKartou.length - bezSkrtu.length, neuplna: sKartou.length - cele.length,
-};
 const misto = (v: Vysledek) => `misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}`;
 const n = odehrane.length;
 ---
@@ -76,7 +60,7 @@ const n = odehrane.length;
     <h2>Pořadí v celoročních soutěžích {rok}</h2>
     <div class="tabulka-wrap"><table class="vysledky">
       <thead><tr><th>Pořadí</th><th>Soutěž</th><th class="r u-turnaju">Turnajů</th><th class="r">Celkem</th></tr></thead>
-      <tbody>{zebricky.map((u) => <tr><td class="poradi">{u.poradi ? <><span class:list={['misto', u.poradi <= 3 && `m${u.poradi}`]}>{u.poradi}.</span> <span class="muted z-hracu">z {u.hracu}</span></> : <span class="muted z-hracu">mimo pořadí</span>}</td><td class="jmeno"><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a></td><td class="r u-turnaju">{u.odehrano}</td><td class="r"><strong>{u.celkem}</strong></td></tr>)}</tbody>
+      <tbody>{zebricky.map((u) => <tr><td class="poradi">{u.poradi ? <><span class:list={['misto', u.poradi <= 3 && `m${u.poradi}`]}>{u.poradi}.</span> <span class="muted z-hracu">z {u.hracu}</span></> : <span class="muted z-hracu">mimo pořadí</span>}</td><td class="jmeno"><span class="s-tour"><i style={`--c:${barva(u)}`} aria-hidden="true"></i><a href={`${u.soutez.url}#zebricek`}>{u.soutez.NAZEV}</a></span></td><td class="r u-turnaju">{u.odehrano}</td><td class="r"><strong>{u.celkem}</strong></td></tr>)}</tbody>
     </table></div>
   </div>
 )}
@@ -121,11 +105,3 @@ const n = odehrane.length;
   </table></div>
   {n > NA_STRANKU && <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label="Stránkování odehraných turnajů"></nav>}
 </div>
-{(start || sHcp.length > 0 || cele.length > 0) && (
-  <div class="card box">
-    <h2>{maKarty ? 'Vývoj výsledků' : 'Vývoj HCP'}</h2>
-    {maKarty && <div class="pismena graf-volba" role="group" aria-label="Data v grafu">{RADY.map((r, i) => <button type="button" data-rada={i} aria-pressed={String(i === 0)}>{r.nazev}</button>)}</div>}
-    <p class="muted graf-popis"></p>
-    <div class="graf-vyvoj" data-graf={JSON.stringify(graf)}></div>
-  </div>
-)}
