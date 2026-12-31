@@ -1238,10 +1238,13 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 /* detail hráče: odznaky */
 .odznaky-pocet{font:500 15px Inter,sans-serif;margin-left:6px}
 .odznaky{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.odznaky li{display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;--u:#5F7577}
+.odznaky li{--u:#5F7577}
+.odznaky li>a{height:100%;color:inherit;text-decoration:none;display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px}
+.odznaky li>a:hover{border-color:var(--c);background:var(--bg)}.odznaky li>a:hover strong{text-decoration:underline}
+.odznaky-vic{margin:16px 0 0}
 .odznaky img{width:84px;height:84px}
 .odznaky img{filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}
-.odznaky li>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.odznaky .text{display:flex;flex-direction:column;gap:3px;min-width:0}
 .odznaky strong{font:700 16px/1.2 'Space Grotesk',sans-serif}
 .odznaky .uroven{font-size:12px;font-weight:700;color:var(--u)}
 .odznaky .o-bronz{--u:#8A4F22}.odznaky .o-stribro{--u:#566470}.odznaky .o-zlato{--u:#8A6000}.odznaky .o-diamant{--u:#1A66A8}
@@ -1249,6 +1252,16 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .odznaky .postup{height:5px;margin-top:3px;border-radius:3px;background:var(--line);overflow:hidden}
 .odznaky .postup i{display:block;height:100%;border-radius:3px;background:var(--c)}
 .odznaky .dalsi{font-size:12px;line-height:1.3;color:var(--muted)}
-.odznaky-pravidla summary{cursor:pointer;font-weight:600;color:var(--cd)}
 @media (max-width:1100px){.odznaky{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.odznaky li{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;row-gap:6px;padding:12px 8px}.odznaky li>div{width:100%}}
+@media (max-width:640px){.odznaky li>a{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;row-gap:6px;padding:12px 8px}.odznaky .text{width:100%}}
+/* stránka Odznaky */
+.str-odznaky{padding-top:32px;padding-bottom:72px}
+.odznaky-prehled{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.odznaky-prehled .card{scroll-margin-top:110px;margin:0}
+.odznaky-prehled .card:target{outline:3px solid var(--c)}
+.odznaky-prehled h2{margin-bottom:2px}.odznaky-prehled p{margin:0}
+.odznaky-prehled ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.odznaky-prehled li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}
+.odznaky-prehled img{width:96px;height:96px;max-width:100%;filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}
+@media (max-width:900px){.odznaky-prehled{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.odznaky-prehled li{font-size:13px}.odznaky-prehled img{width:68px;height:68px}}

@@ -1,0 +1,30 @@
+---
+// Odznaky (ccgt_ODZNAK): co se počítá a hranice úrovní. Odznak na stránce hráče vede na #{klic}.
+import HeroSlides from '../components/HeroSlides.astro';
+import Base from '../layouts/Base.astro';
+import { data } from '../lib/db';
+import { obrazekOdznaku, sJednotkou } from '../lib/odznaky';
+import { UROVNE_NAZVY } from '../lib/odznakyDruhy';
+const { odznaky } = await data();
+---
+<Base title="Odznaky" description="Odznaky hráčů GolfTour.cz: za co se získávají a kolik je potřeba na bronz, stříbro, zlato a diamant.">
+  <div class="sekce-hrac">
+  <section class="hero hero-sm"><HeroSlides images={["hrac"]} tint="#06454B" /><div class="wrap"><h1>Odznaky</h1><p>Za co je hráči získávají a kolik je potřeba na každou úroveň.</p></div></section>
+  <div class="wrap str-odznaky">
+    <p>Počítají se všechny turnaje od roku 2008 a uvedený počet je nejméně, kolik je na úroveň potřeba. Získané odznaky najdeš na stránce každého hráče v části <a href="/hrac/">Hráči</a>.</p>
+    <div class="odznaky-prehled">{odznaky.map((d) => (
+      <section class="card box" id={d.klic}>
+        <h2>{d.nazev}</h2>
+        <p class="muted">{d.popis.charAt(0).toLocaleUpperCase('cs') + d.popis.slice(1)}</p>
+        <ul>{d.prahy.map((p, i) => p != null && (
+          <li style={`grid-column:${i + 1}`}>
+            <img src={obrazekOdznaku(d.klic, i + 1)} alt="" width="96" height="96" loading="lazy" />
+            <strong>{UROVNE_NAZVY[i + 1]}</strong>
+            <span>{d.pod ? `pod ${p} ran` : sJednotkou(p, d.jednotka)}</span>
+          </li>
+        ))}</ul>
+      </section>
+    ))}</div>
+  </div>
+  </div>
+</Base>

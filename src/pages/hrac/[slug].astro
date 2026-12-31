@@ -80,7 +80,6 @@ const karty = h.karty.map((k): KartaData => {
   </div>
   <div class="wrap detail detail-hrac">
     <main>
-      {odznaky.some((o) => o.uroven) && <div class="hrac-obdobi" data-obdobi=""><HracOdznaky odznaky={odznaky} /></div>}
       {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} umisteni={umisteni.filter((u) => u.soutez.ROK === o.rok)} vitezstvi={o.rok ? [] : vitezstvi} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
       {karty.length > 0 && (
         <div class="card box" id="skore-karta">
@@ -91,6 +90,7 @@ const karty = h.karty.map((k): KartaData => {
           <script is:inline type="application/json" set:html={JSON.stringify(karty).replace(/</g, '\\u003c')}></script>
         </div>
       )}
+      {odznaky.some((o) => o.uroven) && <div class="hrac-obdobi" data-obdobi=""><HracOdznaky odznaky={odznaky} /></div>}
     </main>
     <aside>
       {obdobi.map((o) => o.hriste.length > 0 && (
