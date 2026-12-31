@@ -730,6 +730,8 @@ $('nahled-zavrit').onclick = () => $<HTMLDialogElement>('nahled-okno').close();
 // ---- seznam ----
 type FiltrStavu = Stav | 'vse';
 const kategorieClanku = (c: Clanek) => (c.CLANEK_KATEGORIE ?? '').trim();
+/** V novinkách na homepage a v sekci Články; chybějící sloupec znamená Y */
+const jeFeatured = (c: Clanek) => c.CLANEK_FEATURED !== 'N';
 /** Volba „Bez kategorie“ v roletě; prázdná hodnota znamená všechny. */
 const BEZ_KATEGORIE = '\0';
 /** Změna stavu z rolety v seznamu; ostatní údaje článku se nemění. */
@@ -790,7 +792,8 @@ function kresliStranky(stran: number) {
 }
 function kresliSeznam() {
   const h = pole('hledat').value.trim().toLocaleLowerCase('cs');
-  const nalezene = clanky.filter((c) => !h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h));
+  const jenF = pole('f-featured').checked;
+  const nalezene = clanky.filter((c) => (!jenF || jeFeatured(c)) && (!h || [c.CLANEK_NADPIS, c.CLANEK_KATEGORIE, c.CLANEK_TAGS].join(' ').toLocaleLowerCase('cs').includes(h)));
   // koš je vidět jen pod vlastním filtrem
   const veStavu = (c: Clanek, f: FiltrStavu) => (f === 'vse' ? stavClanku(c) !== 'kos' : stavClanku(c) === f);
   const vKategorii = (c: Clanek, k: string) => !k || kategorieClanku(c) === (k === BEZ_KATEGORIE ? '' : k);
@@ -800,7 +803,7 @@ function kresliSeznam() {
   const volby = ['', ...nazvy.filter(Boolean), ...(nazvy.includes('') ? [BEZ_KATEGORIE] : [])];
   // kategorie, která mezitím zmizela, se vrátí na Všechny
   const kat = volby.includes(rKat.value) ? rKat.value : '';
-  // počet u volby platí při současném nastavení druhé rolety a hledání
+  // počet u volby platí při současném nastavení druhé rolety, hledání a „Jen Featured“
   const pocet = (f: FiltrStavu, k: string) => nalezene.filter((c) => veStavu(c, f) && vKategorii(c, k)).length;
   rStav.replaceChildren(...(['vse', 'web', 'ceka', 'koncept', 'kos'] as const).map((f) => new Option(`${f === 'vse' ? 'Všechny' : STAVY[f]} (${pocet(f, kat)})`, f)));
   rStav.value = stav;
@@ -829,7 +832,9 @@ function kresliSeznam() {
     k.type = 'button'; k.className = 'kopie'; k.innerHTML = IKONA_KOPIE; k.title = 'Zduplikovat článek'; k.setAttribute('aria-label', `Zduplikovat článek ${n.textContent}`);
     k.onclick = () => void zduplikuj(c);
     if (c.CLANEK_ID === novaKopie) radek.classList.add('nova');
-    radek.append(n, i, s, k);
+    const f = document.createElement('span');
+    if (jeFeatured(c)) { f.className = 'featured'; f.textContent = 'F'; f.title = 'Featured: v novinkách na homepage a v sekci Články'; f.setAttribute('role', 'img'); f.setAttribute('aria-label', 'Featured'); }
+    radek.append(n, i, s, f, k);
     return radek;
   }));
   novaKopie = null;
@@ -840,7 +845,7 @@ async function seznam() {
   $('editor').hidden = true; $('seznam').hidden = false;
   try { clanky = (await api('clanky')).clanky; kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
-$('hledat').oninput = $('f-stav').onchange = $('f-kategorie').onchange = () => { strana = 1; kresliSeznam(); };
+$('hledat').oninput = $('f-stav').onchange = $('f-kategorie').onchange = $('f-featured').onchange = () => { strana = 1; kresliSeznam(); };
 $('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null, CLANEK_KEYWORDS: null });
 $('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
 $('odejit-ano').onclick = () => void seznam();

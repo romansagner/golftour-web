@@ -157,7 +157,15 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
   }
 
   if (cesta === 'clanky' && m === 'GET') {
-    const clanky = await sDb(env, async (c) => (await c.query('SELECT CLANEK_ID, CLANEK_FLAG, CLANEK_DATUM, CLANEK_AUTOR, CLANEK_KATEGORIE, CLANEK_NADPIS, CLANEK_TAGS FROM ccgt_CLANEK ORDER BY CLANEK_DATUM IS NULL DESC, CLANEK_DATUM DESC, CLANEK_ID DESC'))[0]);
+    const dotaz = (dalsi: string) => `SELECT CLANEK_ID, CLANEK_FLAG, CLANEK_DATUM, CLANEK_AUTOR, CLANEK_KATEGORIE, CLANEK_NADPIS, CLANEK_TAGS${dalsi} FROM ccgt_CLANEK ORDER BY CLANEK_DATUM IS NULL DESC, CLANEK_DATUM DESC, CLANEK_ID DESC`;
+    const clanky = await sDb(env, async (c) => {
+      try { return (await c.query(dotaz(', CLANEK_FEATURED')))[0]; }
+      catch (e) {
+        // před skriptem 61 sloupec chybí a za Featured se považují všechny články, stejně jako na webu
+        if ((e as { code?: string }).code !== 'ER_BAD_FIELD_ERROR') throw e;
+        return (await c.query(dotaz('')))[0];
+      }
+    });
     return json({ clanky });
   }
   const id = cesta.match(/^clanky\/(\d{1,9})$/)?.[1];
