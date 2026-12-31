@@ -6,6 +6,7 @@ import './tour';
 import './turnaje';
 import './souteze';
 import './rekordy';
+import './odznaky';
 import { spustSekce } from './spolecne';
 
 spustSekce();

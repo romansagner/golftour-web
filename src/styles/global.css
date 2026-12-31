@@ -1235,3 +1235,20 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
   .hero-404 .hero-slide{bottom:auto;height:260px}
   .hero-404 .hero-shade{background:linear-gradient(180deg,rgba(14,42,31,.1) 0,rgba(14,42,31,.25) 160px,var(--ink) 260px)}
 }
+/* detail hráče: odznaky */
+.odznaky-pocet{font:500 15px Inter,sans-serif;margin-left:6px}
+.odznaky{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.odznaky li{display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;--u:#5F7577}
+.odznaky img{width:84px;height:84px}
+.odznaky img{filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}
+.odznaky li>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.odznaky strong{font:700 16px/1.2 'Space Grotesk',sans-serif}
+.odznaky .uroven{font-size:12px;font-weight:700;color:var(--u)}
+.odznaky .o-bronz{--u:#8A4F22}.odznaky .o-stribro{--u:#566470}.odznaky .o-zlato{--u:#8A6000}.odznaky .o-diamant{--u:#1A66A8}
+.odznaky .hodnota{font-size:14px;font-weight:600}
+.odznaky .postup{height:5px;margin-top:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.odznaky .postup i{display:block;height:100%;border-radius:3px;background:var(--c)}
+.odznaky .dalsi{font-size:12px;line-height:1.3;color:var(--muted)}
+.odznaky-pravidla summary{cursor:pointer;font-weight:600;color:var(--cd)}
+@media (max-width:1100px){.odznaky{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.odznaky li{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;row-gap:6px;padding:12px 8px}.odznaky li>div{width:100%}}

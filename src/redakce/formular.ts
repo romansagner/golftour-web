@@ -1,4 +1,4 @@
-// Redakce: formulář podle popisu polí a obsluha detailu (uložení, neuložené změny). Používají ho sekce Tour, Turnaje, Soutěže a Rekordy.
+// Redakce: formulář podle popisu polí a obsluha detailu (uložení, neuložené změny). Používají ho sekce Tour, Turnaje, Soutěže, Rekordy a Odznaky.
 import { $, bezDiakritiky, nacti, nahratSoubor, nahravaSe, pole as vstupId, poslat, poUlozeni, text, vybrat, zprava } from './spolecne';
 import { naMenu, naSeznam, zeSeznamu, zMenu } from './texty';
 
@@ -220,7 +220,7 @@ export function detail(id: string, o: { cesta: string; novy: string; seznam: () 
 
 const IKONA_KOPIE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>';
 /** Řádek seznamu: název s doplňkem, barevné štítky, stav Na webu / Vypnuto a tlačítko pro kopii. */
-export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: string; stitky: [string, string, string][]; otevri: () => void; kopie: () => void; kresli: () => void; /** pořadí v přehledu a šipky k posunutí; šipka bez funkce je vypnutá */ poradi?: { cislo: string; vys?: () => void; niz?: () => void; sipky: boolean } }): HTMLElement {
+export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: string; stitky: [string, string, string][]; otevri: () => void; /** bez ní řádek tlačítko pro kopii nemá */ kopie?: () => void; kresli: () => void; /** pořadí v přehledu a šipky k posunutí; šipka bez funkce je vypnutá */ poradi?: { cislo: string; vys?: () => void; niz?: () => void; sipky: boolean } }): HTMLElement {
   const radek = el('div', `red-radek red-radek-zaznam${r.FLAG === 'Y' ? '' : ' vypnuty'}`), n = el('button', 'n', o.nazev), s = el('select'), st = el('span', 'stitky');
   n.type = 'button'; n.append(el('small', '', o.info)); n.onclick = o.otevri;
   st.append(...o.stitky.map(([t, bg, fg]) => { const x = el('span', 'stitek', t); x.style.background = bg; x.style.color = fg; return x; }));
@@ -232,7 +232,8 @@ export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: 
     catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
     o.kresli();
   };
-  const k = tlacitko('', o.kopie); k.className = 'kopie'; k.innerHTML = IKONA_KOPIE; k.title = 'Založit nový jako kopii'; k.setAttribute('aria-label', `Založit nový jako kopii: ${o.nazev}`);
+  const k = o.kopie && tlacitko('', o.kopie);
+  if (k) { k.className = 'kopie'; k.innerHTML = IKONA_KOPIE; k.title = 'Založit nový jako kopii'; k.setAttribute('aria-label', `Založit nový jako kopii: ${o.nazev}`); }
   if (o.poradi) {
     const p = el('span', 'poradi'), c = el('span', 'cislo', o.poradi.cislo);
     c.title = 'Pořadí v přehledu'; p.append(c);
@@ -241,6 +242,6 @@ export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: 
     }
     radek.classList.add('s-poradim'); radek.append(p);
   }
-  radek.append(n, st, s, k);
+  radek.append(n, st, s, ...(k ? [k] : []));
   return radek;
 }

@@ -34,6 +34,7 @@ function chybaDb(e: unknown, tabulka: string): Chyba {
   console.error('[redakce] databáze', kod, e);
   if (kod === 'ER_ACCESS_DENIED_ERROR') return new Chyba(502, 'Databáze odmítla přihlášení. Zkontroluj DB_USER a DB_PASSWORD v Cloudflare.');
   if (/ER_(TABLEACCESS|DBACCESS|COLUMNACCESS|SPECIFIC_ACCESS)_DENIED/.test(kod)) return new Chyba(502, `Databázový uživatel nemá právo zapisovat do tabulky ${tabulka}.`);
+  if (kod === 'ER_NO_SUCH_TABLE' && tabulka === 'ccgt_ODZNAK') return new Chyba(502, 'V databázi chybí tabulka odznaků. Spusť v ní jednou skript 70_odznak.sql.');
   if (kod === 'ER_NO_SUCH_TABLE') return new Chyba(502, `V databázi chybí tabulka ${tabulka}.`);
   if (kod === 'ER_BAD_FIELD_ERROR' && tabulka === 'ccgt_CLANEK') return new Chyba(502, 'V databázi chybí nové sloupce pro zobrazení článku. Spusť v ní jednou skript 61_clanek_zobrazeni.sql.');
   if (/^ER_/.test(kod)) return new Chyba(502, `Databáze změnu nepřijala (${kod}).`);

@@ -1,6 +1,7 @@
-// Redakce, sekce Soutěže (ccgt_SOUTEZ) a Rekordy (ccgt_REKORD) a čísla na úvodní stránku. Přihlášení už ověřil api.ts.
+// Redakce, sekce Soutěže (ccgt_SOUTEZ) a Rekordy (ccgt_REKORD), Odznaky (ccgt_ODZNAK) a čísla na úvodní stránku. Přihlášení už ověřil api.ts.
 import type mysql from 'mysql2/promise';
 import { bezPredpon, overRadek, proFormular, sloupceTabulky, ulozPoradi, vlozRadek, zmenRadek, type Hodnota, type Popis } from './tabulka';
+import { DRUHY, chybaHranic } from '../lib/odznakyDruhy';
 import { Chyba, json, sDb, telo, ulozeno, type RedakceEnv } from './zaklad';
 
 const SOUTEZ: Popis = {
@@ -14,6 +15,10 @@ const SOUTEZ: Popis = {
 const REKORD: Popis = {
   tabulka: 'ccgt_REKORD', prefix: 'REK_', povinne: ['FLAG', 'NAZEV', 'FUNKCE'],
   pole: { FLAG: 'Stav', NAZEV: 'Název', SEQ: 'Pořadí', POPIS: 'Popis', FUNKCE: 'Co se počítá', ORDER: 'Řazení', FILTR: 'Filtry' },
+};
+const ODZNAK: Popis = {
+  tabulka: 'ccgt_ODZNAK', prefix: 'ODZ_', povinne: ['FLAG', 'NAZEV'],
+  pole: { FLAG: 'Stav', NAZEV: 'Název', POPIS: 'Popis', BRONZ: 'Bronz od', STRIBRO: 'Stříbro od', GOLD: 'Zlato od', DIAMANT: 'Diamant od' },
 };
 type Radky = Record<string, unknown>[];
 const dotaz = async (c: mysql.Connection, sql: string, hodnoty: unknown[] = []) => (await c.query(sql, hodnoty))[0] as Radky;
@@ -76,6 +81,28 @@ export async function rekordyApi(req: Request, env: RedakceEnv, cesta: string): 
   const id = Number(cesta.match(/^rekordy\/(\d{1,9})$/)?.[1] ?? 0);
   if (!((cesta === 'rekordy' && m === 'POST') || (id && m === 'PUT'))) return null;
   return uloz(req, env, REKORD, id, 'Rekord v databázi není.');
+}
+
+/** Vyřídí požadavky na odznaky…; null = neznámý požadavek. Nový odznak založit nejde, web by nevěděl, co má počítat. */
+export async function odznakyApi(req: Request, env: RedakceEnv, cesta: string): Promise<Response | null> {
+  const m = req.method;
+  if (cesta === 'odznaky' && m === 'GET') {
+    return json(await sDb(env, async (c) => ({
+      sloupce: proFormular(ODZNAK, await sloupceTabulky(c, ODZNAK)),
+      odznaky: (await dotaz(c, 'SELECT * FROM ccgt_ODZNAK ORDER BY ODZ_SEQ, ODZ_ID')).map((x) => bezPredpon(x, ODZNAK.prefix)),
+    }), ODZNAK.tabulka));
+  }
+  if (cesta === 'odznaky/poradi' && m === 'PUT') return ulozPoradi(req, env, ODZNAK, 'Odznaky se mezitím změnily. Načti stránku znovu.');
+  const id = Number(cesta.match(/^odznaky\/(\d{1,9})$/)?.[1] ?? 0);
+  if (!id || m !== 'PUT') return null;
+  return uloz(req, env, ODZNAK, id, 'Odznak v databázi není.', async (c, s) => {
+    const hranice = ['BRONZ', 'STRIBRO', 'GOLD', 'DIAMANT'];
+    if (!hranice.some((k) => k in s)) return;
+    // hranice se kontrolují dohromady, i když se mění jen jedna
+    const [r] = await dotaz(c, 'SELECT ODZ_BRONZ, ODZ_STRIBRO, ODZ_GOLD, ODZ_DIAMANT FROM ccgt_ODZNAK WHERE ODZ_ID = ?', [id]);
+    const chyba = chybaHranic(hranice.map((k) => { const v = k in s ? s[k] : r[`ODZ_${k}`]; return v == null ? null : Number(v); }), DRUHY.find((d) => d.id === id)?.pod);
+    if (chyba) throw new Chyba(400, chyba);
+  });
 }
 
 /** Počty na úvodní stránku: po letech a celkem, jen to, co je na webu vidět. Hřiště a hráči se v součtu za všechny roky počítají jednou. */

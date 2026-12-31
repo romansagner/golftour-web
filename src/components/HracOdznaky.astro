@@ -1,0 +1,31 @@
+---
+// Získané odznaky hráče za celou kariéru; hranice úrovní jsou v ccgt_ODZNAK.
+import { obrazekOdznaku, type Odznak } from '../lib/odznaky';
+import { UROVNE, UROVNE_NAZVY } from '../lib/odznakyDruhy';
+interface Props { odznaky: Odznak[]; }
+const { odznaky } = Astro.props;
+const ziskane = odznaky.filter((o) => o.uroven);
+const hranice = (o: Odznak, i: number) => { const p = o.druh.prahy[i]; return p == null ? '–' : o.druh.pod ? `pod ${p}` : p.toLocaleString('cs-CZ'); };
+---
+<div class="card box">
+  <h2>Odznaky <span class="muted odznaky-pocet">získáno {ziskane.length} z {odznaky.length}</span></h2>
+  <ul class="odznaky">{ziskane.map((o) => (
+    <li class={`o-${UROVNE[o.uroven]}`}>
+      <img src={obrazekOdznaku(o.druh.klic, o.uroven)} alt="" width="84" height="84" loading="lazy" />
+      <div>
+      <strong>{o.druh.nazev}</strong>
+      <span class="uroven">{UROVNE_NAZVY[o.uroven]}</span>
+      <span class="hodnota" title={o.druh.popis}>{o.hodnota}</span>
+      {o.dalsi && <><span class="postup" aria-hidden="true"><i style={`width:${o.postup}%`}></i></span><span class="dalsi">{o.dalsi}</span></>}
+      </div>
+    </li>
+  ))}</ul>
+  <details class="odznaky-pravidla">
+    <summary>Jak se odznaky získávají</summary>
+    <p class="muted">Počítají se všechny turnaje od roku 2008. Získaná úroveň už hráči zůstává.</p>
+    <div class="tabulka-wrap"><table class="vysledky">
+      <thead><tr><th>Odznak</th>{UROVNE_NAZVY.slice(1).map((x) => <th class="r">{x}</th>)}</tr></thead>
+      <tbody>{odznaky.map((o) => <tr><td><strong>{o.druh.nazev}</strong><br /><span class="muted">{o.druh.popis}</span></td>{o.druh.prahy.map((_, i) => <td class="r">{hranice(o, i)}</td>)}</tr>)}</tbody>
+    </table></div>
+  </details>
+</div>

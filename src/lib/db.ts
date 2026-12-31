@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import { ceka, ceskyCas } from './cas';
 import { kratkyNazev, slugify } from './nazvy';
+import { DRUHY, chybaHranic, type Druh } from './odznakyDruhy';
 import { rozdelFunkci } from './vzorec';
 import fotkyGalerii from '../data/galerie.json';
 
@@ -388,7 +389,7 @@ const kladne = (v: unknown) => { const n = Number(v); return v != null && v !== 
 
 /** Kdy se začala číst databáze; redakce podle toho pozná, že je článek už na webu. */
 export let nacteno = 0;
-let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[]; rekordy: Rekord[]; clanky: Clanek[] }> | undefined;
+let cache: Promise<{ hriste: Hriste[]; tours: Tour[]; turnaje: Turnaj[]; vysledky: Vysledek[]; hraci: Hrac[]; souteze: Soutez[]; slidy: Slide[]; galerie: Galerie[]; partneri: Partner[]; rekordy: Rekord[]; odznaky: Druh[]; clanky: Clanek[] }> | undefined;
 
 export function data() {
   return (cache ??= load());
@@ -651,6 +652,17 @@ async function load() {
     catch { console.warn('[rekordy] tabulka ccgt_REKORD není k dispozici'); }
     const rekordy = r0.map(bezPrefixu('REK')).filter((r) => jeY(r) && txt(r.NAZEV)).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.REK_ID) - Number(b.REK_ID))
       .map((r): Rekord => ({ REK_ID: Number(r.REK_ID), NAZEV: txt(r.NAZEV)!, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE) ?? '', ORDER: txt(r.ORDER) ?? '', FILTR: txt(r.FILTR) ?? '' }));
+    // odznaky hráčů (ccgt_ODZNAK); bez tabulky platí výchozí hranice z odznakyDruhy.ts. Neznámé ID nebo chybné hranice = odznak se vynechá
+    let odznaky = DRUHY;
+    try {
+      const [x] = await conn.query('SELECT * FROM ccgt_ODZNAK');
+      odznaky = (x as any[]).map(bezPrefixu('ODZ')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.ODZ_ID) - Number(b.ODZ_ID)).flatMap((r): Druh[] => {
+        const zna = DRUHY.find((d) => d.id === Number(r.ODZ_ID)), prahy = [r.BRONZ, r.STRIBRO, r.GOLD, r.DIAMANT].map(num);
+        const chyba = zna ? chybaHranic(prahy, zna.pod) : 'web ho neumí spočítat';
+        if (!zna || chyba) { console.warn(`[odznak ${r.ODZ_ID}] nezobrazí se: ${chyba}`); return []; }
+        return [{ ...zna, nazev: txt(r.NAZEV) ?? zna.nazev, popis: txt(r.POPIS) ?? '', prahy }];
+      });
+    } catch { console.warn('[odznaky] tabulka ccgt_ODZNAK není k dispozici, platí výchozí hranice'); }
     // články (ccgt_CLANEK): jen FLAG = Y, od nejnovějšího; článek s datem v budoucnu čeká, web pro něj znovu sestaví Worker (src/redakce/api.ts, naplanovane); bez tabulky nejsou v menu ani na homepage
     let c0: any[] = [];
     try { const [x] = await conn.query('SELECT * FROM ccgt_CLANEK'); c0 = x as any[]; }
@@ -694,7 +706,7 @@ async function load() {
         url: `/galerie/${r.GAL_ID}-${slugify(`${tour.kod} ${turnaj?.hriste?.NAZEV ?? ''} ${den}`)}/` }];
     }).sort((a, b) => b.datum.localeCompare(a.datum) || b.GAL_ID - a.GAL_ID);
     if (chybiFotograf.size) console.warn(`[galerie] fotograf není v ccgt_LOOKUP (LU_TYPE = foto): LU_NUM1 = ${[...chybiFotograf].join(', ')}`);
-    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie, partneri, rekordy, clanky };
+    return { hriste, tours, turnaje, vysledky, hraci, souteze, slidy, galerie, partneri, rekordy, odznaky, clanky };
   } finally {
     await conn.end();
   }
