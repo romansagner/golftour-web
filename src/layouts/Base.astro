@@ -44,8 +44,9 @@ const menu: Polozka[] = [
     ...(rekordy.length ? [{ href: '/rekordy/', label: 'Rekordy', ikona: IKONY.medaile, popis: 'Nejlepší výkony v historii' }] : []),
     { href: '/galerie/', label: 'Fotogalerie', ikona: IKONY.fotak, popis: 'Fotky z turnajů' },
     { href: '/kalendar/#minule', label: 'Výsledky turnajů', ikona: IKONY.listina, popis: `Odehrané turnaje od roku ${rokOd}` },
-    ...(odznaky.length ? [{ href: '/odznaky/', label: 'Odznaky', ikona: IKONY.odznak, popis: 'Bronz, stříbro, zlato, diamant' }] : []),
+    // pořadí je po řádcích ve 2 sloupcích: Odznaky vyjdou v rozbaleném menu pod Výsledky turnajů (přání Romana)
     { href: '/hrac/', label: 'Hráči', ikona: IKONY.hraci, popis: 'Profily, statistiky, historie' },
+    ...(odznaky.length ? [{ href: '/odznaky/', label: 'Odznaky', ikona: IKONY.odznak, popis: 'Bronz, stříbro, zlato, diamant' }] : []),
   ] },
   { href: '/hriste/', label: 'Hřiště', ikona: IKONY.jamka, sekce: ['/hriste/'] },
   ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', ikona: IKONY.klub, sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [
