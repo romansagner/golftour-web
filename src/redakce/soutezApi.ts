@@ -18,7 +18,7 @@ const REKORD: Popis = {
 };
 const ODZNAK: Popis = {
   tabulka: 'ccgt_ODZNAK', prefix: 'ODZ_', povinne: ['FLAG', 'NAZEV'],
-  pole: { FLAG: 'Stav', NAZEV: 'Název', POPIS: 'Popis', BRONZ: 'Bronz od', STRIBRO: 'Stříbro od', ZLATO: 'Zlato od', DIAMANT: 'Diamant od' },
+  pole: { FLAG: 'Stav', NAZEV: 'Název', POPIS: 'Popis', BRONZ: 'Bronz od', STRIBRO: 'Stříbro od', GOLD: 'Zlato od', DIAMANT: 'Diamant od' },
 };
 type Radky = Record<string, unknown>[];
 const dotaz = async (c: mysql.Connection, sql: string, hodnoty: unknown[] = []) => (await c.query(sql, hodnoty))[0] as Radky;
@@ -96,11 +96,11 @@ export async function odznakyApi(req: Request, env: RedakceEnv, cesta: string): 
   const id = Number(cesta.match(/^odznaky\/(\d{1,9})$/)?.[1] ?? 0);
   if (!id || m !== 'PUT') return null;
   return uloz(req, env, ODZNAK, id, 'Odznak v databázi není.', async (c, s) => {
-    const hranice = ['BRONZ', 'STRIBRO', 'ZLATO', 'DIAMANT'];
+    const hranice = ['BRONZ', 'STRIBRO', 'GOLD', 'DIAMANT'];
     if (!hranice.some((k) => k in s)) return;
     // hranice se kontrolují dohromady, i když se mění jen jedna
-    const [r] = await dotaz(c, 'SELECT ODZ_KOD, ODZ_BRONZ, ODZ_STRIBRO, ODZ_ZLATO, ODZ_DIAMANT FROM ccgt_ODZNAK WHERE ODZ_ID = ?', [id]);
-    const chyba = chybaHranic(hranice.map((k) => { const v = k in s ? s[k] : r[`ODZ_${k}`]; return v == null ? null : Number(v); }), DRUHY.find((d) => d.klic === r.ODZ_KOD)?.pod);
+    const [r] = await dotaz(c, 'SELECT ODZ_BRONZ, ODZ_STRIBRO, ODZ_GOLD, ODZ_DIAMANT FROM ccgt_ODZNAK WHERE ODZ_ID = ?', [id]);
+    const chyba = chybaHranic(hranice.map((k) => { const v = k in s ? s[k] : r[`ODZ_${k}`]; return v == null ? null : Number(v); }), DRUHY.find((d) => d.id === id)?.pod);
     if (chyba) throw new Chyba(400, chyba);
   });
 }

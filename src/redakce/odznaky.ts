@@ -5,10 +5,10 @@ import { detail, formular, radekSeznamu, type Blok, type Formular, type Radek } 
 import { poradi } from './poradi';
 
 const S = (v: unknown) => String(v ?? '').trim();
-const HRANICE: [string, string][] = [['BRONZ', 'Bronz'], ['STRIBRO', 'Stříbro'], ['ZLATO', 'Zlato'], ['DIAMANT', 'Diamant']];
+const HRANICE: [string, string][] = [['BRONZ', 'Bronz'], ['STRIBRO', 'Stříbro'], ['GOLD', 'Zlato'], ['DIAMANT', 'Diamant']];
 let odznaky: Radek[] = [], sloupce: Record<string, number> | null = null;
 let f: Formular | null = null, otevreny: Radek | null = null;
-const druh = (r: Radek) => DRUHY.find((d) => d.klic === S(r.KOD));
+const druh = (r: Radek) => DRUHY.find((d) => d.id === r.ID);
 
 const BLOKY: Blok[] = [
   { nadpis: 'Základní údaje', pole: [
@@ -38,7 +38,7 @@ function kresliSeznam() {
     const pod = druh(r)?.pod ? 'pod' : 'od';
     const radek = radekSeznamu(r, {
       cesta: 'odznaky', nazev: S(r.NAZEV) || 'Bez názvu', kresli: kresliSeznam, stitky: [],
-      info: druh(r) ? HRANICE.filter(([k]) => r[k] != null).map(([k, n]) => `${n} ${pod} ${r[k]}`).join(' · ') : 'Na webu se neukáže, kód odznaku web nezná',
+      info: druh(r) ? HRANICE.filter(([k]) => r[k] != null).map(([k, n]) => `${n} ${pod} ${r[k]}`).join(' · ') : 'Na webu se neukáže, web ho neumí spočítat',
       otevri: () => { if (razeni.vyrizene()) otevri(r); }, poradi: razeni.pro(odznaky, i, true),
     });
     radek.dataset.id = String(r.ID);

@@ -652,14 +652,14 @@ async function load() {
     catch { console.warn('[rekordy] tabulka ccgt_REKORD není k dispozici'); }
     const rekordy = r0.map(bezPrefixu('REK')).filter((r) => jeY(r) && txt(r.NAZEV)).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.REK_ID) - Number(b.REK_ID))
       .map((r): Rekord => ({ REK_ID: Number(r.REK_ID), NAZEV: txt(r.NAZEV)!, POPIS: txt(r.POPIS), FUNKCE: txt(r.FUNKCE) ?? '', ORDER: txt(r.ORDER) ?? '', FILTR: txt(r.FILTR) ?? '' }));
-    // odznaky hráčů (ccgt_ODZNAK); bez tabulky platí výchozí hranice z odznakyDruhy.ts. Neznámý kód nebo chybné hranice = odznak se vynechá
+    // odznaky hráčů (ccgt_ODZNAK); bez tabulky platí výchozí hranice z odznakyDruhy.ts. Neznámé ID nebo chybné hranice = odznak se vynechá
     let odznaky = DRUHY;
     try {
       const [x] = await conn.query('SELECT * FROM ccgt_ODZNAK');
       odznaky = (x as any[]).map(bezPrefixu('ODZ')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.ODZ_ID) - Number(b.ODZ_ID)).flatMap((r): Druh[] => {
-        const zna = DRUHY.find((d) => d.klic === txt(r.KOD)), prahy = [r.BRONZ, r.STRIBRO, r.ZLATO, r.DIAMANT].map(num);
-        const chyba = zna ? chybaHranic(prahy, zna.pod) : 'kód web nezná';
-        if (!zna || chyba) { console.warn(`[odznak ${txt(r.KOD)}] nezobrazí se: ${chyba}`); return []; }
+        const zna = DRUHY.find((d) => d.id === Number(r.ODZ_ID)), prahy = [r.BRONZ, r.STRIBRO, r.GOLD, r.DIAMANT].map(num);
+        const chyba = zna ? chybaHranic(prahy, zna.pod) : 'web ho neumí spočítat';
+        if (!zna || chyba) { console.warn(`[odznak ${r.ODZ_ID}] nezobrazí se: ${chyba}`); return []; }
         return [{ ...zna, nazev: txt(r.NAZEV) ?? zna.nazev, popis: txt(r.POPIS) ?? '', prahy }];
       });
     } catch { console.warn('[odznaky] tabulka ccgt_ODZNAK není k dispozici, platí výchozí hranice'); }
