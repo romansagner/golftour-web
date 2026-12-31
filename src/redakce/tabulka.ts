@@ -1,7 +1,7 @@
 // Redakce: obecné ukládání řádku do tabulky ccgt_…. Délky textů, povolené hodnoty a prázdné hodnoty se řídí skutečnou
 // podobou sloupců v databázi (SHOW COLUMNS), sloupec, který v ní chybí, se ve formuláři ani neukáže.
 import type mysql from 'mysql2/promise';
-import { Chyba } from './zaklad';
+import { Chyba, sDb, telo, ulozeno, type RedakceEnv } from './zaklad';
 
 export type Hodnota = string | number | null;
 export interface Popis {
@@ -52,8 +52,8 @@ export function overRadek(p: Popis, sl: Sloupce, vstup: Record<string, unknown>)
     if (jeDatum(def) && !platneDatum(t)) throw new Chyba(400, `${nazev}: neplatné datum.`);
     if (p.barvy?.includes(k) && !/^(#[0-9a-f]{6}|white|black)$/i.test(t)) throw new Chyba(400, `${nazev}: neplatná barva.`);
     if (p.odkazy?.includes(k) && !/^https?:\/\/\S+$/i.test(t)) throw new Chyba(400, `${nazev}: adresa má začínat https://.`);
-    // nahraný soubor, nebo jen název staršího souboru z webu (při založení kopie)
-    if (p.soubory?.includes(k) && !/^(\/foto\/(tour|turnaj)\/[a-z0-9-]+|[\p{L}\d_][\p{L}\d_ .-]*)\.(webp|jpe?g|png|gif|pdf)$/iu.test(t)) throw new Chyba(400, `${nazev}: soubor není nahraný z redakce.`);
+    // nahraný soubor, nebo název či cesta staršího souboru z webu (při založení kopie)
+    if (p.soubory?.includes(k) && !/^(\/foto\/(tour|turnaj|soutez)\/[a-z0-9-]+|([\p{L}\d_][\p{L}\d_ .-]*\/)*[\p{L}\d_][\p{L}\d_ .-]*)\.(webp|jpe?g|png|gif|pdf)$/iu.test(t)) throw new Chyba(400, `${nazev}: soubor není nahraný z redakce.`);
     if (/^(tiny|small|medium|big)?int/i.test(def.Type)) {
       if (!/^-?\d{1,9}$/.test(t) || (/^smallint/i.test(def.Type) && Math.abs(Number(t)) > 32767)) throw new Chyba(400, `${nazev}: má to být celé číslo.`);
       s[k] = Number(t);
@@ -90,4 +90,20 @@ export async function najednou<T>(c: mysql.Connection, prace: () => Promise<T>):
   await c.beginTransaction();
   try { const v = await prace(); await c.commit(); return v; }
   catch (e) { await c.rollback().catch(() => {}); throw e; }
+}
+
+/** Pořadí v přehledu (sloupec SEQ): v požadavku je [[ID, pořadí], …], jen změněné řádky. */
+export async function ulozPoradi(req: Request, env: RedakceEnv, { tabulka, prefix }: Popis, zmizelo: string): Promise<Response> {
+  const p = (await telo(req)).poradi;
+  const platne = Array.isArray(p) && p.length > 0 && p.length <= 500 && p.every((x) => Array.isArray(x) && x.length === 2 && x.every((n) => Number.isSafeInteger(n) && n > 0 && n < 1e6));
+  if (!platne || new Set(p.map((x) => x[0])).size !== p.length) throw new Chyba(400, 'Neplatné pořadí.');
+  const dvojice = p as [number, number][], ids = dvojice.map(([i]) => i), otazniky = ids.map(() => '?').join(', ');
+  const verejne = await sDb(env, async (c) => {
+    const r = (await c.query(`SELECT ${prefix}FLAG AS flag FROM ${tabulka} WHERE ${prefix}ID IN (${otazniky})`, ids))[0] as { flag: string }[];
+    if (r.length !== ids.length) throw new Chyba(409, zmizelo);
+    // jeden příkaz, takže se nemůže uložit jen část pořadí
+    await c.query(`UPDATE ${tabulka} SET ${prefix}SEQ = CASE ${prefix}ID ${dvojice.map(() => 'WHEN ? THEN ?').join(' ')} END WHERE ${prefix}ID IN (${otazniky})`, [...dvojice.flat(), ...ids]);
+    return r.some((x) => x.flag === 'Y');
+  }, tabulka);
+  return ulozeno(env, verejne);
 }

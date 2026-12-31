@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import { ceka, ceskyCas } from './cas';
 import { kratkyNazev, slugify } from './nazvy';
+import { rozdelFunkci } from './vzorec';
 import fotkyGalerii from '../data/galerie.json';
 
 export interface Hriste { HRISTE_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; JAMEK: number; ADRESA: string | null; GPS: string | null; STAT?: string | null; COUNTRY?: string | null; stat: string; POPIS: string | null; LOGO_FILE?: string | null; WWW?: string | null; RECEPCE_EMAIL?: string | null; RECEPCE_TEL?: string | null; NADM_VYSKA?: number | null; ROK_OTEVRENI?: number | null; MESTO?: string | null; slug: string; lat: number | null; lng: number | null; logo: string | null; kratce: string;
@@ -164,8 +165,8 @@ function galerieTurnaje(v: unknown): { fotky: Fotka[]; celkem: number; uvodni: F
   return { celkem: g.celkem, fotky: g.fotky.map(fotka), uvodni: fotka(g.uvodni ?? g.fotky[0]) };
 }
 
-/** Obrázek tour nebo turnaje nahraný v redakci (úložiště R2) */
-const jeZRedakce = (v: unknown) => /^\/foto\/(tour|turnaj)\/[\w.-]+$/.test(String(v ?? '').trim());
+/** Obrázek tour, turnaje nebo soutěže nahraný v redakci (úložiště R2) */
+const jeZRedakce = (v: unknown) => /^\/foto\/(tour|turnaj|soutez)\/[\w.-]+$/.test(String(v ?? '').trim());
 
 // Cover fotka tour: LOGO_FILE z DB, jinak podle názvu "{ROK}_{kód tour}.jpg" (např. 2026_maxx.jpg, 2026_barcelo.jpg);
 // soubory jsou v public/img/tour/
@@ -182,6 +183,7 @@ function coverTour(v: unknown, rok: number, kod: string): string | null {
 
 // Obrázek podle cesty v DB od složky public/img/, např. "soutez/2026/logo/maxx.jpg"
 function obrazek(v: unknown): string | null {
+  if (jeZRedakce(v)) return String(v).trim();
   const f = String(v ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
   if (!f || f.includes('..')) return null;
   if (existsSync(join(process.cwd(), 'public/img', f))) return `/img/${f.split('/').map(encodeURIComponent).join('/')}`;
@@ -600,7 +602,7 @@ async function load() {
       const [bg, bg2, fg] = String(r.COLORS ?? '').split(';').map(barva);
       const hlavni = bg ?? toury[0]?.bg ?? '#1E5A3F';
       // za vzorcem může být slovy pravidlo pro shodu bodů
-      const [funkce, shoda = ''] = String(r.FUNKCE ?? '').split(/[\s,;.]*(?=(?:v případě|při)\s+shod)/i);
+      const [funkce, shoda = ''] = rozdelFunkci(r.FUNKCE);
       if (shoda && !/hcp|handicap/i.test(shoda)) console.warn(`[soutěž ${r.SOUTEZ_ID}] pravidlo pro shodu bodů neznám: ${shoda}`);
       // vítěz jen s GOLFER_ID (bez jména) dostane jméno ze seznamu hráčů
       const vitez = prazdnyVitez(r.VITEZ) ? hById2.get(Number(r.VITEZ_GOLFER_ID))?.prijmeniJmeno ?? '' : String(r.VITEZ).trim();

@@ -1,13 +1,13 @@
-// Redakce: formulář podle popisu polí a obsluha detailu (uložení, neuložené změny). Používají ho sekce Tour a Turnaje.
+// Redakce: formulář podle popisu polí a obsluha detailu (uložení, neuložené změny). Používají ho sekce Tour, Turnaje, Soutěže a Rekordy.
 import { $, bezDiakritiky, nacti, nahratSoubor, nahravaSe, pole as vstupId, poslat, poUlozeni, text, vybrat, zprava } from './spolecne';
 import { naMenu, naSeznam, zeSeznamu, zMenu } from './texty';
 
 export type Radek = Record<string, unknown> & { ID: number | null };
 type Volba = [hodnota: string, nazev: string];
 export type Skupina = [nazev: string, volby: Volba[]];
-/** seznam a menu = v databázi HTML, v redakci řádky; radky = v databázi prostý text; hrac = jméno a číslo hráče (sloupec k + _GOLFER_ID) */
-type Typ = 'text' | 'cislo' | 'datum' | 'stav' | 'radky' | 'seznam' | 'menu' | 'barva' | 'vyber' | 'hrac' | 'obrazek' | 'soubor';
-export interface Pole { k: string; n: string; typ: Typ; tip?: string; siroke?: boolean; radku?: number; volby?: () => Skupina[]; prazdna?: string; strana?: number; /** nabídka dříve použitých hodnot */ drive?: () => string[] }
+/** seznam a menu = v databázi HTML, v redakci řádky; radky = v databázi prostý text; hrac = jméno a číslo hráče (sloupec k + _GOLFER_ID), volby = zaškrtávátka, v databázi hodnoty za sebou oddělené podle oddel */
+type Typ = 'text' | 'cislo' | 'datum' | 'stav' | 'radky' | 'seznam' | 'menu' | 'barva' | 'vyber' | 'volby' | 'hrac' | 'obrazek' | 'soubor';
+export interface Pole { k: string; n: string; typ: Typ; tip?: string; siroke?: boolean; radku?: number; volby?: () => Skupina[]; prazdna?: string; oddel?: string; strana?: number; /** nabídka dříve použitých hodnot */ drive?: () => string[] }
 export interface Blok { nadpis: string; tip?: string; pole: (Pole | HTMLElement)[]; }
 interface Prvek { cti(): string; nastav(v: string): void; proDb?(v: string): string; }
 export interface Formular { napln(r: Radek): void; cti(k: string): string; nastav(k: string, v: string): void; zmeny(vse: boolean): Record<string, string | null>; }
@@ -19,7 +19,7 @@ export { el, tlacitko };
 let hraci: Promise<[string, string, string][]> | null = null;
 const nactiHrace = () => (hraci ??= fetch('/redakce/odkazy.json').then(async (r) => { if (!r.ok) throw new Error(); return (await r.json()).hraci; }));
 
-export function formular(koren: HTMLElement, id: string, bloky: Blok[], sloupce: Record<string, number>, o: { kam: 'tour' | 'turnaj'; zmena: (k: string) => void; adresy: (k: string, v: string) => string[] }): Formular {
+export function formular(koren: HTMLElement, id: string, bloky: Blok[], sloupce: Record<string, number>, o: { kam: 'tour' | 'turnaj' | 'soutez'; zmena: (k: string) => void; adresy: (k: string, v: string) => string[] }): Formular {
   const prvky = new Map<string, Prvek>(), pocatek = new Map<string, string>();
   let plni = false;
   const zmena = (k: string) => { if (!plni) o.zmena(k); };
@@ -38,6 +38,22 @@ export function formular(koren: HTMLElement, id: string, bloky: Blok[], sloupce:
         e.replaceChildren(...(p.prazdna !== undefined || !v ? [new Option(p.prazdna ?? 'Vyber…', '')] : []), ...(v && !zna ? [new Option(`Č. ${v}`, v)] : []),
           ...skupiny.flatMap(([g, x]) => { const volby = x.map(([h, n]) => new Option(n, h)); if (!g) return volby; const og = el('optgroup'); og.label = g; og.append(...volby); return [og]; }));
         e.value = v;
+      } } };
+    }
+    if (p.typ === 'volby') {
+      const obal = el('div', 'red-volby red-vedle');
+      let v: string[] = [];
+      // hodnota se drží i v průběhu kreslení, nabídka se podle ní může řídit
+      const cti = () => v.join(p.oddel);
+      return { uzel: obal, prvek: { cti, nastav: (x) => {
+        v = x.split(p.oddel!.trim()).map((h) => h.trim()).filter(Boolean);
+        const volby = p.volby!().flatMap(([, y]) => y);
+        v = volby.map(([h]) => h).filter((h) => v.includes(h));
+        obal.replaceChildren(...volby.map(([h, n]) => {
+          const l = el('label'), e = el('input'); e.type = 'checkbox'; e.checked = v.includes(h);
+          e.onchange = () => { v = volby.map(([y]) => y).filter((y) => (y === h ? e.checked : v.includes(y))); zmena(p.k); };
+          l.append(e, n); return l;
+        }), ...(volby.length ? [] : [el('small', '', 'V tomto roce žádná není.')]));
       } } };
     }
     if (p.typ === 'radky' || p.typ === 'seznam' || p.typ === 'menu') {
@@ -124,10 +140,10 @@ export function formular(koren: HTMLElement, id: string, bloky: Blok[], sloupce:
     for (const p of b.pole) {
       if (p instanceof HTMLElement) { mrizka.append(p); continue; }
       if (!(p.k in sloupce)) continue; // sloupec v databázi není
-      const fid = `${id}-${p.k.toLowerCase()}`, { uzel, prvek } = vyrob(p, fid), obal = el('div', `red-pole${p.siroke ? ' siroke' : ''}`);
+      const fid = `${id}-f-${p.k.toLowerCase()}`, { uzel, prvek } = vyrob(p, fid), obal = el('div', `red-pole${p.siroke ? ' siroke' : ''}`);
       prvky.set(p.k, prvek);
       if (p.typ === 'stav') obal.append(uzel);
-      else if (p.typ === 'obrazek' || p.typ === 'soubor') { uzel.setAttribute('role', 'group'); uzel.setAttribute('aria-label', p.n); obal.append(el('span', '', p.n), uzel); }
+      else if (p.typ === 'obrazek' || p.typ === 'soubor' || p.typ === 'volby') { uzel.setAttribute('role', 'group'); uzel.setAttribute('aria-label', p.n); obal.append(el('span', '', p.n), uzel); }
       else { const l = el('label', '', p.n); l.htmlFor = fid; obal.append(l, uzel); }
       if (p.tip) obal.append(el('small', '', p.tip));
       mrizka.append(obal);

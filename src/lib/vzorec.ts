@@ -111,3 +111,25 @@ export function vzorec(text: string): Vzorec {
   if (i < t.length) throw new Error(`nečekané „${t[i].v}“`);
   return { sloupce: [...sloupce], spocti: (s) => cislo(strom(s)) };
 }
+
+/** Za vzorcem může být slovy pravidlo pro shodu bodů („v případě shody bodů, řaď dle hcp…“): [vzorec, pravidlo] */
+export const rozdelFunkci = (funkce: unknown): string[] => String(funkce ?? '').split(/[\s,;.]*(?=(?:v případě|při)\s+shod)/i);
+/** Vzorec soutěže. U soutěží s nejlepšími výsledky (TOP, HRISTE) smí být popsaný i slovy (např. „5 nejvyšších SCORECARD_STBL_CELKEM“): body jsou pak sloupec skóre karty, který v textu jmenuje. */
+export function vzorecSouteze(funkce: string, typ: string): Vzorec {
+  try { return vzorec(funkce); }
+  catch (e) {
+    const sloupce = [...new Set(funkce.match(/SCORECARD_[A-Z_]+/g))];
+    if ((typ !== 'HRISTE' && typ !== 'TOP') || sloupce.length !== 1) throw e;
+    return vzorec(sloupce[0]);
+  }
+}
+/** Podoba žebříčku podle SOUTEZ_SLOUPCE */
+export function typZebricku(s: object & { SLOUPCE?: unknown; FUNKCE?: unknown; TOP_N?: unknown } | Record<string, unknown>): 'TURNAJE' | 'TOP' | 'HRISTE' | 'SUMA' | 'JAMKY' {
+  const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
+  if (x.startsWith('JAMK') || (!x && /jamk/i.test(String(s.FUNKCE ?? '')))) return 'JAMKY';
+  if (x.startsWith('TOP') && x.includes('HŘIŠT')) return 'HRISTE';
+  if (x.startsWith('TOP')) return 'TOP';
+  if (x.startsWith('TURNAJ')) return 'TURNAJE';
+  if (x.startsWith('SUM')) return 'SUMA';
+  return Number(s.TOP_N) ? 'TOP' : 'SUMA';
+}

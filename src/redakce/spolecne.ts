@@ -71,8 +71,8 @@ export async function nahrat(f: File): Promise<string> {
     return (await api(`foto?nazev=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).adresa;
   } finally { if (!--nahrava) zprava(''); }
 }
-/** Nahraje obrázek (zmenšený, s rozměrem v názvu) nebo PDF k tour či turnaji a vrátí jeho adresu na webu. */
-export async function nahratSoubor(f: File, kam: 'tour' | 'turnaj', strana: number, pdf: boolean): Promise<string> {
+/** Nahraje obrázek (zmenšený, s rozměrem v názvu) nebo PDF k tour, turnaji či soutěži a vrátí jeho adresu na webu. */
+export async function nahratSoubor(f: File, kam: 'tour' | 'turnaj' | 'soutez', strana: number, pdf: boolean): Promise<string> {
   const jePdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
   if (jePdf && !pdf) throw new Error('Sem patří obrázek, ne PDF.');
   nahrava++;
@@ -157,13 +157,16 @@ interface Sekce { otevri(): void; zavri(): void; smiOdejit(dal: () => void): boo
 const sekce = new Map<string, Sekce>();
 let ted = '';
 export const pridejSekci = (nazev: string, s: Sekce) => { sekce.set(nazev, s); };
-const zAdresy = () => { const h = location.hash.slice(1); return sekce.has(h) ? h : 'clanky'; };
+const zAdresy = () => { const h = location.hash.slice(1); return sekce.has(h) ? h : 'home'; };
 /** Bez ptaní zobrazí sekci. */
 function ukazSekci(nazev: string) {
   sekce.get(ted)?.zavri();
   ted = nazev;
   if (zAdresy() !== nazev) history.pushState(null, '', `#${nazev}`);
   for (const a of document.querySelectorAll<HTMLElement>('[data-sekce]')) if (a.dataset.sekce === nazev) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  // na mobilu se menu posouvá do stran
+  const vMenu = document.querySelector<HTMLElement>('.red-menu [aria-current]'), menu = vMenu?.parentElement;
+  if (vMenu && menu) menu.scrollLeft = vMenu.offsetLeft - (menu.clientWidth - vMenu.offsetWidth) / 2;
   const s = sekce.get(nazev)!, w = $<HTMLAnchorElement>('na-webu');
   [w.href, w.textContent] = s.web;
   s.otevri();

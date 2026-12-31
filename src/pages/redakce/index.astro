@@ -1,5 +1,5 @@
 ---
-// Redakce: neveřejná správa webu, sekce Články (ccgt_CLANEK), Slider (ccgt_SLIDER), Tour (ccgt_TOUR) a Turnaje (ccgt_TURNAJ). Stránka sama nic tajného neobsahuje,
+// Redakce: neveřejná správa webu, úvodní stránka s počty a sekce Články (ccgt_CLANEK), Slider (ccgt_SLIDER), Tour (ccgt_TOUR), Turnaje (ccgt_TURNAJ), Soutěže (ccgt_SOUTEZ) a Rekordy (ccgt_REKORD). Stránka sama nic tajného neobsahuje,
 // data a ukládání jsou až po přihlášení v src/redakce/api.ts. Novou sekci tvoří položka v SEKCE, její <main> a modul v src/redakce/. V menu není a vyhledávače ji mají vynechat.
 import '../../styles/global.css';
 import '../../styles/redakce.css';
@@ -22,7 +22,7 @@ const I = Object.fromEntries(Object.entries({
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
-const SEKCE = [['clanky', 'Články'], ['slider', 'Slider'], ['tour', 'Tour'], ['turnaje', 'Turnaje']];
+const SEKCE = [['home', 'Home'], ['clanky', 'Články'], ['slider', 'Slider'], ['tour', 'Tour'], ['turnaje', 'Turnaje'], ['souteze', 'Soutěže'], ['rekordy', 'Rekordy']];
 // barvy textu; jinou barvu jde zapsat v HTML kódu (style="color:…")
 const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0B7A75'], ['Fialová', '#7A3DB8'], ['Červená', '#C0261C'], ['Oranžová', '#C75B00'], ['Zlatá', '#8F6A00'], ['Šedá', '#6B7A72']];
 ---
@@ -40,15 +40,26 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
   </head>
   <body class="red">
     <header class="red-lista">
-      <strong>Redakce</strong>
+      <a class="red-logo" href="#home" data-sekce="home" title="Redakce GolfTour.cz, úvodní stránka"><img src="/img/GT_logo_circle_black-red.png" alt="Golf Tour, úvodní stránka redakce" width="100" height="100" /></a>
       <nav class="red-menu" aria-label="Sekce redakce">{SEKCE.map(([k, t]) => <a href={`#${k}`} data-sekce={k}>{t}</a>)}</nav>
       <span class="red-akce">
         <button type="button" id="aktualizovat" class="red-web" hidden><Fragment set:html={I.obnovit} /><span>Aktualizovat web</span></button>
         <button type="button" id="odhlasit" hidden>Odhlásit</button>
-        <a href="/clanky/" id="na-webu" target="_blank" rel="noopener">Články na webu</a>
+        <a href="/clanky/" id="na-webu" target="_blank" rel="noopener">Web GolfTour.cz</a>
       </span>
     </header>
     <p id="zprava" class="red-zprava" role="status" hidden></p>
+
+    <main id="home" class="wrap red-seznam red-home" hidden>
+      <h1>Redakce GolfTour.cz</h1>
+      <p class="red-uvod">Tohle je administrátorské prostředí webu GolfTour.cz. V menu nahoře vyber, co chceš přidat nebo upravit. Uložené změny se na web dostanou najednou zeleným tlačítkem Aktualizovat web.</p>
+      <div id="home-prehled" hidden>
+        <div class="red-hlava"><h2>Na webu za rok</h2><select id="home-rok" aria-label="Rok" autocomplete="off"></select></div>
+        <div id="home-boxy-rok" class="red-boxy"></div>
+        <div class="red-hlava"><h2>Na webu za všechny roky</h2></div>
+        <div id="home-boxy-vse" class="red-boxy"></div>
+      </div>
+    </main>
 
     <main id="seznam" class="wrap red-seznam" hidden>
       <div class="red-hlava"><h1>Články</h1><button type="button" class="btn btn-lime" id="novy">Nový článek</button></div>
@@ -244,6 +255,41 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
       </div>
       <p id="turnaje-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="turnaje-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="turnaje-odejit-ne">Zůstat u turnaje</button></p>
       <div id="turnaje-pole" class="red-formular"></div>
+    </main>
+
+    <main id="souteze-seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Soutěže</h1><button type="button" class="btn btn-lime" id="souteze-nova">Nová soutěž</button></div>
+      <input type="search" id="souteze-hledat" placeholder="Hledat podle názvu nebo vítěze ve všech letech" aria-label="Hledat soutěže" />
+      <div class="red-filtr"><label>Rok<select id="souteze-rok"></select></label></div>
+      <p class="red-tip red-rada">Nový ročník založíš nejrychleji modrým tlačítkem u loňského, zkopírují se pravidla, ceny i vzhled a vyberou se stejné tour v dalším roce.</p>
+      <div id="souteze-radky" class="red-radky"></div>
+    </main>
+
+    <main id="souteze-detail" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="souteze-zpet">← Soutěže</button>
+        <span id="souteze-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="souteze-ulozit">Uložit</button></span>
+      </div>
+      <p id="souteze-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="souteze-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="souteze-odejit-ne">Zůstat u soutěže</button></p>
+      <div id="souteze-pole" class="red-formular"></div>
+    </main>
+
+    <main id="rekordy-seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Rekordy</h1><button type="button" class="btn btn-lime" id="rekordy-novy">Nový rekord</button></div>
+      <p class="red-tip">V tomto pořadí se rekordy nabízejí na stránce Rekordy, první zapnutý se ukáže rovnou. Hodnoty se počítají samy ze skóre karet.</p>
+      <p id="rekordy-poradi" class="red-dotaz red-poradi" hidden>Pořadí je změněné. <button type="button" class="btn btn-lime" id="rekordy-poradi-ulozit">Uložit pořadí</button> <button type="button" class="btn red-btn" id="rekordy-poradi-zpet">Vrátit zpět</button></p>
+      <div id="rekordy-radky" class="red-radky"></div>
+    </main>
+
+    <main id="rekordy-detail" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="rekordy-zpet">← Rekordy</button>
+        <span id="rekordy-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="rekordy-ulozit">Uložit</button></span>
+      </div>
+      <p id="rekordy-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="rekordy-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="rekordy-odejit-ne">Zůstat u rekordu</button></p>
+      <div id="rekordy-pole" class="red-formular"></div>
     </main>
 
     <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">
