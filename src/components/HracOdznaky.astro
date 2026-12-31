@@ -1,6 +1,7 @@
 ---
-// Získané odznaky hráče za celou kariéru; hranice úrovní jsou v lib/odznaky.ts.
-import { UROVNE, UROVNE_NAZVY, obrazekOdznaku, type Odznak } from '../lib/odznaky';
+// Získané odznaky hráče za celou kariéru; hranice úrovní jsou v ccgt_ODZNAK.
+import { obrazekOdznaku, type Odznak } from '../lib/odznaky';
+import { UROVNE, UROVNE_NAZVY } from '../lib/odznakyDruhy';
 interface Props { odznaky: Odznak[]; }
 const { odznaky } = Astro.props;
 const ziskane = odznaky.filter((o) => o.uroven);

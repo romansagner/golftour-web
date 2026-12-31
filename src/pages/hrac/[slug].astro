@@ -6,17 +6,18 @@ import HristeLogo from '../../components/HristeLogo.astro';
 import HracObdobi from '../../components/HracObdobi.astro';
 import HracOdznaky from '../../components/HracOdznaky.astro';
 import { odznakyHrace } from '../../lib/odznaky';
+import type { Druh } from '../../lib/odznakyDruhy';
 import { umisteniVSoutezich, type UmisteniVSoutezi } from '../../lib/soutez';
 import { hcpText, hcpZmena } from '../../lib/vykony';
 import type { KartaData } from '../../lib/skoreKarta';
 import { data, datumKratke, hlavniVysledek, nazevTurnaje, rokDatumu, type Hrac, type Hriste, type Tour, type Vysledek } from '../../lib/db';
 export async function getStaticPaths() {
-  const { hraci, souteze, tours } = await data();
+  const { hraci, souteze, tours, odznaky } = await data();
   const umisteni = umisteniVSoutezich(souteze, hraci);
-  return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h, umisteni: umisteni.get(h.GOLFER_ID) ?? [], vitezstvi: tours.filter((t) => t.vitez?.url === h.url) } }));
+  return hraci.map((h) => ({ params: { slug: h.url.split('/')[2] }, props: { h, umisteni: umisteni.get(h.GOLFER_ID) ?? [], vitezstvi: tours.filter((t) => t.vitez?.url === h.url), druhy: odznaky } }));
 }
 // umisteni = pořadí v celoročních soutěžích, vitezstvi = ročníky tour, které hráč vyhrál (TOUR_VITEZ), od nejnovějšího
-const { h, umisteni, vitezstvi } = Astro.props as { h: Hrac; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[] };
+const { h, umisteni, vitezstvi, druhy } = Astro.props as { h: Hrac; umisteni: UmisteniVSoutezi[]; vitezstvi: Tour[]; druhy: Druh[] };
 // období pro filtr ROK: "" = vše, pak roky, ve kterých hráč hrál; každé období má předem vykreslené bloky, filtr je jen přepíná
 const roky = [...new Set(h.vysledky.map((v) => rokDatumu(v.turnaj.DATUM_OD)))].sort((a, b) => b - a);
 // nejnavštěvovanější hřiště (podle počtu turnajů)
@@ -34,7 +35,7 @@ const obdobi = [null, ...roky].map((rok) => {
   return { rok, vysledky, odehrane, karty, hriste: nejHriste(odehrane) };
 });
 // odznaky jsou za celou kariéru, proto se ukazují jen u období Vše
-const odznaky = odznakyHrace(h, obdobi[0].odehrane, vitezstvi.length);
+const odznaky = odznakyHrace(h, obdobi[0].odehrane, vitezstvi.length, druhy);
 // data bloku Skóre karta (vykresluje se v prohlížeči podle výběru turnaje)
 const ODPALISTE: Record<string, string> = { YELLOW: 'žlutá', WHITE: 'bílá', RED: 'červená', SILVER: 'stříbrná', BLUE: 'modrá', GOLD: 'zlatá', BLACK: 'černá', ORANGE: 'oranžová', BRONZE: 'bronzová', GREEN: 'zelená', JADE: 'jade' };
 const karty = h.karty.map((k): KartaData => {

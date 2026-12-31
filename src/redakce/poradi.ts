@@ -1,4 +1,4 @@
-// Redakce: změna pořadí šipkami v seznamu (sloupec SEQ). Používají ji sekce Tour a Rekordy. Neuložené pořadí hlásí pruh {id}-poradi.
+// Redakce: změna pořadí šipkami v seznamu (sloupec SEQ). Používají ji sekce Tour, Rekordy a Odznaky. Neuložené pořadí hlásí pruh {id}-poradi.
 import { $, pole, poslat, poUlozeni, text, zprava } from './spolecne';
 import type { Radek } from './formular';
 

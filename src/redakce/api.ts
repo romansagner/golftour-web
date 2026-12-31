@@ -5,7 +5,7 @@
 import type mysql from 'mysql2/promise';
 import { ceka, ceskyCas } from '../lib/cas';
 import { sliderApi } from './sliderApi';
-import { prehledApi, rekordyApi, soutezeApi } from './soutezApi';
+import { prehledApi, odznakyApi, rekordyApi, soutezeApi } from './soutezApi';
 import { tourApi, turnajeApi } from './tourApi';
 import { casWebu, Chyba, json, sDb, sestavit, stavWebu, telo, ulozeno, type RedakceEnv } from './zaklad';
 
@@ -124,7 +124,7 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       }
       await c.query('DELETE FROM ccgt_TURNAJ_TOUR WHERE 1 = 0');
       return null;
-    }, 'ccgt_TURNAJ').catch((e: Error) => e.message) ?? await zapis('ccgt_SOUTEZ', 'SOUTEZ_') ?? await zapis('ccgt_REKORD', 'REK_');
+    }, 'ccgt_TURNAJ').catch((e: Error) => e.message) ?? await zapis('ccgt_SOUTEZ', 'SOUTEZ_') ?? await zapis('ccgt_REKORD', 'REK_') ?? await zapis('ccgt_ODZNAK', 'ODZ_');
     return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, tlačítko Aktualizovat web proto nebude fungovat.' });
   }
 
@@ -199,6 +199,11 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
   }
   if (/^rekordy(\/|$)/.test(cesta)) {
     const r = await rekordyApi(req, env, cesta);
+    if (r) return r;
+  }
+
+  if (/^odznaky(\/|$)/.test(cesta)) {
+    const r = await odznakyApi(req, env, cesta);
     if (r) return r;
   }
 

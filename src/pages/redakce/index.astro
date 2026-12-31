@@ -1,5 +1,5 @@
 ---
-// Redakce: neveřejná správa webu, úvodní stránka s počty a sekce Články (ccgt_CLANEK), Slider (ccgt_SLIDER), Tour (ccgt_TOUR), Turnaje (ccgt_TURNAJ), Soutěže (ccgt_SOUTEZ) a Rekordy (ccgt_REKORD). Stránka sama nic tajného neobsahuje,
+// Redakce: neveřejná správa webu, úvodní stránka s počty a sekce Články (ccgt_CLANEK), Slider (ccgt_SLIDER), Tour (ccgt_TOUR), Turnaje (ccgt_TURNAJ), Soutěže (ccgt_SOUTEZ), Rekordy (ccgt_REKORD) a Odznaky (ccgt_ODZNAK). Stránka sama nic tajného neobsahuje,
 // data a ukládání jsou až po přihlášení v src/redakce/api.ts. Novou sekci tvoří položka v SEKCE, její <main> a modul v src/redakce/. V menu není a vyhledávače ji mají vynechat.
 import '../../styles/global.css';
 import '../../styles/redakce.css';
@@ -22,7 +22,7 @@ const I = Object.fromEntries(Object.entries({
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
-const SEKCE = [['home', 'Home'], ['clanky', 'Články'], ['slider', 'Slider'], ['tour', 'Tour'], ['turnaje', 'Turnaje'], ['souteze', 'Soutěže'], ['rekordy', 'Rekordy']];
+const SEKCE = [['home', 'Home'], ['clanky', 'Články'], ['slider', 'Slider'], ['tour', 'Tour'], ['turnaje', 'Turnaje'], ['souteze', 'Soutěže'], ['rekordy', 'Rekordy'], ['odznaky', 'Odznaky']];
 // barvy textu; jinou barvu jde zapsat v HTML kódu (style="color:…")
 const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0B7A75'], ['Fialová', '#7A3DB8'], ['Červená', '#C0261C'], ['Oranžová', '#C75B00'], ['Zlatá', '#8F6A00'], ['Šedá', '#6B7A72']];
 ---
@@ -290,6 +290,23 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
       </div>
       <p id="rekordy-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="rekordy-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="rekordy-odejit-ne">Zůstat u rekordu</button></p>
       <div id="rekordy-pole" class="red-formular"></div>
+    </main>
+
+    <main id="odznaky-seznam" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Odznaky</h1></div>
+      <p class="red-tip">V tomto pořadí se odznaky ukazují na stránce hráče. Kdo nedosáhne na nejnižší hranici, odznak nemá. Hodnoty se počítají samy z výsledků za celou kariéru.</p>
+      <p id="odznaky-poradi" class="red-dotaz red-poradi" hidden>Pořadí je změněné. <button type="button" class="btn btn-lime" id="odznaky-poradi-ulozit">Uložit pořadí</button> <button type="button" class="btn red-btn" id="odznaky-poradi-zpet">Vrátit zpět</button></p>
+      <div id="odznaky-radky" class="red-radky"></div>
+    </main>
+
+    <main id="odznaky-detail" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="odznaky-zpet">← Odznaky</button>
+        <span id="odznaky-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="odznaky-ulozit">Uložit</button></span>
+      </div>
+      <p id="odznaky-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="odznaky-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="odznaky-odejit-ne">Zůstat u odznaku</button></p>
+      <div id="odznaky-pole" class="red-formular"></div>
     </main>
 
     <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">

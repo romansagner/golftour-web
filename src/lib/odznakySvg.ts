@@ -1,5 +1,5 @@
 // Obrázky odznaků (SVG): šestiúhelník s lemem v barvě úrovně, nejvyšší úroveň má tvar broušeného diamantu.
-import { UROVNE } from './odznaky';
+import { UROVNE } from './odznakyDruhy';
 
 // světlý, střední a tmavý odstín lemu, pole světlé a tmavé, kresba
 const BARVY: Record<string, string[]> = {
