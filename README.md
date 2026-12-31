@@ -36,6 +36,7 @@ npm run build          # výsledný web ve složce dist/
 | `/partner/` | partnerství pro firmy: hrací karta, Flexi Kredit, typy partnerství a registrace (texty `src/data/partner.json`, formulář přes Web3Forms, předmět `[PARTNERSTVÍ] firma`) |
 | `/redakce/` | neveřejná redakce: články, slider, tour a turnaje (heslo) |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 10 řádcích |
+| `/odznaky/` | odznaky hráčů: za co se získávají a hranice úrovní (`ccgt_ODZNAK`); odznak na stránce hráče vede na `#{klic}` |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
 
 Fotky hráčů (stránka hráče, vítězové turnajů, tour a soutěží) se berou z tabulky `ccgt_HRAC`: `HRAC_FOTO` je název souboru v `public/img/hrac/` (např. `5602-sagner-roman.jpg`), hráč se hledá podle `HRAC_GOLFER_ID`. Hráč s `default.jpg` nebo bez řádku v tabulce má u vítězů `default.jpg`, na stránce hráče se fotka vynechá. Vítěz se k hráči přiřazuje podle `TOUR_VITEZ_GOLFER_ID`, `TURNAJ_VITEZ_GOLFER_ID` a `SOUTEZ_VITEZ_GOLFER_ID`, bez vyplněného ID podle jména. Dokud tabulka neexistuje nebo je prázdná, hledá se soubor podle názvu `{GOLFER_ID}-{jmeno}.jpg`. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.

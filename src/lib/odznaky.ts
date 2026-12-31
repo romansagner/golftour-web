@@ -9,7 +9,7 @@ export const obrazekOdznaku = (klic: string, uroven: number) => `/img/odznaky/${
 
 export interface Odznak { druh: Druh; uroven: number; hodnota: string; /** co chybí do další úrovně, null = nejvyšší úroveň */ dalsi: string | null; /** podíl cesty k další úrovni v % */ postup: number; }
 
-const sJednotkou = (n: number, j: Druh['jednotka']) => `${n.toLocaleString('cs-CZ')} ${j[n === 1 ? 0 : n > 1 && n < 5 ? 1 : 2]}`;
+export const sJednotkou = (n: number, j: Druh['jednotka']) => `${n.toLocaleString('cs-CZ')} ${j[n === 1 ? 0 : n > 1 && n < 5 ? 1 : 2]}`;
 
 export function odznak(druh: Druh, n: number | null): Odznak {
   const { prahy, pod, jednotka } = druh;

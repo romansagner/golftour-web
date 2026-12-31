@@ -232,7 +232,7 @@ $('sl-ulozit').onclick = () => void ulozit();
 // ---- výběr stránky webu, na kterou slide vede ----
 type Stranka = [nazev: string, url: string, info: string];
 const DRUHY: Record<string, string> = { clanky: 'Článek', tour: 'Tour', turnaje: 'Turnaj', souteze: 'Soutěž', hriste: 'Hřiště', galerie: 'Fotogalerie' };
-const STALE: Stranka[] = [['Kalendář turnajů', '/kalendar/', 'Stránka'], ['Tour', '/tour/', 'Stránka'], ['Soutěže', '/soutez/', 'Stránka'], ['Články', '/clanky/', 'Stránka'], ['Fotogalerie', '/galerie/', 'Stránka'], ['Hřiště', '/hriste/', 'Stránka'], ['Rekordy', '/rekordy/', 'Stránka'], ['Partner', '/partner/', 'Stránka'], ['Kontakt', '/kontakt/', 'Stránka']];
+const STALE: Stranka[] = [['Kalendář turnajů', '/kalendar/', 'Stránka'], ['Tour', '/tour/', 'Stránka'], ['Soutěže', '/soutez/', 'Stránka'], ['Články', '/clanky/', 'Stránka'], ['Fotogalerie', '/galerie/', 'Stránka'], ['Hřiště', '/hriste/', 'Stránka'], ['Rekordy', '/rekordy/', 'Stránka'], ['Odznaky', '/odznaky/', 'Stránka'], ['Partner', '/partner/', 'Stránka'], ['Kontakt', '/kontakt/', 'Stránka']];
 let stranky: Promise<Stranka[]> | null = null;
 const nactiStranky = () => (stranky ??= fetch('/redakce/odkazy.json').then(async (r) => {
   if (!r.ok) throw new Error();

@@ -21,6 +21,7 @@ export const IKONY = {
   pohar: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 21v-1.5a3 3 0 0 1 6 0V21"/>'),
   // golfista ve švihu, medaile (statistiky hráče)
   golfista: svg('<circle cx="9" cy="4" r="2.2"/><path d="M8.5 8.5 8 14l3 3.2V22M8 14l-2.5 8M8.5 8.5l5.5 1.8L20 2.5"/><circle cx="18" cy="21" r=".9" fill="currentColor"/>'),
+  odznak: svg('<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/>'),
   medaile: svg('<path d="M8.5 9.8 5 2h5l2 4.5L14 2h5l-3.5 7.8"/><circle cx="12" cy="15.5" r="6.2"/><path d="M10.8 14l1.6-1.2V18.4"/>'),
   // statistiky na homepage: skupina hráčů, mince (GolfCoiny), golfový míček na týčku, houska
   hraci: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.9 3.5 2.8 3.5 5.4"/>'),
