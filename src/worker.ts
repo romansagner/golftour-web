@@ -41,7 +41,7 @@ export default {
 
     let klic: string;
     try { klic = decodeURIComponent(url.pathname.slice(CESTA.length)); } catch { return new Response('Fotka nenalezena', { status: 404 }); }
-    const foto = klic ? await env.FOTO.get(klic, { onlyIf: req.headers }) : null;
+    const foto = klic && !klic.startsWith('redakce/') ? await env.FOTO.get(klic, { onlyIf: req.headers }) : null;
     if (!foto) return new Response('Fotka nenalezena', { status: 404 });
     const headers = new Headers();
     foto.writeHttpMetadata(headers); // Content-Type a Cache-Control uložené při nahrání

@@ -3,7 +3,7 @@ import mysql from 'mysql2/promise';
 
 export interface RedakceEnv {
   EDITOR_HESLO?: string; DB_HOST?: string; DB_PORT?: string; DB_USER?: string; DB_PASSWORD?: string; DB_NAME?: string; DEPLOY_HOOK?: string;
-  FOTO: { put(klic: string, telo: ReadableStream | null, o: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown> };
+  FOTO: { put(klic: string, telo: ReadableStream | string | null, o: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown>; get(klic: string): Promise<{ text(): Promise<string> } | null> };
   ASSETS: { fetch(r: Request): Promise<Response> };
   POKUSY?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -40,13 +40,35 @@ function chybaDb(e: unknown, tabulka: string): Chyba {
   return new Chyba(502, `K databázi se nepodařilo připojit${kod ? ` (${kod})` : ''}. Zkus to za chvíli znovu.`);
 }
 
-/** Spustí nové sestavení webu; vrací null, nebo důvod, proč to nešlo (článek už je v tu chvíli uložený). */
+// ---- promítnutí změn na web ----
+// Uložení web nesestavuje, jen si v R2 poznamená čas poslední změny. Sestavení spustí tlačítko v horní liště redakce.
+const CAS_ZMENY = 'redakce/zmena', CAS_SESTAVENI = 'redakce/sestaveni';
+const zapisCas = (env: RedakceEnv, klic: string, cas: number) =>
+  env.FOTO.put(klic, String(cas), { httpMetadata: { contentType: 'text/plain', cacheControl: 'no-store' } }).catch((e) => console.error('[redakce] čas se nezapsal', klic, e));
+const prectiCas = async (env: RedakceEnv, klic: string) => Number(await (await env.FOTO.get(klic))?.text()) || 0;
+/** Odpověď po uložení; verejne = změna se týká něčeho, co je na webu vidět. */
+export async function ulozeno(env: RedakceEnv, verejne: boolean, dalsi: Record<string, unknown> = {}): Promise<Response> {
+  const cas = Date.now();
+  if (verejne) await zapisCas(env, CAS_ZMENY, cas);
+  return json({ ...dalsi, cas, ceka: verejne });
+}
+/** Čas, ke kterému odpovídá nasazený web (src/pages/redakce/stav.json.ts). */
+export const casWebu = async (env: RedakceEnv): Promise<number> =>
+  Number((await env.ASSETS.fetch(new Request('https://web/redakce/stav.json')).then((r) => r.json() as Promise<{ nacteno?: number }>).catch(() => null))?.nacteno) || 0;
+export async function stavWebu(env: RedakceEnv) {
+  const [zmena, odeslano, nacteno] = await Promise.all([prectiCas(env, CAS_ZMENY), prectiCas(env, CAS_SESTAVENI), casWebu(env)]);
+  return { zmena, odeslano, nacteno };
+}
+
+/** Spustí nové sestavení webu; vrací null, nebo důvod, proč to nešlo. */
 export async function sestavit(env: RedakceEnv): Promise<string | null> {
   if (!env.DEPLOY_HOOK) return 'v Cloudflare chybí tajná proměnná DEPLOY_HOOK';
   if (!env.DEPLOY_HOOK.startsWith('https://api.cloudflare.com/')) return 'DEPLOY_HOOK v Cloudflare není adresa z Deploy Hooks';
   try {
-    const r = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
-    return r.ok ? null : `Cloudflare odpověděl chybou ${r.status}`;
+    const cas = Date.now(), r = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
+    if (!r.ok) return `Cloudflare odpověděl chybou ${r.status}`;
+    await zapisCas(env, CAS_SESTAVENI, cas);
+    return null;
   } catch { return 'Cloudflare neodpověděl'; }
 }
 

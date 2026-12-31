@@ -1,6 +1,6 @@
 // Redakce, sekce Slider: slidy hlavního slideru na homepage (ccgt_SLIDER). Přihlášení už ověřil api.ts.
 import type mysql from 'mysql2/promise';
-import { Chyba, json, sDb, sestavit, telo, type RedakceEnv } from './zaklad';
+import { Chyba, json, sDb, telo, ulozeno, type RedakceEnv } from './zaklad';
 
 const POLE = ['FLAG', 'NADPIS_1', 'NADPIS_2', 'FILE', 'LINK', 'BUTTON'] as const;
 type Pole = (typeof POLE)[number];
@@ -42,7 +42,7 @@ export async function sliderApi(req: Request, env: RedakceEnv, cesta: string): P
       // jeden příkaz, takže se nemůže uložit jen část pořadí
       await c.query(`UPDATE ${T} SET SLIDER_SEQ = FIELD(SLIDER_ID, ${ids.map(() => '?').join(', ')}) * 10`, ids);
     }, T);
-    return json({ cas: Date.now(), sestaveni: true, chybaSestaveni: await sestavit(env) });
+    return ulozeno(env, true);
   }
 
   const id = Number(cesta.match(/^slider\/(\d{1,9})$/)?.[1] ?? 0);
@@ -66,6 +66,6 @@ export async function sliderApi(req: Request, env: RedakceEnv, cesta: string): P
     const [r] = await c.query(`INSERT INTO ${T} (SLIDER_SEQ, ${jmena.map((x) => `SLIDER_${x}`).join(', ')}) VALUES (?, ${jmena.map(() => '?').join(', ')})`, [Number((p as { seq: number }[])[0].seq), ...jmena.map((x) => s[x])]);
     return { noveId: (r as mysql.ResultSetHeader).insertId, verejne: s.FLAG === 'Y' };
   }, T);
-  // vypnutý slide na webu není, kvůli jeho úpravě se web sestavovat nemusí
-  return json({ id: noveId, cas: Date.now(), sestaveni: verejne, chybaSestaveni: verejne ? await sestavit(env) : null });
+  // vypnutý slide na webu není, jeho úprava na promítnutí nečeká
+  return ulozeno(env, verejne, { id: noveId });
 }

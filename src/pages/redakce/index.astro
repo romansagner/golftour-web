@@ -18,6 +18,7 @@ const I = Object.fromEntries(Object.entries({
   linka: '<path d="M3 12h18"/><path d="M7 6h10M7 18h10" opacity=".35"/>',
   tlacitko: '<rect x="2" y="5" width="20" height="11" rx="5.5"/><path d="m12 11 7.5 3.2-3.2 1.2-1.3 3.2z" fill="currentColor"/><path d="M7 10.5h3"/>',
   mapa: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="m10.5 7.5 4 2.5-4 2.5z" fill="currentColor"/>',
+  obnovit: '<path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.5M4 13a8 8 0 0 0 14.3 4l2.2-2.5"/><path d="M3.5 4v5.5H9M20.5 20v-5.5H15"/>',
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
@@ -42,6 +43,7 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
       <strong>Redakce</strong>
       <nav class="red-menu" aria-label="Sekce redakce">{SEKCE.map(([k, t]) => <a href={`#${k}`} data-sekce={k}>{t}</a>)}</nav>
       <span class="red-akce">
+        <button type="button" id="aktualizovat" class="red-web" hidden><Fragment set:html={I.obnovit} /><span>Aktualizovat web</span></button>
         <button type="button" id="odhlasit" hidden>Odhlásit</button>
         <a href="/clanky/" id="na-webu" target="_blank" rel="noopener">Články na webu</a>
       </span>
@@ -203,8 +205,12 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
     <main id="tour-seznam" class="wrap red-seznam" hidden>
       <div class="red-hlava"><h1>Tour</h1><button type="button" class="btn btn-lime" id="tour-nova">Nová tour</button></div>
       <input type="search" id="tour-hledat" placeholder="Hledat podle názvu nebo vítěze ve všech letech" aria-label="Hledat tour" />
-      <div class="red-filtr"><label>Rok<select id="tour-rok"></select></label></div>
+      <div class="red-filtr">
+        <label>Rok<select id="tour-rok"></select></label>
+        <label>Série<select id="tour-serie"></select></label>
+      </div>
       <p class="red-tip red-rada">Nový ročník založíš nejrychleji modrým tlačítkem u loňského, údaje se zkopírují.</p>
+      <p id="tour-poradi" class="red-dotaz red-poradi" hidden>Pořadí je změněné. <button type="button" class="btn btn-lime" id="tour-poradi-ulozit">Uložit pořadí</button> <button type="button" class="btn red-btn" id="tour-poradi-zpet">Vrátit zpět</button></p>
       <div id="tour-radky" class="red-radky"></div>
     </main>
 
