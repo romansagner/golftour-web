@@ -38,8 +38,9 @@ export function odznakyHrace(h: { vysledky: Vysledek[]; karty: Skorekarta[] }, o
   const rany = karty.filter((k) => celeKolo(k.par, k.rany)).map(ranyBrutto).filter((x): x is number => x != null);
   // nejdelší řada jamek v paru nebo lépe v jednom kole
   const serie = (k: Skorekarta) => k.par.reduce<number[]>((a, p, i) => { const v = vykon(p, k.rany[i]); return [...a, v != null && v <= 3 ? (a.at(-1) ?? 0) + 1 : 0]; }, []);
-  // zlepšení HCP: z prvního známého HCP na nejnižší HCP po turnaji (odehrane jsou od nejnovějšího)
-  const prvniHcp = odehrane.findLast((v) => v.HCP != null)?.HCP, hcpPo = odehrane.map((v) => v.HCP_PO).filter((x): x is number => x != null);
+  // zlepšení HCP: součet snížení v jednotlivých turnajích, zvýšení se neodečítá. Část nad HCP 36 se nepočítá, aby začátečník s HCP 54 neměl diamant za jedno kolo (rozhodnutí Romana 31. 12. 2026).
+  const do36 = (x: number) => Math.min(x, 36);
+  const snizeni = odehrane.reduce((a, v) => a + (v.HCP != null && v.HCP_PO != null ? Math.max(0, do36(v.HCP) - do36(v.HCP_PO)) : 0), 0);
   const rok = (v: Vysledek) => rokDatumu(v.turnaj.DATUM_OD);
   const tour = new Map<number, Set<string>>();
   for (const v of odehrane) tour.set(rok(v), (tour.get(rok(v)) ?? new Set()).add(v.turnaj.tour.skupina));
@@ -53,7 +54,7 @@ export function odznakyHrace(h: { vysledky: Vysledek[]; karty: Skorekarta[] }, o
     body40: karty.filter((k) => body(k) >= 40).length,
     skore: rany.length ? Math.min(...rany) : null,
     serie: Math.max(0, ...karty.flatMap(serie)),
-    hcp: prvniHcp != null && hcpPo.length ? Math.max(0, +(prvniHcp - Math.min(...hcpPo)).toFixed(1)) : 0,
+    hcp: +snizeni.toFixed(1),
     vitez: odehrane.filter((v) => v.PORADI_SORT === 1).length,
     stupne: odehrane.filter((v) => v.PORADI_SORT != null && v.PORADI_SORT <= 3).length,
     sampion: tituly,

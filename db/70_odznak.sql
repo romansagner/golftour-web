@@ -29,9 +29,13 @@ INSERT IGNORE INTO ccgt_ODZNAK (ODZ_ID, ODZ_FLAG, ODZ_SEQ, ODZ_NAZEV, ODZ_POPIS,
 (10, 'Y', 100, 'Série parů', 'nejvíc jamek v řadě v paru nebo lépe', 3, 5, 7, 9),
 (11, 'Y', 110, 'Stableford 40+', 'kola se 40 a více body netto', 2, 3, 5, 8),
 (12, 'Y', 120, 'Skóre', 'nejméně ran brutto na 18 jamek (pod hranicí)', 100, 90, 80, 75),
-(13, 'Y', 130, 'Zlepšení HCP', 'o kolik hráč snížil handicap', 5, 10, 20, 30),
+(13, 'Y', 130, 'Zlepšení HCP', 'součet snížení HCP v jednotlivých turnajích, jen pod HCP 36 (údaje od roku 2020)', 1, 3, 6, 12),
 (14, 'Y', 140, 'Vítěz', 'výhry v kategorii', 2, 3, 5, 10),
 (15, 'Y', 150, 'Stupně vítězů', 'umístění do 3. místa v kategorii', 3, 5, 10, 20),
 (16, 'Y', 160, 'Šampion', 'celoroční vítězství v tour', NULL, 1, 2, 3),
 (17, 'Y', 170, 'Longest Drive', 'vyhrané soutěže od roku 2024', 2, 3, 4, 6),
 (18, 'Y', 180, 'Nearest to Pin', 'vyhrané soutěže od roku 2024', 2, 3, 4, 6);
+
+-- Zlepšení HCP: nový výpočet (součet snížení v turnajích). Změní jen řádek s původními hranicemi 5/10/20/30, hranice upravené v redakci nechá být.
+UPDATE ccgt_ODZNAK SET ODZ_POPIS = 'součet snížení HCP v jednotlivých turnajích, jen pod HCP 36 (údaje od roku 2020)', ODZ_BRONZ = 1, ODZ_STRIBRO = 3, ODZ_GOLD = 6, ODZ_DIAMANT = 12
+WHERE ODZ_ID = 13 AND ODZ_BRONZ = 5 AND ODZ_STRIBRO = 10 AND ODZ_GOLD = 20 AND ODZ_DIAMANT = 30;

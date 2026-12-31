@@ -23,7 +23,7 @@ export const DRUHY: Druh[] = [
   { id: 10, klic: 'serie', nazev: 'Série parů', popis: 'nejvíc jamek v řadě v paru nebo lépe', prahy: [3, 5, 7, 9], jednotka: ['jamka', 'jamky', 'jamek'] },
   { id: 11, klic: 'body40', nazev: 'Stableford 40+', popis: 'kola se 40 a více body netto', prahy: [2, 3, 5, 8], jednotka: ['kolo', 'kola', 'kol'] },
   { id: 12, klic: 'skore', nazev: 'Skóre', popis: 'nejméně ran brutto na 18 jamek (pod hranicí)', prahy: [100, 90, 80, 75], jednotka: ['rána', 'rány', 'ran'], pod: true },
-  { id: 13, klic: 'hcp', nazev: 'Zlepšení HCP', popis: 'o kolik hráč snížil handicap', prahy: [5, 10, 20, 30], jednotka: ['HCP', 'HCP', 'HCP'] },
+  { id: 13, klic: 'hcp', nazev: 'Zlepšení HCP', popis: 'součet snížení HCP v jednotlivých turnajích, jen pod HCP 36 (údaje od roku 2020)', prahy: [1, 3, 6, 12], jednotka: ['HCP', 'HCP', 'HCP'] },
   { id: 14, klic: 'vitez', nazev: 'Vítěz', popis: 'výhry v kategorii', prahy: [2, 3, 5, 10], jednotka: ['výhra', 'výhry', 'výher'] },
   { id: 15, klic: 'stupne', nazev: 'Stupně vítězů', popis: 'umístění do 3. místa v kategorii', prahy: [3, 5, 10, 20], jednotka: ['umístění', 'umístění', 'umístění'] },
   { id: 16, klic: 'sampion', nazev: 'Šampion', popis: 'celoroční vítězství v tour', prahy: [null, 1, 2, 3], jednotka: ['titul', 'tituly', 'titulů'] },
