@@ -1,7 +1,21 @@
 ---
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
+import { IKONY } from '../lib/ikony';
+// sem vedou i staré odkazy, které nemají na novém webu protějšek: nabídneme nejhledanější sekce
+const odkazy = [
+  { href: '/kalendar/', label: 'Kalendář', ikona: IKONY.kalendar },
+  { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar },
+  { href: '/clanky/', label: 'Články', ikona: IKONY.noviny },
+];
 ---
 <Base title="Stránka nenalezena">
-  <section class="hero hero-sm"><HeroSlides images={["home-3"]} /><div class="wrap"><h1>Tuhle jamku jsme nenašli</h1><p>Stránka neexistuje nebo byla přesunuta.</p><a class="btn btn-lime" href="/" style="align-self:flex-start">Na úvod</a></div></section>
+  <section class="hero hero-sm hero-404"><HeroSlides images={['404']} /><div class="wrap">
+    <h1>Tuhle jamku jsme nenašli</h1>
+    <p>Stránka neexistuje nebo byla přesunuta.</p>
+    <div class="hero-actions">
+      <a class="btn btn-lime" href="/">Na úvod</a>
+      {odkazy.map((o) => <a class="btn btn-line btn-ikona" href={o.href}><Fragment set:html={o.ikona} />{o.label}</a>)}
+    </div>
+  </div></section>
 </Base>

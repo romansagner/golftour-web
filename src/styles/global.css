@@ -1225,3 +1225,13 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media (max-width:560px){.p-duvody,.p-doplnky,.p-postup{grid-template-columns:1fr}.p-toury{grid-template-columns:1fr}.p-klienti{gap:0 18px}.p-klienti li{font-size:17px}.p-potkate{padding:24px 20px}.p-duvody div{min-height:120px}.p-cisla dl>:last-child:nth-child(odd){grid-column:1/-1}}
 .p-odeslat .btn{font-family:inherit}
 @media (max-width:800px){.p-paralax .hp-paralax-foto::after{background:rgba(14,42,31,.74)}}
+
+/* stránka 404: míček v roughu je na fotce vpravo, na užším displeji ho držíme v záběru */
+.hero-404{min-height:440px}.hero-404 .hero-actions{gap:12px}
+.hero-404 .hero-slide{background-position:82% center}
+/* mobil: fotka jen v horní části, text a tlačítka pod míčkem */
+@media (max-width:640px){
+  .hero-404{min-height:0}.hero-404 .wrap{padding-top:240px}
+  .hero-404 .hero-slide{bottom:auto;height:260px}
+  .hero-404 .hero-shade{background:linear-gradient(180deg,rgba(14,42,31,.1) 0,rgba(14,42,31,.25) 160px,var(--ink) 260px)}
+}
