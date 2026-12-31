@@ -22,3 +22,31 @@ export async function videoOdpoved(req: Request, soubor: Response): Promise<Resp
   headers.set('Content-Range', `bytes ${od}-${az}/${n}`);
   return new Response(data.slice(od, az + 1), { status: 206, headers });
 }
+
+interface VideoObjekt { httpEtag: string; size: number; range?: { offset?: number; length?: number; suffix?: number }; writeHttpMetadata(h: Headers): void; body?: ReadableStream; }
+export interface VideoR2 { get(klic: string, o: { onlyIf: Headers; range?: Headers }): Promise<VideoObjekt | null>; head(klic: string): Promise<{ size: number } | null>; }
+/** Video z úložiště R2, které části souboru umí samo. Soubory se nikdy nepřepisují (název má pokaždé jiný), If-Range proto není potřeba řešit. */
+export async function videoZR2(req: Request, r2: VideoR2, cesta: string): Promise<Response> {
+  let klic: string;
+  try { klic = decodeURIComponent(cesta); } catch { return new Response('Video nenalezeno', { status: 404 }); }
+  const cast = req.method === 'GET' && /^bytes=(\d+-\d*|-\d+)$/.test(req.headers.get('Range')?.trim() ?? '');
+  const zaKoncem = (n: number) => new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${n}` } });
+  let v: VideoObjekt | null;
+  try { v = await r2.get(klic, { onlyIf: req.headers, ...(cast && { range: req.headers }) }); }
+  catch (e) {
+    // R2 může část za koncem souboru odmítnout chybou
+    const h = cast ? await r2.head(klic) : null;
+    if (h) return zaKoncem(h.size);
+    throw e;
+  }
+  if (!v) return new Response('Video nenalezeno', { status: 404 });
+  if (cast && Number(/=(\d+)-/.exec(req.headers.get('Range')!)?.[1] ?? 0) >= v.size) return zaKoncem(v.size);
+  const headers = new Headers({ 'Accept-Ranges': 'bytes', ETag: v.httpEtag });
+  v.writeHttpMetadata(headers);
+  if (!v.body) return new Response(null, { status: 304, headers });
+  if (!cast) return new Response(v.body, { headers });
+  const od = v.range?.suffix !== undefined ? Math.max(0, v.size - v.range.suffix) : v.range?.offset ?? 0;
+  const az = Math.min(v.size, v.range?.suffix !== undefined ? v.size : od + (v.range?.length ?? v.size)) - 1;
+  headers.set('Content-Range', `bytes ${od}-${az}/${v.size}`);
+  return new Response(v.body, { status: 206, headers });
+}

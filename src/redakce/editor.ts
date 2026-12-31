@@ -1,4 +1,4 @@
-// Redakce v prohlížeči: seznam článků, editor textu (Tiptap), fotky a publikování. Server je v api.ts.
+// Redakce, sekce Články: seznam, editor textu (Tiptap), fotky a publikování. Server je v api.ts, společné části ve spolecne.ts.
 import { Editor, Node } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
@@ -8,52 +8,13 @@ import { TableKit } from '@tiptap/extension-table';
 import TextAlign from '@tiptap/extension-text-align';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { ceka, ceskyCas, datumCas } from '../lib/cas';
+import { $, api, bezDiakritiky, nahrat, nahravaSe, obrazky, pole, poslat, poUlozeni, pridejSekci, text, vybrat, zprava } from './spolecne';
 
 /** Zaškrtávátka: ve formuláři data-priznak, v databázi Y/N; chybějící sloupec znamená Y */
 const PRIZNAKY = ['SHOW_DATUM', 'SHOW_AUTOR', 'SHOW_FB', 'SHOW_ODKAZ', 'SHOW_KATEGORIE', 'SHOW_TAGS', 'FEATURED'] as const;
 type Priznak = (typeof PRIZNAKY)[number];
 type Clanek = { CLANEK_ID: number | null } & Partial<Record<`CLANEK_${Priznak}`, string | null>> & Record<`CLANEK_${'FLAG' | 'DATUM' | 'AUTOR' | 'KATEGORIE' | 'NADPIS' | 'BODY' | 'TAGS' | 'INTRO_IMG' | 'FULL_IMG' | 'META_DESC' | 'KEYWORDS'}`, string | null>;
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const pole = (id: string) => $<HTMLInputElement>(id);
-const API = '/redakce/api/';
 const STARY_WEB = 'https://www.golftour.cz/';
-const MAX_STRANA = 1600;
-
-// ---- zprávy a server ----
-let casovac = 0;
-function zprava(text: string, druh: 'ok' | 'chyba' | 'prace' = 'ok') {
-  const z = $('zprava');
-  clearTimeout(casovac);
-  z.textContent = text; z.dataset.druh = druh; z.hidden = !text;
-  if (druh === 'ok' && text) casovac = window.setTimeout(() => { z.hidden = true; }, 8000);
-}
-let cekaNaPrihlaseni: Promise<void> | null = null;
-/** Otevře přihlášení nad rozepsaným článkem, takže se při vypršení nic neztratí. */
-function prihlasit(): Promise<void> {
-  return (cekaNaPrihlaseni ??= new Promise<void>((hotovo) => {
-    const okno = $<HTMLDialogElement>('prihlaseni');
-    okno.showModal();
-    $<HTMLFormElement>('p-form').onsubmit = async (e) => {
-      e.preventDefault();
-      $('p-chyba').textContent = '';
-      const r = await fetch(`${API}prihlaseni`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ heslo: pole('heslo').value }) }).catch(() => null);
-      if (r?.ok) { pole('heslo').value = ''; okno.close(); $('odhlasit').hidden = false; cekaNaPrihlaseni = null; hotovo(); return; }
-      $('p-chyba').textContent = (await r?.json().catch(() => null))?.chyba ?? 'Server neodpovídá. Zkontroluj připojení k internetu.';
-    };
-  }));
-}
-$('prihlaseni').addEventListener('cancel', (e) => e.preventDefault());
-async function api(cesta: string, o: RequestInit = {}): Promise<any> {
-  let r: Response;
-  try { r = await fetch(API + cesta, o); } catch { throw new Error('Server neodpovídá. Zkontroluj připojení k internetu.'); }
-  if (r.status === 401) { await prihlasit(); return api(cesta, o); }
-  const d = await r.json().catch(() => null);
-  if (!r.ok || !d) throw new Error(d?.chyba ?? `Server vrátil chybu ${r.status}.`);
-  $('odhlasit').hidden = false;
-  return d;
-}
-const poslat = (cesta: string, metoda: string, data: unknown) => api(cesta, { method: metoda, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---- adresy fotek ----
 // Obrázky ze starých článků mají adresu "images/aaa/articles/…": nejdřív se zkusí kopie na tomto webu, pak starý web. Do databáze se nic nepřepisuje.
@@ -67,36 +28,8 @@ function ukazat(img: HTMLImageElement, adresa: string, slozka = '') {
   img.src = dalsi.shift() ?? a;
 }
 
-// ---- fotky: zmenšení v prohlížeči a nahrání ----
-async function zmensit(f: File): Promise<Blob> {
-  if (f.type === 'image/gif') return f; // animace by se zmenšením ztratila
-  const b = await createImageBitmap(f).catch(() => { throw new Error(`Fotku ${f.name} prohlížeč neumí otevřít. Ulož ji jako JPG a zkus to znovu.`); });
-  const m = Math.min(1, MAX_STRANA / Math.max(b.width, b.height));
-  const p = document.createElement('canvas');
-  p.width = Math.max(1, Math.round(b.width * m)); p.height = Math.max(1, Math.round(b.height * m));
-  const g = p.getContext('2d')!;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(b, 0, 0, p.width, p.height);
-  b.close();
-  const doTypu = (t: string) => new Promise<Blob | null>((ok) => p.toBlob(ok, t, 0.84));
-  const webp = await doTypu('image/webp');
-  if (webp?.type === 'image/webp') return webp;
-  // Safari neumí uložit WebP; PNG (průhlednost) zůstane PNG
-  const jiny = await doTypu(f.type === 'image/png' ? 'image/png' : 'image/jpeg');
-  if (!jiny) throw new Error(`Fotku ${f.name} se nepodařilo zmenšit.`);
-  return jiny;
-}
+// ---- fotky ----
 const priznak = (p: Priznak) => document.querySelector<HTMLInputElement>(`[data-priznak=${p}]`)!;
-let nahrava = 0;
-async function nahrat(f: File): Promise<string> {
-  nahrava++;
-  zprava(nahrava > 1 ? `Nahrávám fotky (${nahrava})…` : 'Nahrávám fotku…', 'prace');
-  try {
-    const b = await zmensit(f);
-    return (await api(`foto?nazev=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).adresa;
-  } finally { if (!--nahrava) zprava(''); }
-}
-const obrazky = (d: DataTransfer | null) => [...(d?.files ?? [])].filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
 async function doTextu(soubory: File[], pozice?: number) {
   let chyba = '';
   const pro = clanek;
@@ -390,7 +323,6 @@ type Odkaz = [nazev: string, url: string, info: string, text?: string];
 const NABIDKA = 100;
 let odkazy: Promise<Record<string, Odkaz[]>> | null = null;
 let odkazyDruh = '';
-const bezDiakritiky = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function zavriOdkazy() {
   odkazyDruh = ''; $('odkazy-okno').hidden = true;
   for (const b of document.querySelectorAll('[data-odkazy]')) b.setAttribute('aria-expanded', 'false');
@@ -454,13 +386,6 @@ $('odkazy-okno').onkeydown = (e) => {
   e.preventDefault();
 };
 document.addEventListener('mousedown', (e) => { if (odkazyDruh && !(e.target as HTMLElement).closest('#odkazy-okno,[data-odkazy]')) zavriOdkazy(); });
-
-function vybrat(kam: (f: File[]) => void, vic: boolean) {
-  const s = pole('soubor');
-  s.multiple = vic; s.value = '';
-  s.onchange = () => { if (s.files?.length) kam([...s.files]); };
-  s.click();
-}
 
 // ---- co by editor ze starého článku zahodil ----
 const ZNA = new Set('P H2 H3 H4 STRONG B EM I U S STRIKE DEL A UL OL LI BR IMG TABLE THEAD TBODY TFOOT TR TH TD BLOCKQUOTE HR COLGROUP COL CODE PRE SPAN IFRAME'.split(' '));
@@ -596,7 +521,7 @@ function naRadky(html: string): string {
   return html.replace(new RegExp(`(</(?:${B})>|<(?:img|hr)\\b[^>]*>|<(?:ul|ol|table|tbody|thead|tr)\\b[^>]*>)(?=<(?:(?:${B})\\b|/(?:ul|ol|table|thead|tbody|tr|blockquote|div)>))`, 'gi'), '$1\n');
 }
 function otevriKod() {
-  if (nahrava) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
+  if (nahravaSe()) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
   const html = naRadky(teloTextu());
   predKodem = { rezim, kod: html };
   kod = html; pole('kod').value = html;
@@ -607,7 +532,7 @@ function otevriKod() {
 for (const b of document.querySelectorAll<HTMLElement>('[data-kod]')) b.onclick = otevriKod;
 $('kod').addEventListener('input', () => { kod = pole('kod').value; textZmenen = true; zmena(); });
 $('kod-zpet').onclick = () => {
-  if (nahrava) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
+  if (nahravaSe()) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
   // beze změny kódu se vrátí přesně to, co v editoru bylo
   if (kod === predKodem.kod) nastavRezim(predKodem.rezim); else zobrazTelo(opravHtml(kod));
   nastroje();
@@ -656,7 +581,7 @@ window.addEventListener('beforeunload', (e) => { if (zmeneno) e.preventDefault()
 // ---- ukládání ----
 async function ulozit(flag: 'Y' | 'N') {
   if (!clanek || uklada) return;
-  if (nahrava) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
+  if (nahravaSe()) { zprava('Počkej, než se nahrají fotky.', 'chyba'); return; }
   pridejTag();
   if (!pole('nadpis').value.trim()) { zprava('Vyplň nadpis článku.', 'chyba'); $('nadpis').focus(); return; }
   if (flag === 'Y' && !pole('datum').value) { zprava('Vyplň datum článku.', 'chyba'); $('datum').focus(); return; }
@@ -679,32 +604,14 @@ async function ulozit(flag: 'Y' | 'N') {
     const r = await poslat(c.CLANEK_ID ? `clanky/${c.CLANEK_ID}` : 'clanky', c.CLANEK_ID ? 'PUT' : 'POST', nove);
     c.CLANEK_ID = r.id;
     for (const [k, v] of Object.entries(nove)) (c as Record<string, unknown>)[`CLANEK_${k}`] = v;
-    poUlozeni(r, c);
+    poUlozeniClanku(r, c);
   } catch (e) { zmeneno = true; textZmenen ||= bylTextZmenen; zprava(`Neuloženo. ${text(e)}`, 'chyba'); }
   finally { uklada = false; stav(); }
 }
-let hlidam = 0;
-function poUlozeni(r: { cas: number; naWebu: boolean; sestaveni: boolean; chybaSestaveni: string | null }, c: Clanek) {
+function poUlozeniClanku(r: Parameters<typeof poUlozeni>[0] & { naWebu: boolean }, c: Clanek) {
   const s = stavClanku(c);
-  hlidam++; // starší čekání na aktualizaci už nemá co hlásit
-  if (r.chybaSestaveni) zprava(`Článek je uložený, ale web se sám neaktualizuje: ${r.chybaSestaveni}.`, 'chyba');
-  else if (r.sestaveni) void pockej(r.cas, r.naWebu);
-  else zprava(s === 'ceka' ? `Naplánováno. Článek se na webu objeví ${datumCas(c.CLANEK_DATUM)}, nejpozději asi 10 minut poté.` : s === 'kos' ? 'Článek je v koši.' : 'Koncept je uložený. Na webu není vidět.');
-}
-/** Počká, až se na webu objeví verze postavená po uložení. */
-async function pockej(cas: number, naWebu: boolean) {
-  const ja = ++hlidam, konec = Date.now() + 15 * 60000;
-  zprava('Uloženo. Web se aktualizuje, trvá to několik minut. Stránku můžeš klidně zavřít.', 'prace');
-  while (Date.now() < konec) {
-    await new Promise((r) => setTimeout(r, 15000));
-    if (ja !== hlidam) return;
-    const v = await fetch(`/redakce/stav.json?${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
-    if (!(v?.nacteno > cas)) continue;
-    zprava(naWebu ? 'Hotovo, článek je na webu.' : 'Hotovo, článek už na webu není.');
-    if (naWebu) { const a = document.createElement('a'); a.href = '/clanky/'; a.target = '_blank'; a.textContent = ' Otevřít články'; $('zprava').append(a); }
-    return;
-  }
-  if (ja === hlidam) zprava('Článek je uložený, ale web se do 15 minut neaktualizoval. Podívej se v Cloudflare, jestli sestavení neskončilo chybou.', 'chyba');
+  poUlozeni(r, r.naWebu ? { text: 'Hotovo, článek je na webu.', odkaz: ['/clanky/', 'Otevřít články'] } : { text: 'Hotovo, článek už na webu není.' },
+    s === 'ceka' ? `Naplánováno. Článek se na webu objeví ${datumCas(c.CLANEK_DATUM)}, nejpozději asi 10 minut poté.` : s === 'kos' ? 'Článek je v koši.' : 'Koncept je uložený. Na webu není vidět.');
 }
 $('koncept').onclick = () => ulozit('N');
 $('publikovat').onclick = () => ulozit('Y');
@@ -740,7 +647,7 @@ async function zmenStav(c: Clanek, flag: 'Y' | 'N' | 'K') {
     zprava('Ukládám…', 'prace');
     const r = await poslat(`clanky/${c.CLANEK_ID}`, 'PUT', { FLAG: flag });
     c.CLANEK_FLAG = flag;
-    poUlozeni(r, c);
+    poUlozeniClanku(r, c);
   } catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
   kresliSeznam();
 }
@@ -821,7 +728,7 @@ function kresliSeznam() {
     const st = stavClanku(c);
     radek.className = 'red-radek'; n.type = 'button'; n.className = 'n'; i.className = 'i';
     n.textContent = c.CLANEK_NADPIS || 'Bez nadpisu';
-    n.onclick = async () => { try { zprava('Otevírám článek…', 'prace'); const d = await api(`clanky/${c.CLANEK_ID}`); zprava(''); otevri(d.clanek); } catch (e) { zprava(text(e), 'chyba'); } };
+    n.onclick = async () => { try { zprava('Otevírám článek…', 'prace'); const d = await api(`clanky/${c.CLANEK_ID}`); zprava(''); if (!$('seznam').hidden) otevri(d.clanek); } catch (e) { zprava(text(e), 'chyba'); } };
     i.textContent = [datumCas(c.CLANEK_DATUM), c.CLANEK_KATEGORIE].filter(Boolean).join(' · ');
     // publikovaný článek s datem v budoucnu je "Čeká", stejná volba po uplynutí času znamená "Na webu"
     s.append(new Option(ceka(c.CLANEK_DATUM) ? STAVY.ceka : STAVY.web, 'Y'), new Option(STAVY.koncept, 'N'), new Option(STAVY.kos, 'K'));
@@ -847,18 +754,24 @@ async function seznam() {
 }
 $('hledat').oninput = $('f-stav').onchange = $('f-kategorie').onchange = $('f-featured').onchange = () => { strana = 1; kresliSeznam(); };
 $('novy').onclick = () => otevri({ CLANEK_ID: null, CLANEK_FLAG: 'N', CLANEK_DATUM: ceskyCas(), CLANEK_AUTOR: clanky.find((c) => c.CLANEK_AUTOR)?.CLANEK_AUTOR ?? null, CLANEK_KATEGORIE: null, CLANEK_NADPIS: null, CLANEK_BODY: null, CLANEK_TAGS: null, CLANEK_INTRO_IMG: null, CLANEK_FULL_IMG: null, CLANEK_META_DESC: null, CLANEK_KEYWORDS: null });
-$('zpet').onclick = () => { if (zmeneno) $('odejit').hidden = false; else void seznam(); };
-$('odejit-ano').onclick = () => void seznam();
+/** Kam se pokračuje po zahození neuložených změn */
+let poZahozeni: () => void = () => void seznam();
+function smiOdejit(dal: () => void): boolean {
+  if (!zmeneno) return true;
+  poZahozeni = dal; $('odejit').hidden = false; scrollTo(0, 0);
+  return false;
+}
+$('zpet').onclick = () => { if (smiOdejit(() => void seznam())) void seznam(); };
+$('odejit-ano').onclick = () => { zmeneno = false; poZahozeni(); };
 $('odejit-ne').onclick = () => { $('odejit').hidden = true; };
 $('kontrola').onclick = async () => {
   try {
     zprava('Zkouším připojení…', 'prace');
     const k = await api('kontrola');
-    zprava([k.db ?? 'Databáze v pořádku, články jdou číst i ukládat.', k.web ?? 'Aktualizace webu je nastavená.'].join(' '), k.db || k.web ? 'chyba' : 'ok');
+    zprava([k.db ?? 'Databáze v pořádku, články i slider jdou číst a ukládat.', k.web ?? 'Aktualizace webu je nastavená.'].join(' '), k.db || k.web ? 'chyba' : 'ok');
   } catch (e) { zprava(text(e), 'chyba'); }
 };
-$('odhlasit').onclick = async () => {
-  if (zmeneno) { $('odejit').hidden = false; return; }
-  try { await poslat('odhlaseni', 'POST', {}); location.reload(); } catch (e) { zprava(text(e), 'chyba'); }
-};
-void seznam();
+pridejSekci('clanky', {
+  otevri: () => void seznam(), smiOdejit, web: ['/clanky/', 'Články na webu'],
+  zavri: () => { clanek = null; zmeneno = false; zavriOdkazy(); $('seznam').hidden = $('editor').hidden = true; },
+});

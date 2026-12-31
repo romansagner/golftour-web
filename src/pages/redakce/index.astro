@@ -1,6 +1,6 @@
 ---
-// Redakce: neveřejný editor článků (ccgt_CLANEK). Stránka sama nic tajného neobsahuje, články a ukládání jsou až
-// po přihlášení v src/redakce/api.ts. V menu není a vyhledávače ji mají vynechat.
+// Redakce: neveřejná správa webu, sekce Články (ccgt_CLANEK) a Slider (ccgt_SLIDER). Stránka sama nic tajného neobsahuje,
+// data a ukládání jsou až po přihlášení v src/redakce/api.ts. Novou sekci tvoří položka v SEKCE, její <main> a modul v src/redakce/. V menu není a vyhledávače ji mají vynechat.
 import '../../styles/global.css';
 import '../../styles/redakce.css';
 import { IKONY } from '../../lib/ikony';
@@ -21,6 +21,7 @@ const I = Object.fromEntries(Object.entries({
   zpet: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   znovu: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`]));
+const SEKCE = [['clanky', 'Články'], ['slider', 'Slider']];
 // barvy textu; jinou barvu jde zapsat v HTML kódu (style="color:…")
 const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0B7A75'], ['Fialová', '#7A3DB8'], ['Červená', '#C0261C'], ['Oranžová', '#C75B00'], ['Zlatá', '#8F6A00'], ['Šedá', '#6B7A72']];
 ---
@@ -38,10 +39,11 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
   </head>
   <body class="red">
     <header class="red-lista">
-      <strong>Redakce článků</strong>
+      <strong>Redakce</strong>
+      <nav class="red-menu" aria-label="Sekce redakce">{SEKCE.map(([k, t]) => <a href={`#${k}`} data-sekce={k}>{t}</a>)}</nav>
       <span class="red-akce">
         <button type="button" id="odhlasit" hidden>Odhlásit</button>
-        <a href="/clanky/" target="_blank" rel="noopener">Články na webu</a>
+        <a href="/clanky/" id="na-webu" target="_blank" rel="noopener">Články na webu</a>
       </span>
     </header>
     <p id="zprava" class="red-zprava" role="status" hidden></p>
@@ -167,6 +169,37 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
       </div>
     </main>
 
+    <main id="slider" class="wrap red-seznam" hidden>
+      <div class="red-hlava"><h1>Slider</h1><button type="button" class="btn btn-lime" id="sl-novy">Nový slide</button></div>
+      <p class="red-tip">Slidy se na homepage střídají v tomto pořadí. Vypnutý slide zůstane tady, ale na webu není vidět.</p>
+      <p id="sl-poradi" class="red-dotaz red-poradi" hidden>Pořadí je změněné. <button type="button" class="btn btn-lime" id="sl-poradi-ulozit">Uložit pořadí</button> <button type="button" class="btn red-btn" id="sl-poradi-zpet">Vrátit zpět</button></p>
+      <div id="sl-radky"></div>
+    </main>
+
+    <main id="slide" class="red-editor" hidden>
+      <div class="red-horni">
+        <button type="button" class="red-odkaz" id="sl-zpet">← Slider</button>
+        <span id="sl-stav" class="red-stav"></span>
+        <span class="red-akce"><button type="button" class="btn btn-lime" id="sl-ulozit">Uložit</button></span>
+      </div>
+      <p id="sl-odejit" class="red-dotaz" hidden>Máš neuložené změny. <button type="button" class="btn red-btn" id="sl-odejit-ano">Zahodit změny</button> <button type="button" class="btn btn-dark" id="sl-odejit-ne">Zůstat u slidu</button></p>
+      <div class="red-sloupce">
+        <section class="red-papir red-slide">
+          <div id="sl-soubor" class="red-foto"></div>
+          <p id="sl-rozmer" class="red-upozorneni" hidden></p>
+          <p class="red-tip">Obrázek nebo video MP4 v rozměru 1920 × 756 bodů. Obrázek se zmenší sám. Video se na webu přehraje bez zvuku a zůstane stát na posledním snímku, může mít nejvýš 25 MB, ideálně do 3 MB, aby se rychle načetlo na mobilu.</p>
+        </section>
+        <aside class="red-panel">
+          <fieldset class="red-pole red-volby"><legend>Stav</legend><label><input type="checkbox" id="sl-flag" />Zobrazit na webu</label></fieldset>
+          <label class="red-pole"><span>Nadpis (nepovinný)</span><input type="text" id="sl-nadpis1" maxlength="200" autocomplete="off" /></label>
+          <label class="red-pole"><span>Text pod nadpisem (nepovinný)</span><input type="text" id="sl-nadpis2" maxlength="200" autocomplete="off" /></label>
+          <label class="red-pole"><span>Kam slide vede (nepovinné)</span><input type="text" id="sl-link" maxlength="200" autocomplete="off" placeholder="Např. www.golftour.cz" /></label>
+          <div class="red-pole"><input type="search" id="sl-hledat" autocomplete="off" placeholder="Najít stránku webu" aria-label="Najít stránku webu, na kterou má slide vést" aria-describedby="sl-hledat-popis" /><div id="sl-nalezene" class="red-nalezene" hidden></div><small id="sl-hledat-popis">Hledá články, turnaje, tour, soutěže, hřiště a galerie. Kliknutím se adresa doplní.</small></div>
+          <label class="red-pole"><span>Text tlačítka (nepovinný)</span><input type="text" id="sl-button" maxlength="20" autocomplete="off" /><small>Bez tlačítka je odkazem celý slide.</small></label>
+        </aside>
+      </div>
+    </main>
+
     <dialog id="nahled-okno" class="red-nahled" aria-label="Náhled článku">
       <div class="red-nahled-lista"><span>Náhled článku</span><button type="button" class="btn btn-lime" id="nahled-zavrit">Zpět k úpravám</button></div>
       <article class="wrap clanek"><h1 id="n-nadpis"></h1><div class="clanek-meta"><span id="n-datum"><Fragment set:html={IKONY.kalendar} /><span></span></span><span id="n-autor"><Fragment set:html={IKONY.autor} /><span></span></span><span id="n-fb"><Fragment set:html={IKONY.facebook} />Sdílet na Facebooku</span><span id="n-kopirovat"><Fragment set:html={IKONY.odkaz} />Kopírovat odkaz</span></div><div class="clanek-stitky" id="n-stitky"></div><img class="clanek-full" id="n-full" alt="" hidden /><div class="clanek-body" id="n-text"></div></article>
@@ -180,6 +213,6 @@ const BARVY = [['Zelená', '#1E5A3F'], ['Modrá', '#1F5FBF'], ['Tyrkysová', '#0
       </form>
     </dialog>
     <input type="file" id="soubor" accept="image/*" multiple hidden />
-    <script>import '../../redakce/editor';</script>
+    <script>import '../../redakce/start';</script>
   </body>
 </html>

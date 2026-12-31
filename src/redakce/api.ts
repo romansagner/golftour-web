@@ -1,27 +1,21 @@
-// Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, fotky do R2 a spuštění nového sestavení webu.
+// Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, soubory do R2 a spuštění nového sestavení webu.
+// Slider je v sliderApi.ts, společný základ (databáze, chyby) v zaklad.ts.
 // Běží ve Workeru. Hesla jsou jen v tajných proměnných Workeru (Cloudflare → Settings → Variables and Secrets):
 // EDITOR_HESLO, DB_USER, DB_PASSWORD, DEPLOY_HOOK. Bez EDITOR_HESLO je redakce vypnutá (i v náhledech větví).
-import mysql from 'mysql2/promise';
+import type mysql from 'mysql2/promise';
 import { ceka, ceskyCas } from '../lib/cas';
+import { sliderApi } from './sliderApi';
+import { Chyba, json, sDb, sestavit, telo, type RedakceEnv } from './zaklad';
 
-export interface RedakceEnv {
-  EDITOR_HESLO?: string; DB_HOST?: string; DB_PORT?: string; DB_USER?: string; DB_PASSWORD?: string; DB_NAME?: string; DEPLOY_HOOK?: string;
-  FOTO: { put(klic: string, telo: ReadableStream | null, o: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown> };
-  ASSETS: { fetch(r: Request): Promise<Response> };
-  POKUSY?: { limit(o: { key: string }): Promise<{ success: boolean }> };
-}
+export type { RedakceEnv };
 
 export const API = '/redakce/api/';
 const COOKIE = 'gt_redakce';
 const PLATNOST = 30 * 24 * 3600; // sekundy
 const MIN_HESLO = 12;
 const MAX_FOTO = 15 * 1024 * 1024;
-const MAX_TEXT = 4 * 1024 * 1024;
+const MAX_VIDEO = 25 * 1024 * 1024;
 const TYPY: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' };
-
-const json = (data: unknown, status = 200, dalsi: Record<string, string> = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...dalsi } });
-class Chyba extends Error { constructor(public status: number, zprava: string) { super(zprava); } }
 
 // ---- přihlášení: cookie "vyprší.podpis", podpis je HMAC s klíčem z hesla, takže změna hesla všechny odhlásí ----
 const enc = new TextEncoder();
@@ -41,32 +35,6 @@ async function prihlaseny(req: Request, heslo: string): Promise<boolean> {
   return !!c && Number(c[1]) > Date.now() / 1000 && stejne(await podpis(heslo, `redakce|${c[1]}`), c[2]);
 }
 const cookie = (hodnota: string, vek: number) => ({ 'Set-Cookie': `${COOKIE}=${hodnota}; Path=/redakce; Max-Age=${vek}; HttpOnly; Secure; SameSite=Strict` });
-
-// ---- databáze ----
-async function sDb<T>(env: RedakceEnv, prace: (c: mysql.Connection) => Promise<T>): Promise<T> {
-  if (!env.DB_USER || !env.DB_PASSWORD) throw new Chyba(503, 'V Cloudflare chybí tajná proměnná DB_USER nebo DB_PASSWORD.');
-  let c: mysql.Connection;
-  try {
-    c = await mysql.createConnection({
-      host: env.DB_HOST ?? 'sql17.web4u.cz', port: Number(env.DB_PORT ?? 3306), user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME ?? 'golftour',
-      charset: 'utf8mb4', dateStrings: true, connectTimeout: 10000,
-      disableEval: true, // Workers nedovolují eval
-    });
-  } catch (e) { throw chybaDb(e); }
-  try { return await prace(c); }
-  catch (e) { throw e instanceof Chyba ? e : chybaDb(e); }
-  finally { c.destroy(); }
-}
-function chybaDb(e: unknown): Chyba {
-  const kod = String((e as { code?: string })?.code ?? '');
-  console.error('[redakce] databáze', kod, e);
-  if (kod === 'ER_ACCESS_DENIED_ERROR') return new Chyba(502, 'Databáze odmítla přihlášení. Zkontroluj DB_USER a DB_PASSWORD v Cloudflare.');
-  if (/ER_(TABLEACCESS|DBACCESS|COLUMNACCESS|SPECIFIC_ACCESS)_DENIED/.test(kod)) return new Chyba(502, 'Databázový uživatel nemá právo zapisovat do tabulky ccgt_CLANEK.');
-  if (kod === 'ER_NO_SUCH_TABLE') return new Chyba(502, 'V databázi chybí tabulka ccgt_CLANEK.');
-  if (kod === 'ER_BAD_FIELD_ERROR') return new Chyba(502, 'V databázi chybí nové sloupce pro zobrazení článku. Spusť v ní jednou skript 61_clanek_zobrazeni.sql.');
-  if (/^ER_/.test(kod)) return new Chyba(502, `Databáze článek nepřijala (${kod}).`);
-  return new Chyba(502, `K databázi se nepodařilo připojit${kod ? ` (${kod})` : ''}. Zkus to za chvíli znovu.`);
-}
 
 // ---- články ----
 /** Y/N ze skriptu 61: co se u článku na webu ukazuje a jestli je v novinkách a přehledu článků (FEATURED) */
@@ -92,16 +60,6 @@ function sloupce(vstup: Record<string, unknown>): Record<string, string | null> 
   return s;
 }
 
-/** Spustí nové sestavení webu; vrací null, nebo důvod, proč to nešlo (článek už je v tu chvíli uložený). */
-async function sestavit(env: RedakceEnv): Promise<string | null> {
-  if (!env.DEPLOY_HOOK) return 'v Cloudflare chybí tajná proměnná DEPLOY_HOOK';
-  if (!env.DEPLOY_HOOK.startsWith('https://api.cloudflare.com/')) return 'DEPLOY_HOOK v Cloudflare není adresa z Deploy Hooks';
-  try {
-    const r = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
-    return r.ok ? null : `Cloudflare odpověděl chybou ${r.status}`;
-  } catch { return 'Cloudflare neodpověděl'; }
-}
-
 /** Je článek s tímto stavem a datem vidět na webu? Y = publikovaný (s datem v budoucnu čeká), N = koncept, K = koš. */
 const viditelny = (flag: string | null | undefined, datum: string | null | undefined) => flag === 'Y' && !ceka(datum);
 
@@ -116,13 +74,6 @@ export async function naplanovane(env: RedakceEnv): Promise<void> {
   if (!Number((r as { n: number }[])[0].n)) return;
   const chyba = await sestavit(env);
   console.log('[redakce] naplánovaný článek, nové sestavení:', chyba ?? 'spuštěno');
-}
-
-async function telo(req: Request): Promise<Record<string, unknown>> {
-  if (Number(req.headers.get('Content-Length')) > MAX_TEXT) throw new Chyba(413, 'Článek je příliš dlouhý.');
-  const t = await req.json().catch(() => null);
-  if (!t || typeof t !== 'object' || Array.isArray(t)) throw new Chyba(400, 'Neplatný požadavek.');
-  return t as Record<string, unknown>;
 }
 
 async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response> {
@@ -152,7 +103,12 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       await c.query("UPDATE ccgt_CLANEK SET CLANEK_FLAG = 'N' WHERE 1 = 0");
       await c.query('INSERT INTO ccgt_CLANEK (CLANEK_NADPIS) SELECT CLANEK_NADPIS FROM ccgt_CLANEK WHERE 1 = 0');
       return null;
-    }).catch((e: Error) => e.message);
+    }).catch((e: Error) => e.message) ?? await sDb(env, async (c) => {
+      await c.query('SELECT SLIDER_ID FROM ccgt_SLIDER LIMIT 1');
+      await c.query("UPDATE ccgt_SLIDER SET SLIDER_FLAG = 'N' WHERE 1 = 0");
+      await c.query('INSERT INTO ccgt_SLIDER (SLIDER_FILE) SELECT SLIDER_FILE FROM ccgt_SLIDER WHERE 1 = 0');
+      return null;
+    }, 'ccgt_SLIDER').catch((e: Error) => e.message);
     return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, web se po publikování sám nesestaví.' });
   }
 
@@ -199,14 +155,22 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
     return json({ id: noveId, cas, naWebu: je, sestaveni: verejne, chybaSestaveni: verejne ? await sestavit(env) : null });
   }
 
+  if (/^slider(\/|$)/.test(cesta)) {
+    const r = await sliderApi(req, env, cesta);
+    if (r) return r;
+  }
+
   if (cesta === 'foto' && m === 'POST') {
-    const typ = req.headers.get('Content-Type') ?? '', pripona = TYPY[typ], velikost = Number(req.headers.get('Content-Length'));
-    if (!pripona) throw new Chyba(415, 'Tenhle typ souboru nejde vložit, použij JPG, PNG nebo WebP.');
-    if (!velikost) throw new Chyba(411, 'Fotka je prázdná.');
-    if (velikost > MAX_FOTO) throw new Chyba(413, 'Fotka je moc velká.');
+    // soubory slideru (i video) mají vlastní složku; video a jeho statický snímek pojí stejný název, proto značku posílá prohlížeč
+    const proSlider = url.searchParams.get('kam') === 'slider', znacka = url.searchParams.get('znacka');
+    const typ = req.headers.get('Content-Type') ?? '', video = proSlider && typ === 'video/mp4', pripona = video ? 'mp4' : TYPY[typ], velikost = Number(req.headers.get('Content-Length'));
+    if (!pripona) throw new Chyba(415, `Tenhle typ souboru nejde vložit, použij JPG, PNG${proSlider ? ', WebP nebo video MP4' : ' nebo WebP'}.`);
+    if (!velikost) throw new Chyba(411, 'Soubor je prázdný.');
+    if (velikost > (video ? MAX_VIDEO : MAX_FOTO)) throw new Chyba(413, video ? 'Video je moc velké, nejvýš 25 MB.' : 'Fotka je moc velká.');
+    if (znacka !== null && !(proSlider && /^[0-9a-f]{8}$/.test(znacka))) throw new Chyba(400, 'Neplatný požadavek.');
     const nazev = (url.searchParams.get('nazev') ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'foto';
-    const klic = `clanky/${new Date().getUTCFullYear()}/${nazev}-${crypto.randomUUID().slice(0, 8)}.${pripona}`;
-    // název je pokaždé jiný, prohlížeč si proto fotku může pamatovat napořád
+    const klic = `${proSlider ? 'slider' : `clanky/${new Date().getUTCFullYear()}`}/${nazev}-${znacka ?? crypto.randomUUID().slice(0, 8)}.${pripona}`;
+    // název je pokaždé jiný, prohlížeč si proto soubor může pamatovat napořád
     await env.FOTO.put(klic, req.body, { httpMetadata: { contentType: typ, cacheControl: 'public, max-age=31536000, immutable' } });
     return json({ adresa: `/foto/${klic}` });
   }
