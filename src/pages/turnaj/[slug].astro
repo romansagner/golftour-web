@@ -51,6 +51,8 @@ const vysledkyZalozky = [...kategorie.values()]
     const radky = list.map((v, i) => `<tr${i >= NA_STRANKU ? ' hidden' : ''}><td class="poradi"><span class="misto${v.PORADI_SORT && v.PORADI_SORT <= 3 ? ` m${v.PORADI_SORT}` : ''}">${esc(poradiText(v))}</span></td><td class="jmeno">${v.hracUrl ? `<a href="${v.hracUrl}">${esc(v.JMENO)}</a>` : esc(v.JMENO)}</td><td>${esc(v.KLUB ?? '')}</td><td>${esc(v.CLENSKE_CISLO ?? '')}</td><td class="r">${hcpZmena(v.HCP, v.HCP_PO)}</td><td class="r"><strong>${skoreText(v)}</strong></td></tr>`).join('');
     return { nadpis: k.KATEGORIE_NAZEV || 'Výsledky', obsah: `${param}<div class="tabulka-wrap"><table class="vysledky"><thead>${hlava}</thead><tbody>${radky}</tbody></table></div>${list.length > NA_STRANKU ? `<nav class="strankovani" data-strankovani="${NA_STRANKU}" aria-label="Stránkování výsledků"></nav>` : ''}` };
   });
+// prostý text z redakce: prázdný řádek odděluje odstavce, konec řádku zůstane
+const textNeboHtml = (x: string) => (/<[a-z][\s\S]*>/i.test(x) ? x : naHtml(x).replace(/\r?\n/g, '<br>'));
 const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
 // Longest Drive a Nearest to Pin: jen soutěže, u kterých známe vítěze
 const vedlejsi = [
@@ -117,8 +119,8 @@ const zalozky = [
       {(t.INTRO_POPIS || t.POPIS) && (
         <div class="card box">
           <h2>O turnaji</h2>
-          {t.INTRO_POPIS && <div class="html-text" style="font-size:18px;font-weight:500" set:html={t.INTRO_POPIS} />}
-          {t.POPIS && <div class="html-text muted" set:html={t.POPIS} />}
+          {t.INTRO_POPIS && <div class="html-text" style="font-size:18px;font-weight:500" set:html={textNeboHtml(t.INTRO_POPIS)} />}
+          {t.POPIS && <div class="html-text muted" set:html={textNeboHtml(t.POPIS)} />}
         </div>
       )}
     </main>

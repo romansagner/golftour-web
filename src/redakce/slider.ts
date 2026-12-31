@@ -1,5 +1,5 @@
 // Redakce, sekce Slider: přehled slidů homepage, jejich pořadí a úprava včetně nahrání obrázku nebo videa. Server je v sliderApi.ts.
-import { $, api, bezDiakritiky, pole, poslat, poUlozeni, pridejSekci, text, vybrat, zmensit, zprava } from './spolecne';
+import { $, api, bezDiakritiky, nacti, pole, poslat, poUlozeni, pridejSekci, text, vybrat, zmensit, zprava } from './spolecne';
 
 type Slide = { SLIDER_ID: number | null; SLIDER_FLAG: string; SLIDER_NADPIS_1: string | null; SLIDER_NADPIS_2: string | null; SLIDER_FILE: string | null; SLIDER_LINK: string | null; SLIDER_BUTTON: string | null };
 const SIRKA = 1920, VYSKA = 756, MAX_VIDEO = 25;
@@ -21,12 +21,6 @@ function adresy(f: string): string[] {
   if (a.startsWith('/foto/')) return [a];
   const c = `/img/${a.replace(/^\/+/, '')}`;
   return jeVideo(a) ? [c, c.replace(/([^/]+)$/, 'video/$1')] : [c];
-}
-/** Nastaví obrázku nebo videu první adresu, která jde načíst. */
-function nacti(e: HTMLImageElement | HTMLVideoElement, kandidati: string[]) {
-  const dalsi = [...kandidati];
-  e.onerror = () => { const d = dalsi.shift(); if (d) e.src = d; else e.onerror = null; };
-  e.src = dalsi.shift()!;
 }
 const snimky = (f: string) => adresy(f).map((a) => a.replace(/\.mp4$/i, '.jpg'));
 const nazevSouboru = (f: string | null) => (f ?? '').split(/[\\/]/).pop()!.replace(/\.\w+$/, '').replace(/-[0-9a-f]{8}$/, '');

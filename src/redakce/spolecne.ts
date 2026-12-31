@@ -71,6 +71,27 @@ export async function nahrat(f: File): Promise<string> {
     return (await api(`foto?nazev=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).adresa;
   } finally { if (!--nahrava) zprava(''); }
 }
+/** Nahraje obrázek (zmenšený, s rozměrem v názvu) nebo PDF k tour či turnaji a vrátí jeho adresu na webu. */
+export async function nahratSoubor(f: File, kam: 'tour' | 'turnaj', strana: number, pdf: boolean): Promise<string> {
+  const jePdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  if (jePdf && !pdf) throw new Error('Sem patří obrázek, ne PDF.');
+  nahrava++;
+  zprava('Nahrávám soubor…', 'prace');
+  try {
+    let b: Blob = f, nazev = f.name.replace(/\.\w+$/, '').slice(0, 34), typ = 'application/pdf';
+    if (!jePdf) {
+      b = await zmensit(f, strana); typ = b.type;
+      const o = await createImageBitmap(b); nazev += `-${o.width}x${o.height}`; o.close();
+    }
+    return (await api(`foto?kam=${kam}&nazev=${encodeURIComponent(nazev)}`, { method: 'POST', headers: { 'Content-Type': typ }, body: b })).adresa;
+  } finally { if (!--nahrava) zprava(''); }
+}
+/** Nastaví obrázku nebo videu první adresu, která jde načíst; když nejde žádná, zavolá nic. */
+export function nacti(e: HTMLImageElement | HTMLVideoElement, kandidati: string[], nic?: () => void) {
+  const dalsi = [...kandidati];
+  e.onerror = () => { const d = dalsi.shift(); if (d) e.src = d; else { e.onerror = null; nic?.(); } };
+  e.src = dalsi.shift()!;
+}
 export const obrazky = (d: DataTransfer | null) => [...(d?.files ?? [])].filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
 export function vybrat(kam: (f: File[]) => void, vic: boolean, typy = 'image/*') {
   const s = pole('soubor');
