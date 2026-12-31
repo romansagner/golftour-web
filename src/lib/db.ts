@@ -63,8 +63,8 @@ export interface Soutez { SOUTEZ_ID: number;
   /** SOUTEZ_COLORS: hlavní barva; doplňková; text na hlavní */
   bg: string; bg2: string; fg: string; toury: Tour[]; turnaje: Turnaj[]; vitez: Vitez | null; }
 
-/** Slide hlavního slideru na homepage (ccgt_SLIDER). Bez buttonu je odkazem celý slide. */
-export interface Slide { SLIDER_ID: number; nadpis1: string | null; nadpis2: string | null; obrazek: string; link: string | null; button: string | null; }
+/** Slide hlavního slideru na homepage (ccgt_SLIDER). Bez buttonu je odkazem celý slide. U videa je obrazek statický snímek (stejný název, .jpg). */
+export interface Slide { SLIDER_ID: number; nadpis1: string | null; nadpis2: string | null; obrazek: string | null; video: string | null; link: string | null; button: string | null; }
 
 /** Sledovaný rekord (ccgt_REKORD, jen FLAG = Y, podle SEQ). Co se počítá, určuje text FUNKCE, viz rekordyData.ts. */
 export interface Rekord { REK_ID: number; NAZEV: string; POPIS: string | null; FUNKCE: string; ORDER: string; FILTR: string; }
@@ -618,8 +618,10 @@ async function load() {
     try { const [x] = await conn.query('SELECT * FROM ccgt_SLIDER'); sl0 = x as any[]; }
     catch { console.warn('[slider] tabulka ccgt_SLIDER není k dispozici'); }
     const slidy = sl0.map(bezPrefixu('SLIDER')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.SLIDER_ID) - Number(b.SLIDER_ID)).flatMap((r): Slide[] => {
-      const obr = obrazek(r.FILE);
-      return obr ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
+      const soubor = String(r.FILE ?? '').trim(), jeVideo = /\.mp4$/i.test(soubor);
+      const video = jeVideo ? obrazek(soubor) : null;
+      const obr = obrazek(jeVideo ? soubor.replace(/\.mp4$/i, '.jpg') : soubor);
+      return video || (obr && !jeVideo) ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, video, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
     });
     // partneři tour (ccgt_PARTNER): jen FLAG = Y; bez tabulky web funguje dál bez partnerů
     let pa0: any[] = [];
