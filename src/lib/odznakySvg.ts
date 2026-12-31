@@ -3,8 +3,6 @@ import { UROVNE } from './odznaky';
 
 // světlý, střední a tmavý odstín lemu, pole světlé a tmavé, kresba
 const BARVY: Record<string, string[]> = {
-  zadna: ['#EDF2F2', '#DCE5E5', '#C9D5D5', '#F6F9F9', '#EAF0F0', '#B3C2C2'],
-  zelena: ['#A5E8B4', '#2FA457', '#12602F', '#1B7A40', '#0B4423', '#E4FBE9'],
   bronz: ['#F8CFA4', '#C07A3E', '#6E3A14', '#8A4F22', '#4B260B', '#FFE7CF'],
   stribro: ['#FFFFFF', '#AEBAC4', '#66747F', '#7C8A96', '#3F4B55', '#FFFFFF'],
   zlato: ['#FFF3B0', '#EDB91C', '#956400', '#C08A05', '#6B4700', '#FFF6CC'],
@@ -39,7 +37,7 @@ const prechod = (id: string, barvy: string[], smer = 'x1="0" y1="0" x2="1" y2="1
 
 function sestiuhelnik(klic: string, uroven: string) {
   const [s, m, t, p1, p2, k] = BARVY[uroven];
-  const lem = uroven === 'zadna' ? prechod('a', [s, m]) : prechod('a', [s, m, t, m, s]);
+  const lem = prechod('a', [s, m, t, m, s]);
   return `<defs>${lem}${prechod('b', [t, m, s])}${prechod('c', [p1, p2], 'x1="0" y1="0" x2="0" y2="1"')}</defs>`
     + `<g stroke-linejoin="round"><path d="M${sest(54)}z" fill="url(#a)" stroke="url(#a)" stroke-width="8"/><path d="M${sest(46)}z" fill="url(#b)" stroke="url(#b)" stroke-width="5"/><path d="M${sest(42)}z" fill="url(#c)" stroke="url(#c)" stroke-width="5"/></g>`
     + kresba(klic, k, 32.5, 32.5, 0.86);

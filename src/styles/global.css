@@ -1240,12 +1240,11 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .odznaky{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .odznaky li{display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;--u:#5F7577}
 .odznaky img{width:84px;height:84px}
-.odznaky li:not(.o-zadna) img{filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}
+.odznaky img{filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}
 .odznaky li>div{display:flex;flex-direction:column;gap:3px;min-width:0}
 .odznaky strong{font:700 16px/1.2 'Space Grotesk',sans-serif}
 .odznaky .uroven{font-size:12px;font-weight:700;color:var(--u)}
-.odznaky .o-zelena{--u:#1B7A40}.odznaky .o-bronz{--u:#8A4F22}.odznaky .o-stribro{--u:#566470}.odznaky .o-zlato{--u:#8A6000}.odznaky .o-diamant{--u:#1A66A8}
-.odznaky .o-zadna{background:#FAFCFC}.odznaky .o-zadna strong{color:var(--muted)}
+.odznaky .o-bronz{--u:#8A4F22}.odznaky .o-stribro{--u:#566470}.odznaky .o-zlato{--u:#8A6000}.odznaky .o-diamant{--u:#1A66A8}
 .odznaky .hodnota{font-size:14px;font-weight:600}
 .odznaky .postup{height:5px;margin-top:3px;border-radius:3px;background:var(--line);overflow:hidden}
 .odznaky .postup i{display:block;height:100%;border-radius:3px;background:var(--c)}

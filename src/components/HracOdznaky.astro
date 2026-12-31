@@ -1,14 +1,14 @@
 ---
-// Odznaky hráče za celou kariéru; hranice úrovní jsou v lib/odznaky.ts.
+// Získané odznaky hráče za celou kariéru; hranice úrovní jsou v lib/odznaky.ts.
 import { UROVNE, UROVNE_NAZVY, obrazekOdznaku, type Odznak } from '../lib/odznaky';
 interface Props { odznaky: Odznak[]; }
 const { odznaky } = Astro.props;
-const ziskane = odznaky.filter((o) => o.uroven).length;
+const ziskane = odznaky.filter((o) => o.uroven);
 const hranice = (o: Odznak, i: number) => { const p = o.druh.prahy[i]; return p == null ? '–' : o.druh.pod ? `pod ${p}` : p.toLocaleString('cs-CZ'); };
 ---
 <div class="card box">
-  <h2>Odznaky <span class="muted odznaky-pocet">získáno {ziskane} z {odznaky.length}</span></h2>
-  <ul class="odznaky">{odznaky.map((o) => (
+  <h2>Odznaky <span class="muted odznaky-pocet">získáno {ziskane.length} z {odznaky.length}</span></h2>
+  <ul class="odznaky">{ziskane.map((o) => (
     <li class={`o-${UROVNE[o.uroven]}`}>
       <img src={obrazekOdznaku(o.druh.klic, o.uroven)} alt="" width="84" height="84" loading="lazy" />
       <div>
