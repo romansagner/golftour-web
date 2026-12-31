@@ -1,6 +1,7 @@
 ---
 // Hlavní slider na homepage (ccgt_SLIDER). Grafika 1920 × 756 se zobrazuje celá, bez ořezu a ztmavení;
 // na širších obrazovkách je uprostřed a okraje vyplní její rozmazaná kopie.
+// Video (.mp4) se přehraje bez zvuku jednou při každém zobrazení slidu a zůstane na posledním snímku.
 import type { Slide } from '../lib/db';
 interface Props { slidy: Slide[]; }
 const { slidy } = Astro.props;
@@ -17,9 +18,11 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
       const Tag = celyOdkaz ? 'a' : 'div';
       return (
         <div class:list={['slide', i === 0 && 'aktivni']} role="group" aria-roledescription="slide" aria-label={`${i + 1} z ${slidy.length}`} data-slide>
-          <div class="slide-pozadi" style={`background-image:url("${s.obrazek}")`} />
-          <Tag class="slide-obsah" {...(celyOdkaz ? { href: s.link!, ...cil(s.link!) } : {})}>
-            <img src={s.obrazek} width="1920" height="756" alt={s.nadpis1 || s.nadpis2 ? '' : popis(s, i)} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
+          {s.obrazek && <div class="slide-pozadi" style={`background-image:url("${s.obrazek}")`} />}
+          <Tag class="slide-obsah" {...(celyOdkaz ? { href: s.link!, ...cil(s.link!), ...(s.video && { 'aria-label': popis(s, i) }) } : {})}>
+            {s.video ? (
+              <video src={s.video} width="1920" height="756" muted playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-hidden="true" tabindex="-1" data-snimek={s.obrazek} />
+            ) : <img src={s.obrazek!} width="1920" height="756" alt={s.nadpis1 || s.nadpis2 ? '' : popis(s, i)} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />}
             {maText(s) && (
               <div class="slide-text">
                 {s.nadpis1 && <p class="slide-nadpis1">{s.nadpis1}</p>}
@@ -54,17 +57,42 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
     const slidy = [...el.querySelectorAll<HTMLElement>('[data-slide]')];
     const tecky = [...el.querySelectorAll<HTMLElement>('[data-na]')];
     const pauza = el.querySelector<HTMLElement>('[data-pauza]');
-    if (slidy.length < 2 || !pauza) return;
+    const videa = slidy.map((s) => s.querySelector('video'));
     let ted = 0, casovac = 0, kurzor = false;
     let stop = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // statický snímek místo videa: omezený pohyb, zakázané přehrávání nebo pomalé připojení
+    const snimek = (v: HTMLVideoElement) => { if (v.dataset.snimek && !v.poster) v.poster = v.dataset.snimek; };
+    const prehraj = (v: HTMLVideoElement) => {
+      if (v.ended) return;
+      v.muted = true;
+      v.play().catch((e) => { if (e.name !== 'AbortError') snimek(v); });
+      setTimeout(() => { if (v.readyState < 2) snimek(v); }, 1500);
+    };
+    const video = () => videa.forEach((v, i) => {
+      if (!v) return;
+      if (i !== ted || stop) { v.pause(); if (stop) snimek(v); } else prehraj(v);
+    });
+    videa.forEach((v) => {
+      v?.addEventListener('error', () => snimek(v));
+      v?.addEventListener('loadedmetadata', () => { if (v === videa[ted]) naplanuj(); });
+    });
+    // video se vždy nechá dohrát, i když je delší než interval
+    const doba = () => {
+      const v = videa[ted];
+      return v && !v.ended && v.duration ? Math.max(INTERVAL, (v.duration - v.currentTime) * 1000 + 1500) : INTERVAL;
+    };
 
     const naplanuj = () => {
       clearTimeout(casovac);
       const klavesnice = el.contains(document.activeElement) && document.activeElement!.matches(':focus-visible');
-      if (!stop && !kurzor && !klavesnice && !document.hidden) casovac = window.setTimeout(() => jdi(ted + 1), INTERVAL);
+      if (slidy.length > 1 && !stop && !kurzor && !klavesnice && !document.hidden) casovac = window.setTimeout(() => jdi(ted + 1), doba());
     };
     const jdi = (n: number) => {
       ted = (n + slidy.length) % slidy.length;
+      const v = videa[ted];
+      if (v && v.currentTime > 0) v.currentTime = 0;
+      video();
       slidy.forEach((s, i) => s.classList.toggle('aktivni', i === ted));
       tecky.forEach((t, i) => (i === ted ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
       naplanuj();
@@ -72,9 +100,13 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
     const nastavPauzu = (v: boolean) => {
       stop = v;
       el.classList.toggle('stoji', v);
-      pauza.setAttribute('aria-label', v ? 'Spustit střídání' : 'Zastavit střídání');
+      pauza?.setAttribute('aria-label', v ? 'Spustit střídání' : 'Zastavit střídání');
+      video();
       naplanuj();
     };
+
+    nastavPauzu(stop);
+    if (!pauza) return; // jediný slide se nestřídá, jen se přehraje případné video
 
     el.querySelectorAll<HTMLElement>('[data-krok]').forEach((b) => b.addEventListener('click', () => jdi(ted + Number(b.dataset.krok))));
     tecky.forEach((t) => t.addEventListener('click', () => jdi(Number(t.dataset.na))));
@@ -92,7 +124,5 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
       const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
       if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) jdi(ted + (dx < 0 ? 1 : -1));
     }, { passive: true });
-
-    nastavPauzu(stop);
   });
 </script>
