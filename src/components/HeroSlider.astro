@@ -66,6 +66,8 @@ const cil = (href: string) => (/^https?:\/\/(?!(www\.)?golftour\.cz([/:?#]|$))/i
     const prehraj = (v: HTMLVideoElement) => {
       if (v.ended) return;
       v.muted = true;
+      const dalsi = videa[(ted + 1) % slidy.length];
+      if (dalsi) dalsi.preload = 'auto'; // další video se načte předem, aby se rozběhlo hned
       v.play().catch((e) => { if (e.name !== 'AbortError') snimek(v); });
       setTimeout(() => { if (v.readyState < 2) snimek(v); }, 1500);
     };

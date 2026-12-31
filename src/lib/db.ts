@@ -618,7 +618,11 @@ async function load() {
     try { const [x] = await conn.query('SELECT * FROM ccgt_SLIDER'); sl0 = x as any[]; }
     catch { console.warn('[slider] tabulka ccgt_SLIDER není k dispozici'); }
     const slidy = sl0.map(bezPrefixu('SLIDER')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.SLIDER_ID) - Number(b.SLIDER_ID)).flatMap((r): Slide[] => {
-      const soubor = String(r.FILE ?? '').trim(), jeVideo = /\.mp4$/i.test(soubor);
+      let soubor = String(r.FILE ?? '').trim().replace(/\\/g, '/');
+      const jeVideo = /\.mp4$/i.test(soubor);
+      // videa leží v podsložce video/, v tabulce ale někdy chybí (slider/2027/x.mp4 -> slider/2027/video/x.mp4)
+      const vPodslozce = soubor.replace(/([^/]+)$/, 'video/$1');
+      if (jeVideo && !existsSync(join(process.cwd(), 'public/img', soubor)) && existsSync(join(process.cwd(), 'public/img', vPodslozce))) soubor = vPodslozce;
       const video = jeVideo ? obrazek(soubor) : null;
       const obr = obrazek(jeVideo ? soubor.replace(/\.mp4$/i, '.jpg') : soubor);
       return video || (obr && !jeVideo) ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, video, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
