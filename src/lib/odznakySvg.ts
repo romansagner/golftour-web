@@ -18,7 +18,7 @@ const KRESBY: Record<string, string> = {
   par: '<path class="f" d="M30 8l22 9-22 9z"/><path d="M30 8v42"/><ellipse cx="30" cy="51" rx="20" ry="6"/>',
   birdie: '<path class="f" d="M57 21l-8-3c-2-6-11-8-15-1-3 5-8 8-15 8L6 20c1 16 11 27 25 27 12 0 19-9 19-20z"/><path d="M27 46l-3 10M36 46l1 10"/>',
   eagle: '<path class="f" d="M32 21c2-5 5-7 9-6l-3 5c8-1 16-5 23-13 0 11-4 19-11 24l3 1c-4 5-9 8-14 8l5 14-12-5-12 5 5-14c-5 0-10-3-14-8l3-1C7 26 3 18 3 7c8 9 17 13 26 14z"/>',
-  hio: '<circle cx="32" cy="28" r="9" class="f"/><path d="M32 5v6M20 8l3 6M44 8l-3 6"/><path class="f" d="M12 51a20 6 0 1 0 40 0a20 6 0 1 0-40 0z"/>',
+  hio: '<path d="M15 20l12-10v36M15 46h24" stroke-width="6"/><circle cx="48" cy="40" r="8" class="f"/><path d="M8 58h48"/>',
   body40: '<path d="M18 14 6 36h17M18 26v22M36 14c-6 0-8 7-8 17s2 17 8 17 8-7 8-17-2-17-8-17zM55 24v14M48 31h14"/>',
   skore: '<rect x="12" y="8" width="40" height="48" rx="5"/><path d="M12 21h40M20 31h10M20 40h10M20 48h10"/><path d="M36 40l5 5 8-12"/>',
   vitez: '<path class="f" d="M19 8h26v14c0 8-6 13-13 13s-13-5-13-13z"/><path d="M19 13H9c0 9 4 13 11 14M45 13h10c0 9-4 13-11 14M32 35v11M21 55h22M25 55c0-6 3-9 7-9s7 3 7 9"/>',
