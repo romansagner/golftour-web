@@ -445,7 +445,7 @@ function stav() {
   $('stav').textContent = `${STAVY[s]}${s === 'ceka' ? ` na ${datumCas(clanek.CLANEK_DATUM)}` : ''}${zmeneno ? ', neuložené změny' : ''}`;
   $('stahnout').textContent = s === 'ceka' ? 'Zrušit plán' : 'Stáhnout z webu';
   $('koncept').hidden = naWebu; $('stahnout').hidden = !naWebu;
-  $('publikovat').textContent = plan ? (s === 'ceka' ? 'Uložit změny' : 'Naplánovat') : s === 'web' ? 'Uložit změny na web' : 'Publikovat';
+  $('publikovat').textContent = plan ? (s === 'ceka' ? 'Uložit změny' : 'Naplánovat') : s === 'web' ? 'Uložit změny' : 'Publikovat';
   for (const id of ['koncept', 'stahnout', 'publikovat']) pole(id).disabled = uklada;
 }
 function zmena() { if (!clanek) return; zmeneno = true; stav(); }
@@ -610,8 +610,7 @@ async function ulozit(flag: 'Y' | 'N') {
 }
 function poUlozeniClanku(r: Parameters<typeof poUlozeni>[0] & { naWebu: boolean }, c: Clanek) {
   const s = stavClanku(c);
-  poUlozeni(r, r.naWebu ? { text: 'Hotovo, článek je na webu.', odkaz: ['/clanky/', 'Otevřít články'] } : { text: 'Hotovo, článek už na webu není.' },
-    s === 'ceka' ? `Naplánováno. Článek se na webu objeví ${datumCas(c.CLANEK_DATUM)}, nejpozději asi 10 minut poté.` : s === 'kos' ? 'Článek je v koši.' : 'Koncept je uložený. Na webu není vidět.');
+  poUlozeni(r, s === 'ceka' ? `Naplánováno. Článek se na webu objeví ${datumCas(c.CLANEK_DATUM)}, nejpozději asi 10 minut poté.` : s === 'kos' ? 'Článek je v koši.' : 'Koncept je uložený. Na webu není vidět.');
 }
 $('koncept').onclick = () => ulozit('N');
 $('publikovat').onclick = () => ulozit('Y');
@@ -768,10 +767,10 @@ $('kontrola').onclick = async () => {
   try {
     zprava('Zkouším připojení…', 'prace');
     const k = await api('kontrola');
-    zprava([k.db ?? 'Databáze v pořádku, články i slider jdou číst a ukládat.', k.web ?? 'Aktualizace webu je nastavená.'].join(' '), k.db || k.web ? 'chyba' : 'ok');
+    zprava([k.db ?? 'Databáze v pořádku, všechny sekce jdou číst a ukládat.', k.web ?? 'Aktualizace webu je nastavená.'].join(' '), k.db || k.web ? 'chyba' : 'ok');
   } catch (e) { zprava(text(e), 'chyba'); }
 };
 pridejSekci('clanky', {
-  otevri: () => void seznam(), smiOdejit, web: ['/clanky/', 'Články na webu'],
+  otevri: () => void seznam(), smiOdejit, neulozeno: () => zmeneno, web: ['/clanky/', 'Články na webu'],
   zavri: () => { clanek = null; zmeneno = false; zavriOdkazy(); $('seznam').hidden = $('editor').hidden = true; },
 });

@@ -1,4 +1,4 @@
-// Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, soubory do R2 a spuštění nového sestavení webu.
+// Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, soubory do R2 a spuštění nového sestavení webu (až tlačítkem, viz zaklad.ts).
 // Slider je v sliderApi.ts, tour a turnaje v tourApi.ts, společný základ (databáze, chyby) v zaklad.ts.
 // Běží ve Workeru. Hesla jsou jen v tajných proměnných Workeru (Cloudflare → Settings → Variables and Secrets):
 // EDITOR_HESLO, DB_USER, DB_PASSWORD, DEPLOY_HOOK. Bez EDITOR_HESLO je redakce vypnutá (i v náhledech větví).
@@ -6,7 +6,7 @@ import type mysql from 'mysql2/promise';
 import { ceka, ceskyCas } from '../lib/cas';
 import { sliderApi } from './sliderApi';
 import { tourApi, turnajeApi } from './tourApi';
-import { Chyba, json, sDb, sestavit, telo, type RedakceEnv } from './zaklad';
+import { casWebu, Chyba, json, sDb, sestavit, stavWebu, telo, ulozeno, type RedakceEnv } from './zaklad';
 
 export type { RedakceEnv };
 
@@ -67,10 +67,10 @@ const viditelny = (flag: string | null | undefined, datum: string | null | undef
 /** Článkům, kterým nastal čas až po posledním sestavení webu, spustí nové sestavení. Volá se každých 5 minut. */
 export async function naplanovane(env: RedakceEnv): Promise<void> {
   if (!env.EDITOR_HESLO || !env.DB_USER || !env.DEPLOY_HOOK) return;
-  const stav = await env.ASSETS.fetch(new Request('https://web/redakce/stav.json')).then((r) => r.json() as Promise<{ nacteno?: number }>).catch(() => null);
-  if (!stav?.nacteno) return;
+  const nacteno = await casWebu(env);
+  if (!nacteno) return;
   // nejvýš půl hodiny zpátky: kdyby sestavení opakovaně končilo chybou, nebude se spouštět donekonečna
-  const od = Math.max(stav.nacteno, Date.now() - 30 * 60000);
+  const od = Math.max(nacteno, Date.now() - 30 * 60000);
   const [r] = await sDb(env, (c) => c.query("SELECT COUNT(*) AS n FROM ccgt_CLANEK WHERE CLANEK_FLAG = 'Y' AND CLANEK_DATUM > ? AND CLANEK_DATUM <= ?", [ceskyCas(od), ceskyCas()]));
   if (!Number((r as { n: number }[])[0].n)) return;
   const chyba = await sestavit(env);
@@ -118,7 +118,15 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       await c.query('DELETE FROM ccgt_TURNAJ_TOUR WHERE 1 = 0');
       return null;
     }, 'ccgt_TURNAJ').catch((e: Error) => e.message);
-    return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, web se po publikování sám nesestaví.' });
+    return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, tlačítko Aktualizovat web proto nebude fungovat.' });
+  }
+
+  // promítnutí uložených změn na web: GET = co čeká a jestli se web právě sestavuje, POST = sestavit
+  if (cesta === 'web' && m === 'GET') return json(await stavWebu(env));
+  if (cesta === 'web' && m === 'POST') {
+    const chyba = await sestavit(env);
+    if (chyba) throw new Chyba(502, `Web se nepodařilo aktualizovat: ${chyba}. Změny zůstávají uložené.`);
+    return json(await stavWebu(env));
   }
 
   if (cesta === 'clanky' && m === 'GET') {
@@ -159,9 +167,8 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       await c.query(`UPDATE ccgt_CLANEK SET ${jmena.map((x) => `CLANEK_${x} = ?`).join(', ')} WHERE CLANEK_ID = ?`, [...jmena.map((x) => s[x]), Number(id)]);
       return { noveId: Number(id), bylo: viditelny(pred.CLANEK_FLAG, pred.CLANEK_DATUM), je: viditelny(s.FLAG ?? pred.CLANEK_FLAG, 'DATUM' in s ? s.DATUM : pred.CLANEK_DATUM) };
     });
-    // web se sestavuje znovu, jen když se změní něco viditelného (článek na webu je, má být, nebo z něj mizí)
-    const cas = Date.now(), verejne = bylo || je;
-    return json({ id: noveId, cas, naWebu: je, sestaveni: verejne, chybaSestaveni: verejne ? await sestavit(env) : null });
+    // na promítnutí čeká, jen když se změní něco viditelného (článek na webu je, má být, nebo z něj mizí)
+    return ulozeno(env, bylo || je, { id: noveId, naWebu: je });
   }
 
   if (/^slider(\/|$)/.test(cesta)) {

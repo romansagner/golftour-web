@@ -156,7 +156,7 @@ export function formular(koren: HTMLElement, id: string, bloky: Blok[], sloupce:
 }
 
 /** Obsluha obrazovky s formulářem: tlačítka {id}-zpet, -ulozit, -odejit-ano, -odejit-ne a hlášení {id}-stav. */
-export function detail(id: string, o: { cesta: string; novy: string; hotovo: Parameters<typeof poUlozeni>[1]; seznam: () => Promise<void>; formular: () => Formular; dalsi?: (r: Radek) => Record<string, unknown>; kontrola?: () => string | null }) {
+export function detail(id: string, o: { cesta: string; novy: string; seznam: () => Promise<void>; formular: () => Formular; dalsi?: (r: Radek) => Record<string, unknown>; kontrola?: () => string | null }) {
   let radek: Radek | null = null, zmeneno = false, uklada = false, poZahozeni: () => void = () => void o.seznam();
   const stav = () => {
     $(`${id}-stav`).textContent = `${!radek?.ID ? o.novy : `${radek.FLAG === 'Y' ? 'Na webu' : 'Vypnuto'} · ID ${radek.ID}`}${zmeneno ? ', neuložené změny' : ''}`;
@@ -186,7 +186,7 @@ export function detail(id: string, o: { cesta: string; novy: string; hotovo: Par
       const r = await poslat(radek.ID ? `${o.cesta}/${radek.ID}` : o.cesta, radek.ID ? 'PUT' : 'POST', nove);
       zmeneno = false;
       await o.seznam();
-      poUlozeni(r, o.hotovo, 'Uloženo. Na webu není vidět, protože je vypnuté zobrazení.');
+      poUlozeni(r, 'Uloženo. Na webu není vidět, protože je vypnuté zobrazení.');
     } catch (e) { zprava(`Neuloženo. ${text(e)}`, 'chyba'); }
     finally { uklada = false; $(`${id}-detail`).inert = false; stav(); }
   };
@@ -198,13 +198,13 @@ export function detail(id: string, o: { cesta: string; novy: string; hotovo: Par
       o.formular().napln(r); stav(); scrollTo(0, 0);
     },
     zmena() { if (radek) { zmeneno = true; stav(); } },
-    zavri, smiOdejit,
+    zavri, smiOdejit, neulozeno: () => zmeneno,
   };
 }
 
 const IKONA_KOPIE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>';
 /** Řádek seznamu: název s doplňkem, barevné štítky, stav Na webu / Vypnuto a tlačítko pro kopii. */
-export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: string; stitky: [string, string, string][]; hotovo: Parameters<typeof poUlozeni>[1]; otevri: () => void; kopie: () => void; kresli: () => void }): HTMLElement {
+export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: string; stitky: [string, string, string][]; otevri: () => void; kopie: () => void; kresli: () => void; /** pořadí v přehledu a šipky k posunutí; šipka bez funkce je vypnutá */ poradi?: { cislo: string; vys?: () => void; niz?: () => void; sipky: boolean } }): HTMLElement {
   const radek = el('div', `red-radek red-radek-zaznam${r.FLAG === 'Y' ? '' : ' vypnuty'}`), n = el('button', 'n', o.nazev), s = el('select'), st = el('span', 'stitky');
   n.type = 'button'; n.append(el('small', '', o.info)); n.onclick = o.otevri;
   st.append(...o.stitky.map(([t, bg, fg]) => { const x = el('span', 'stitek', t); x.style.background = bg; x.style.color = fg; return x; }));
@@ -212,11 +212,19 @@ export function radekSeznamu(r: Radek, o: { cesta: string; nazev: string; info: 
   s.setAttribute('aria-label', `Stav: ${o.nazev}`);
   s.onchange = async () => {
     s.disabled = true; zprava('Ukládám…', 'prace');
-    try { const v = await poslat(`${o.cesta}/${r.ID}`, 'PUT', { FLAG: s.value }); r.FLAG = s.value; poUlozeni(v, o.hotovo, 'Uloženo.'); }
+    try { const v = await poslat(`${o.cesta}/${r.ID}`, 'PUT', { FLAG: s.value }); r.FLAG = s.value; poUlozeni(v, 'Uloženo.'); }
     catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
     o.kresli();
   };
   const k = tlacitko('', o.kopie); k.className = 'kopie'; k.innerHTML = IKONA_KOPIE; k.title = 'Založit nový jako kopii'; k.setAttribute('aria-label', `Založit nový jako kopii: ${o.nazev}`);
+  if (o.poradi) {
+    const p = el('span', 'poradi'), c = el('span', 'cislo', o.poradi.cislo);
+    c.title = 'Pořadí v přehledu'; p.append(c);
+    if (o.poradi.sipky) for (const [znak, popis, f] of [['↑', 'výš', o.poradi.vys], ['↓', 'níž', o.poradi.niz]] as const) {
+      const b = tlacitko(znak, () => f?.()); b.disabled = !f; b.title = `Posunout ${popis}`; b.setAttribute('aria-label', `Posunout ${popis}: ${o.nazev}`); p.append(b);
+    }
+    radek.classList.add('s-poradim'); radek.append(p);
+  }
   radek.append(n, st, s, k);
   return radek;
 }

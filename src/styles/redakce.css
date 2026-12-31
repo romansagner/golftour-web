@@ -1,6 +1,7 @@
 /* Redakce (/redakce/) */
 .red [hidden]{display:none!important}
-.red-lista{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px;min-height:56px;background:#000;color:#fff}
+:root{--lista:56px;scroll-padding-top:calc(var(--lista) + 70px)}
+.red-lista{position:sticky;top:0;z-index:15;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px;min-height:56px;background:#000;color:#fff}
 .red-lista strong{font:700 18px 'Space Grotesk',sans-serif}
 .red-lista a,.red-lista button{padding:0;border:0;background:none;color:#fff;font:inherit;font-size:15px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
 .red-akce{display:flex;flex-wrap:wrap;gap:10px}.red-lista .red-akce{gap:24px}
@@ -31,15 +32,15 @@
 .red-stranky button[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
 .red-pata{margin-top:24px}
 
-.red-horni{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.red-horni{position:sticky;top:var(--lista);z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
 .red-stav{flex:1;font-size:15px;color:var(--muted)}
 .red-dotaz{margin:0;padding:14px 24px;background:#FFF3C9}.red-dotaz button{margin-left:8px}
 .red-sloupce{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;max-width:1360px;margin:0 auto;padding:28px 24px 100px;align-items:start}
 .red-papir{overflow-anchor:none;padding:36px 48px 48px;border-radius:var(--radius);background:#fff}
 .red #nadpis{padding:0;border:0;border-radius:0;resize:none;overflow:hidden;font:700 40px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em}
 .red #nadpis:focus-visible{outline:0}
-.red-nastroje{position:sticky;top:65px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;margin:20px 0 0;padding:8px 0;border-bottom:1px solid var(--line);background:#fff;font-size:15px}
-.red-nastroje.red-dalsi{top:118px;margin:0;gap:6px}
+.red-nastroje{position:sticky;top:calc(var(--lista) + 65px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;margin:20px 0 0;padding:8px 0;border-bottom:1px solid var(--line);background:#fff;font-size:15px}
+.red-nastroje.red-dalsi{top:calc(var(--lista) + 118px);margin:0;gap:6px}
 .red-nastroje button{min-width:40px;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
 .red-nastroje button:hover{background:#EEF4EA}.red-nastroje button[aria-pressed=true],.red-tagy button[aria-pressed=true]{background:var(--ink);color:#fff}
 .red-nastroje select{width:auto;min-height:40px;padding:0 8px}.red-dalsi input{flex:1;min-width:180px;width:auto!important}
@@ -47,7 +48,7 @@
 #text .ProseMirror>*:first-child{margin-top:0}
 #nastroje button{min-width:34px;padding:0 7px}#nastroje .red-cara{margin:0 2px}
 /* všechny řádky lišty drží nahoře pohromadě */
-@media (min-width:961px){.red-listy{position:sticky;top:65px;z-index:5}.red-listy .red-nastroje{position:static}}
+@media (min-width:961px){.red-listy{position:sticky;top:calc(var(--lista) + 65px);z-index:5}.red-listy .red-nastroje{position:static}}
 @media (max-width:960px){.red-listy{display:contents}}
 #n-odkazy{position:relative;top:0}#n-odkazy>span{margin-right:4px}
 .red-roleta{border:1px solid #B9C6BD!important;padding:0 10px!important}.red-roleta::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -88,7 +89,7 @@
 .red-nahled-lista{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 24px;background:#000;color:#fff}
 @media (max-width:960px){
   .red-sloupce{grid-template-columns:minmax(0,1fr);padding:16px 12px 100px}.red-papir{padding:20px 18px 28px}.red #nadpis{font-size:29px}
-  .red-horni{position:static;padding:10px 16px}.red-nastroje{top:0}.red-nastroje.red-dalsi{position:static}
+  .red-horni{position:static;padding:10px 16px}.red-nastroje{top:var(--lista)}.red-nastroje.red-dalsi{position:static}
   .red-lista{padding:0 16px}.red-lista .red-akce{gap:16px}
 }
 @media (max-width:640px){.red-radek{grid-template-columns:1fr auto 36px 36px}.red-radek .n{grid-column:1/-1}.red .red-btn,.red .btn{padding-left:16px;padding-right:16px}}
@@ -145,3 +146,17 @@
   .red-radek.red-radek-zaznam{grid-template-columns:1fr auto 36px}.red-radek-zaznam .stitky{justify-content:flex-start}
   .red-menu a{padding:0 12px}
 }
+
+/* tlačítko, které promítne uložené změny na web; tečka = něco čeká */
+.red .red-lista .red-web{position:relative;gap:8px;align-self:center;min-height:38px;padding:0 14px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:600}
+.red-web:hover:enabled{filter:brightness(1.08)}.red-web:disabled{opacity:.75;cursor:default}
+.red-web[data-stav=ceka]::after{content:"";position:absolute;top:-3px;right:-3px;width:14px;height:14px;border:2px solid #000;border-radius:50%;background:#FF9F1C}
+.red-web[data-stav=bezi] svg{animation:red-toci 1.6s linear infinite}@keyframes red-toci{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.red-web svg{animation:none!important}}
+@media (max-width:760px){.red .red-lista .red-web{width:42px;height:42px;padding:0;justify-content:center}.red-web span{display:none}}
+
+/* pořadí v přehledu tour */
+.red-radek.red-radek-zaznam.s-poradim{grid-template-columns:auto 1fr auto 124px 36px}
+.poradi{display:flex;align-items:center;gap:4px}.poradi .cislo{min-width:28px;font-weight:600;text-align:center;color:var(--muted)}
+.poradi button{width:36px;height:36px;padding:0;border:1px solid #B9C6BD;border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:17px;cursor:pointer}.poradi button:hover:enabled{border-color:var(--green);color:var(--green)}.poradi button:disabled{opacity:.3;cursor:default}
+@media (max-width:640px){.red-radek.red-radek-zaznam.s-poradim{grid-template-columns:auto 1fr auto 36px}.s-poradim .stitky{justify-content:flex-end}}

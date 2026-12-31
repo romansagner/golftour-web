@@ -5,7 +5,6 @@ import { detail, el, formular, radekSeznamu, type Blok, type Formular, type Rade
 
 type Vazba = { tour: number; kalendar: boolean };
 interface Nabidky { sloupce: Record<string, number>; jenSoutez: boolean; tour: Radek[]; hriste: Radek[]; galerie: Radek[]; }
-const HOTOVO = { text: 'Hotovo, turnaj je na webu aktualizovaný.', odkaz: ['/kalendar/', 'Otevřít kalendář'] as [string, string] };
 const S = (v: unknown) => String(v ?? '').trim();
 let nabidky: Nabidky, turnaje: Radek[] = [], vTour = new Map<number, number[]>();
 let f: Formular | null = null;
@@ -128,7 +127,7 @@ function adresy(k: string, v: string): string[] {
   return [`/turnaj/${k === 'OBED_IMG' ? 'obed' : 'startovka'}/${jmeno}`];
 }
 const okno = detail('turnaje', {
-  cesta: 'turnaje', novy: 'Nový turnaj', hotovo: HOTOVO, seznam, formular: () => f!,
+  cesta: 'turnaje', novy: 'Nový turnaj', seznam, formular: () => f!,
   kontrola: () => {
     const c = (k: string) => f!.cti(k);
     if (!c('TOUR_ID')) return 'Vyber hlavní tour.';
@@ -184,7 +183,7 @@ function kresliSeznam() {
   rTour.replaceChildren(new Option('Všechny', ''), ...toury.map((t) => new Option(`${S(t.NAZEV)} (${nalezene.filter((x) => maTour(x, String(t.ID)) && (!stav || x.FLAG === stav)).length})`, String(t.ID)))); rTour.value = tour;
   const vyber = nalezene.filter((t) => maTour(t, tour) && (!stav || t.FLAG === stav));
   $('turnaje-radky').replaceChildren(...vyber.map((t) => radekSeznamu(t, {
-    cesta: 'turnaje', nazev: nazev(t), hotovo: HOTOVO, kresli: kresliSeznam,
+    cesta: 'turnaje', nazev: nazev(t), kresli: kresliSeznam,
     info: [termin(S(t.DATUM_OD), S(t.DATUM_DO)), S(hristeId(t.HRISTE_ID)?.NAZEV), S(t.VITEZ) ? `vítěz ${S(t.VITEZ)}` : ''].filter(Boolean).join(' · '),
     stitky: [...new Set([Number(t.TOUR_ID), ...(vTour.get(t.ID!) ?? [])])].map(tourId).filter((x) => !!x).map((x) => [S(x.GROUP), S(x.BG_COLOR) || '#1E5A3F', S(x.COLOR) || '#FFFFFF'] as [string, string, string]),
     otevri: () => void otevriId(t.ID), kopie: () => void otevriId(t.ID, jakoKopie),
@@ -206,6 +205,6 @@ $('turnaje-rok').onchange = async () => { try { await nactiRok(); kresliSeznam()
 $('turnaje-hledat').oninput = $('turnaje-tour').onchange = $('turnaje-stav-filtr').onchange = () => { if (nabidky) kresliSeznam(); };
 $('turnaje-novy').onclick = () => { if (nabidky) otevri({ ID: null, FLAG: 'Y', TOUR_ID: $<HTMLSelectElement>('turnaje-tour').value || null, KOEFICIENT: 1 }, []); };
 pridejSekci('turnaje', {
-  otevri: () => void seznam(), smiOdejit: okno.smiOdejit, web: ['/kalendar/', 'Kalendář na webu'],
+  otevri: () => void seznam(), smiOdejit: okno.smiOdejit, neulozeno: okno.neulozeno, web: ['/kalendar/', 'Kalendář na webu'],
   zavri: () => { okno.zavri(); $('turnaje-seznam').hidden = true; },
 });

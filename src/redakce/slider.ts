@@ -3,7 +3,6 @@ import { $, api, bezDiakritiky, nacti, pole, poslat, poUlozeni, pridejSekci, tex
 
 type Slide = { SLIDER_ID: number | null; SLIDER_FLAG: string; SLIDER_NADPIS_1: string | null; SLIDER_NADPIS_2: string | null; SLIDER_FILE: string | null; SLIDER_LINK: string | null; SLIDER_BUTTON: string | null };
 const SIRKA = 1920, VYSKA = 756, MAX_VIDEO = 25;
-const HOTOVO = { text: 'Hotovo, slider je na webu aktualizovaný.', odkaz: ['/', 'Otevřít homepage'] as [string, string] };
 /** Textová pole formuláře a jejich sloupce */
 const TEXTY = { NADPIS_1: 'sl-nadpis1', NADPIS_2: 'sl-nadpis2', LINK: 'sl-link', BUTTON: 'sl-button' } as const;
 
@@ -68,7 +67,7 @@ function kresliSeznam() {
       try {
         const r = await poslat(`slider/${s.SLIDER_ID}`, 'PUT', { FLAG: stav.value });
         s.SLIDER_FLAG = stav.value;
-        poUlozeni(r, HOTOVO, 'Uloženo.');
+        poUlozeni(r, 'Uloženo.');
       } catch (e) { zprava(`Stav se nezměnil. ${text(e)}`, 'chyba'); }
       kresliSeznam();
     };
@@ -90,7 +89,7 @@ $('sl-poradi-ulozit').onclick = async () => {
   try {
     const r = await poslat('slider/poradi', 'PUT', { ids: slidy.map((s) => s.SLIDER_ID) });
     ulozenePoradi = odeslane;
-    kresliSeznam(); poUlozeni(r, HOTOVO, 'Uloženo.');
+    kresliSeznam(); poUlozeni(r, 'Uloženo.');
   } catch (e) { zprava(`Pořadí se neuložilo. ${text(e)}`, 'chyba'); }
   finally { b.disabled = false; }
 };
@@ -224,7 +223,7 @@ async function ulozit() {
     const r = await poslat(s.SLIDER_ID ? `slider/${s.SLIDER_ID}` : 'slider', s.SLIDER_ID ? 'PUT' : 'POST', nove);
     zmeneno = false;
     if (slide === s) await seznam();
-    poUlozeni(r, HOTOVO, 'Slide je uložený. Na webu není vidět, protože je vypnutý.');
+    poUlozeni(r, 'Slide je uložený. Na webu není vidět, protože je vypnutý.');
   } catch (e) { zprava(`Neuloženo. ${text(e)}`, 'chyba'); }
   finally { pracuje = false; $('slide').inert = false; stav(); }
 }
@@ -271,6 +270,6 @@ $('sl-odejit-ano').onclick = () => { zmeneno = false; poZahozeni(); };
 $('sl-odejit-ne').onclick = () => { $('sl-odejit').hidden = true; };
 window.addEventListener('beforeunload', (e) => { if (zmeneno || poradiZmeneno()) e.preventDefault(); });
 pridejSekci('slider', {
-  otevri: () => void seznam(), smiOdejit, web: ['/', 'Homepage'],
+  otevri: () => void seznam(), smiOdejit, neulozeno: () => zmeneno || poradiZmeneno(), web: ['/', 'Homepage'],
   zavri: () => { slide = null; zmeneno = false; $('sl-soubor').replaceChildren(); $('slider').hidden = $('slide').hidden = true; },
 });

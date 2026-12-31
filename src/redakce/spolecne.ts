@@ -1,4 +1,4 @@
-// Společné části redakce v prohlížeči: zprávy, přihlášení a volání serveru, nahrávání souborů, čekání na nový web a přepínání sekcí.
+// Společné části redakce v prohlížeči: zprávy, přihlášení a volání serveru, nahrávání souborů, promítnutí změn na web a přepínání sekcí.
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const pole = (id: string) => $<HTMLInputElement>(id);
 const API = '/redakce/api/';
@@ -103,35 +103,57 @@ export function vybrat(kam: (f: File[]) => void, vic: boolean, typy = 'image/*')
 
 export const bezDiakritiky = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// ---- čekání na nové sestavení webu ----
-let hlidam = 0;
-interface Hotovo { text: string; odkaz?: [adresa: string, popis: string]; }
-/** Zpráva po uložení. Bez nového sestavení se ukáže jen text „jinak“, jinak se počká, až se změna objeví na webu. */
-export function poUlozeni(r: { cas: number; sestaveni: boolean; chybaSestaveni: string | null }, hotovo: Hotovo, jinak: string) {
-  hlidam++; // starší čekání na aktualizaci už nemá co hlásit
-  if (r.chybaSestaveni) zprava(`Změna je uložená, ale web se sám neaktualizuje: ${r.chybaSestaveni}.`, 'chyba');
-  else if (r.sestaveni) void pockej(r.cas, hotovo);
-  else zprava(jinak);
+// ---- promítnutí změn na web ----
+// Uložené změny čekají v databázi, web se sestaví najednou až tlačítkem v horní liště.
+interface StavWebu { /** poslední uložená změna, která má být na webu vidět */ zmena: number; /** poslední spuštěné sestavení */ odeslano: number; /** kdy nasazený web četl databázi */ nacteno: number; }
+let web: StavWebu = { zmena: 0, odeslano: 0, nacteno: 0 }, spousti = false, hlida = false;
+const LIMIT = 15 * 60000;
+const bezi = () => web.odeslano > web.nacteno && Date.now() - web.odeslano < LIMIT;
+const neco = () => web.zmena > web.nacteno && !(bezi() && web.zmena <= web.odeslano);
+function kresliWeb() {
+  const b = pole('aktualizovat'), popis = neco() ? 'Na webu ještě nejsou všechny uložené změny' : bezi() ? 'Web se právě aktualizuje' : 'Na webu je všechno, co je uložené';
+  b.hidden = false; b.title = popis; b.setAttribute('aria-label', `Aktualizovat web. ${popis}.`);
+  b.dataset.stav = neco() ? 'ceka' : bezi() ? 'bezi' : '';
+  b.disabled = spousti || (bezi() && !neco());
 }
-/** Počká, až se na webu objeví verze postavená po uložení. */
-async function pockej(cas: number, hotovo: Hotovo) {
-  const ja = ++hlidam, konec = Date.now() + 15 * 60000;
-  zprava('Uloženo. Web se aktualizuje, trvá to několik minut. Stránku můžeš klidně zavřít.', 'prace');
-  while (Date.now() < konec) {
+/** Sleduje spuštěné sestavení, dokud se nový web neobjeví. */
+async function hlidej() {
+  if (hlida) return;
+  hlida = true;
+  while (bezi()) {
     await new Promise((r) => setTimeout(r, 15000));
-    if (ja !== hlidam) return;
     const v = await fetch(`/redakce/stav.json?${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
-    if (!(v?.nacteno > cas)) continue;
-    zprava(hotovo.text);
-    if (hotovo.odkaz) { const a = document.createElement('a'); a.href = hotovo.odkaz[0]; a.target = '_blank'; a.textContent = ` ${hotovo.odkaz[1]}`; $('zprava').append(a); }
-    return;
+    if (v?.nacteno > web.nacteno) web.nacteno = v.nacteno;
+    kresliWeb();
   }
-  if (ja === hlidam) zprava('Změna je uložená, ale web se do 15 minut neaktualizoval. Podívej se v Cloudflare, jestli sestavení neskončilo chybou.', 'chyba');
+  hlida = false; kresliWeb();
+  if (web.nacteno > web.odeslano) zprava(neco() ? 'Web je aktualizovaný. Změny uložené mezitím na něj ještě čekají.' : 'Hotovo, všechny změny jsou na webu.');
+  else zprava('Web se do 15 minut neaktualizoval. Změny jsou uložené. Zkus to znovu, nebo se podívej v Cloudflare, jestli sestavení neskončilo chybou.', 'chyba');
+}
+async function nactiWeb() {
+  try { const s: StavWebu = await api('web'); web = { ...s, zmena: Math.max(s.zmena, web.zmena) }; kresliWeb(); if (bezi()) void hlidej(); } catch { kresliWeb(); /* aktualizovat jde i bez znalosti stavu */ }
+}
+async function aktualizuj() {
+  if (spousti) return;
+  if (sekce.get(ted)?.neulozeno()) { zprava('Nejdřív ulož rozepsané změny, jinak by se na web nedostaly.', 'chyba'); return; }
+  spousti = true; kresliWeb();
+  try {
+    web = await poslat('web', 'POST', {});
+    zprava('Web se aktualizuje, trvá to několik minut. Mezitím můžeš dál pracovat.');
+    void hlidej();
+  } catch (e) { zprava(text(e), 'chyba'); }
+  finally { spousti = false; kresliWeb(); }
+}
+/** Zpráva po uložení; jinak = text pro změnu, která na webu vidět nebude. */
+export function poUlozeni(r: { cas: number; ceka: boolean }, jinak: string) {
+  if (r.ceka) web.zmena = r.cas;
+  kresliWeb();
+  zprava(r.ceka ? 'Uloženo. Na web se změny dostanou zeleným tlačítkem nahoře.' : jinak);
 }
 
 // ---- sekce redakce (menu nahoře); adresa je /redakce/#slider ----
-/** otevri = ukáže seznam sekce, zavri = schová ji, smiOdejit = false, když se má napřed zeptat na neuložené změny (potom zavolá dal) */
-interface Sekce { otevri(): void; zavri(): void; smiOdejit(dal: () => void): boolean; web: [adresa: string, popis: string]; }
+/** neulozeno = v sekci je rozepsaná neuložená změna; otevri = ukáže seznam sekce, zavri = schová ji, smiOdejit = false, když se má napřed zeptat na neuložené změny (potom zavolá dal) */
+interface Sekce { otevri(): void; zavri(): void; smiOdejit(dal: () => void): boolean; neulozeno(): boolean; web: [adresa: string, popis: string]; }
 const sekce = new Map<string, Sekce>();
 let ted = '';
 export const pridejSekci = (nazev: string, s: Sekce) => { sekce.set(nazev, s); };
@@ -158,5 +180,10 @@ export function spustSekce() {
     const pryc = async () => { try { await poslat('odhlaseni', 'POST', {}); location.reload(); } catch (e) { zprava(text(e), 'chyba'); } };
     if (sekce.get(ted)!.smiOdejit(pryc)) void pryc();
   };
+  $('aktualizovat').onclick = () => void aktualizuj();
+  // výška černé lišty (na mobilu je dvouřádková), pod ní drží lišta s tlačítky a nástroje editoru
+  const lista = document.querySelector<HTMLElement>('.red-lista')!;
+  new ResizeObserver(() => document.documentElement.style.setProperty('--lista', `${lista.offsetHeight}px`)).observe(lista);
   jdiNa(zAdresy());
+  void nactiWeb();
 }
