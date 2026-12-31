@@ -4,6 +4,8 @@ import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import HracObdobi from '../../components/HracObdobi.astro';
+import HracOdznaky from '../../components/HracOdznaky.astro';
+import { odznakyHrace } from '../../lib/odznaky';
 import { umisteniVSoutezich, type UmisteniVSoutezi } from '../../lib/soutez';
 import { hcpText, hcpZmena } from '../../lib/vykony';
 import type { KartaData } from '../../lib/skoreKarta';
@@ -31,6 +33,8 @@ const obdobi = [null, ...roky].map((rok) => {
   const karty = rok ? h.karty.filter((k) => rokDatumu(k.turnaj.DATUM_OD) === rok) : h.karty;
   return { rok, vysledky, odehrane, karty, hriste: nejHriste(odehrane) };
 });
+// odznaky jsou za celou kariéru, proto se ukazují jen u období Vše
+const odznaky = odznakyHrace(h, obdobi[0].odehrane, vitezstvi.length);
 // data bloku Skóre karta (vykresluje se v prohlížeči podle výběru turnaje)
 const ODPALISTE: Record<string, string> = { YELLOW: 'žlutá', WHITE: 'bílá', RED: 'červená', SILVER: 'stříbrná', BLUE: 'modrá', GOLD: 'zlatá', BLACK: 'černá', ORANGE: 'oranžová', BRONZE: 'bronzová', GREEN: 'zelená', JADE: 'jade' };
 const karty = h.karty.map((k): KartaData => {
@@ -75,6 +79,7 @@ const karty = h.karty.map((k): KartaData => {
   </div>
   <div class="wrap detail detail-hrac">
     <main>
+      <div class="hrac-obdobi" data-obdobi=""><HracOdznaky odznaky={odznaky} /></div>
       {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} umisteni={umisteni.filter((u) => u.soutez.ROK === o.rok)} vitezstvi={o.rok ? [] : vitezstvi} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
       {karty.length > 0 && (
         <div class="card box" id="skore-karta">
