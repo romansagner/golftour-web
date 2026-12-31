@@ -23,6 +23,9 @@ export function odznak(druh: Druh, n: number | null): Odznak {
   };
 }
 
+/** Počet různých hřišť; stejné číslo má odznak Cestovatel i statistika na stránce hráče. */
+export const pocetHrist = (odehrane: Vysledek[]) => new Set(odehrane.map((v) => v.turnaj.HRISTE_ID).filter(Boolean)).size;
+
 /** Odznaky za celou kariéru: druhy = zapnuté odznaky z databáze, odehrane = jeden (hlavní) výsledek za turnaj, tituly = počet celoročních vítězství v tour. */
 export function odznakyHrace(h: { vysledky: Vysledek[]; karty: Skorekarta[] }, odehrane: Vysledek[], tituly: number, druhy: Druh[]): Odznak[] {
   const karty = h.karty.filter((k) => k.rany.some(Boolean));
@@ -44,7 +47,7 @@ export function odznakyHrace(h: { vysledky: Vysledek[]; karty: Skorekarta[] }, o
     ucastnik: odehrane.length,
     verny: tour.size,
     vsestranny: Math.max(0, ...[...tour.values()].map((x) => x.size)),
-    cestovatel: new Set(odehrane.map((v) => v.turnaj.HRISTE_ID).filter(Boolean)).size,
+    cestovatel: pocetHrist(odehrane),
     chodec: Math.floor(karty.reduce((a, k) => a + metry(k.par, k.rany, k.metry), 0) / 1000),
     hio: jamek(0), eagle: jamek(1), birdie: jamek(2), par: jamek(3),
     body40: karty.filter((k) => body(k) >= 40).length,
