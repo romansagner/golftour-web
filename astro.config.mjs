@@ -1,7 +1,9 @@
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   site: 'https://www.golftour.cz',
+  integrations: [sitemap({ filter: (stranka) => !stranka.includes('/redakce/') })],
   trailingSlash: 'ignore',
   redirects: {
     '/novinky/': '/clanky/',
