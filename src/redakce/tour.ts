@@ -1,6 +1,7 @@
 // Redakce, sekce Tour (ccgt_TOUR): přehled ročníků a úprava. Server je v tourApi.ts.
-import { $, api, bezDiakritiky, pole, poslat, poUlozeni, pridejSekci, text, zprava } from './spolecne';
+import { $, api, bezDiakritiky, pole, pridejSekci, text, zprava } from './spolecne';
 import { detail, formular, radekSeznamu, type Blok, type Formular, type Radek } from './formular';
+import { poradi } from './poradi';
 
 const S = (v: unknown) => String(v ?? '').trim();
 let toury: Radek[] = [], sloupce: Record<string, number> = {};
@@ -63,37 +64,8 @@ function dalsiRocnik(r: Radek): Radek {
 }
 
 // ---- pořadí v přehledu (TOUR_SEQ), platí uvnitř jednoho roku ----
-let ulozenePoradi = new Map<number, number>();
-const zmenenePoradi = () => toury.filter((t) => Number(t.SEQ) !== ulozenePoradi.get(t.ID!)).map((t) => [t.ID, Number(t.SEQ)]);
 const serad = () => toury.sort((a, b) => Number(b.ROK) - Number(a.ROK) || Number(a.SEQ) - Number(b.SEQ) || a.ID! - b.ID!);
-/** Neuložené pořadí by se při odchodu ze seznamu ztratilo. */
-function poradiVyrizene(): boolean {
-  if (!zmenenePoradi().length) return true;
-  zprava('Nejdřív ulož změněné pořadí tour, nebo ho vrať zpět.', 'chyba');
-  return false;
-}
-/** Prohodí tour se sousední; když rok nemá pořadí vyplněné nebo se opakuje, očísluje se napřed od jedničky. */
-function posun(t: Radek, krok: -1 | 1) {
-  const rok = toury.filter((x) => S(x.ROK) === S(t.ROK)), cisla = rok.map((x) => Number(x.SEQ));
-  if (new Set(cisla).size !== rok.length || cisla.some((c) => !(c > 0))) rok.forEach((x, i) => { x.SEQ = i + 1; });
-  const soused = rok[rok.indexOf(t) + krok];
-  [t.SEQ, soused.SEQ] = [soused.SEQ, t.SEQ];
-  serad(); kresliSeznam();
-  // klávesnice zůstane u posunuté tour; na kraji je tlačítko tím směrem vypnuté
-  const b = [...$('tour-radky').querySelectorAll<HTMLButtonElement>(`[data-id="${t.ID}"] .poradi button`)], prvni = krok < 0 ? 0 : 1;
-  (b[prvni].disabled ? b[1 - prvni] : b[prvni]).focus();
-}
-$('tour-poradi-zpet').onclick = () => { for (const t of toury) t.SEQ = ulozenePoradi.get(t.ID!); serad(); zprava(''); kresliSeznam(); };
-$('tour-poradi-ulozit').onclick = async () => {
-  const b = pole('tour-poradi-ulozit'), nove = zmenenePoradi();
-  b.disabled = true; $('tour-radky').inert = true; zprava('Ukládám…', 'prace');
-  try {
-    const r = await poslat('tour/poradi', 'PUT', { poradi: nove });
-    ulozenePoradi = new Map(toury.map((t) => [t.ID!, Number(t.SEQ)]));
-    kresliSeznam(); poUlozeni(r, 'Uloženo.');
-  } catch (e) { zprava(`Pořadí se neuložilo. ${text(e)}`, 'chyba'); }
-  finally { b.disabled = false; $('tour-radky').inert = false; }
-};
+const razeni = poradi('tour', { zaznamy: () => toury, skupina: (t) => S(t.ROK), serad, kresli: kresliSeznam, hlaska: 'tour' });
 
 function kresliSeznam() {
   const h = bezDiakritiky(pole('tour-hledat').value.trim()), rRok = $<HTMLSelectElement>('tour-rok'), rSerie = $<HTMLSelectElement>('tour-serie');
@@ -103,18 +75,17 @@ function kresliSeznam() {
   const serie = [...new Set(toury.map((t) => S(t.GROUP)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'cs')), vybranaSerie = rSerie.value;
   rSerie.replaceChildren(new Option('Všechny', ''), ...serie.map((x) => new Option(x, x)));
   rSerie.value = serie.includes(vybranaSerie) ? vybranaSerie : '';
-  $('tour-poradi').hidden = !zmenenePoradi().length;
+  razeni.pruh();
   // hledání jde přes všechny roky; posouvat jde, jen když jsou vidět všechny tour roku
   const sipky = !h && !rSerie.value;
   const vyber = toury.filter((t) => (!rSerie.value || S(t.GROUP) === rSerie.value) && (h ? bezDiakritiky(`${S(t.NAZEV)} ${S(t.GROUP)} ${S(t.VITEZ)}`).includes(h) : !rRok.value || S(t.ROK) === rRok.value));
   $('tour-radky').replaceChildren(...vyber.map((t, i) => {
-    const vedle = (krok: -1 | 1) => (S(vyber[i + krok]?.ROK) === S(t.ROK) ? () => posun(t, krok) : undefined);
     const radek = radekSeznamu(t, {
     cesta: 'tour', nazev: S(t.NAZEV) || 'Bez názvu', kresli: kresliSeznam,
     info: [Number(t.ROCNIK) ? `${t.ROCNIK}. ročník` : '', /\p{L}/u.test(S(t.VITEZ)) ? `vítěz ${S(t.VITEZ)}` : ''].filter(Boolean).join(' · '),
     stitky: [[S(t.GROUP), S(t.BG_COLOR) || '#1E5A3F', S(t.COLOR) || '#FFFFFF']],
-    otevri: () => { if (poradiVyrizene()) void otevriId(t.ID); }, kopie: () => { if (poradiVyrizene()) void otevriId(t.ID, dalsiRocnik); },
-    poradi: { cislo: S(t.SEQ) || '–', sipky, vys: vedle(-1), niz: vedle(1) },
+    otevri: () => { if (razeni.vyrizene()) void otevriId(t.ID); }, kopie: () => { if (razeni.vyrizene()) void otevriId(t.ID, dalsiRocnik); },
+    poradi: razeni.pro(vyber, i, sipky),
     });
     radek.dataset.id = String(t.ID);
     return radek;
@@ -123,14 +94,13 @@ function kresliSeznam() {
 }
 async function seznam() {
   okno.zavri(); $('tour-seznam').hidden = false;
-  try { const r = await api('tour'); toury = r.tour; sloupce = r.sloupce; ulozenePoradi = new Map(toury.map((t) => [t.ID!, Number(t.SEQ)])); serad(); kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
+  try { const r = await api('tour'); toury = r.tour; sloupce = r.sloupce; serad(); razeni.zapamatuj(); kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); }
 }
 $('tour-hledat').oninput = $('tour-rok').onchange = kresliSeznam;
 // série se prohlíží napříč roky
 $('tour-serie').onchange = () => { if (pole('tour-serie').value) pole('tour-rok').value = ''; kresliSeznam(); };
-$('tour-nova').onclick = () => { if (poradiVyrizene() && (toury.length || Object.keys(sloupce).length)) otevri({ ID: null, FLAG: 'Y', ROK: S(toury[0]?.ROK), COLOR: 'WHITE', BG_COLOR: '#1E5A3F' }); };
+$('tour-nova').onclick = () => { if (razeni.vyrizene() && (toury.length || Object.keys(sloupce).length)) otevri({ ID: null, FLAG: 'Y', ROK: S(toury[0]?.ROK), COLOR: 'WHITE', BG_COLOR: '#1E5A3F' }); };
 pridejSekci('tour', {
-  otevri: () => void seznam(), smiOdejit: (dal) => poradiVyrizene() && okno.smiOdejit(dal), neulozeno: () => okno.neulozeno() || zmenenePoradi().length > 0, web: ['/tour/', 'Tour na webu'],
+  otevri: () => void seznam(), smiOdejit: (dal) => razeni.vyrizene() && okno.smiOdejit(dal), neulozeno: () => okno.neulozeno() || razeni.neulozeno(), web: ['/tour/', 'Tour na webu'],
   zavri: () => { okno.zavri(); $('tour-seznam').hidden = true; },
 });
-window.addEventListener('beforeunload', (e) => { if (zmenenePoradi().length) e.preventDefault(); });

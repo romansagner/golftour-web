@@ -1,10 +1,11 @@
 // Redakce (/redakce/): přihlášení, ukládání článků do ccgt_CLANEK, soubory do R2 a spuštění nového sestavení webu (až tlačítkem, viz zaklad.ts).
-// Slider je v sliderApi.ts, tour a turnaje v tourApi.ts, společný základ (databáze, chyby) v zaklad.ts.
+// Slider je v sliderApi.ts, tour a turnaje v tourApi.ts, soutěže, rekordy a úvodní stránka v soutezApi.ts, společný základ (databáze, chyby) v zaklad.ts.
 // Běží ve Workeru. Hesla jsou jen v tajných proměnných Workeru (Cloudflare → Settings → Variables and Secrets):
 // EDITOR_HESLO, DB_USER, DB_PASSWORD, DEPLOY_HOOK. Bez EDITOR_HESLO je redakce vypnutá (i v náhledech větví).
 import type mysql from 'mysql2/promise';
 import { ceka, ceskyCas } from '../lib/cas';
 import { sliderApi } from './sliderApi';
+import { prehledApi, rekordyApi, soutezeApi } from './soutezApi';
 import { tourApi, turnajeApi } from './tourApi';
 import { casWebu, Chyba, json, sDb, sestavit, stavWebu, telo, ulozeno, type RedakceEnv } from './zaklad';
 
@@ -99,6 +100,12 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
 
   // zkouška nastavení: práva se ověří příkazy, které nezmění žádný řádek
   if (cesta === 'kontrola' && m === 'GET') {
+    const zapis = (t: string, prefix: string) => sDb(env, async (c) => {
+      await c.query(`SELECT ${prefix}ID FROM ${t} LIMIT 1`);
+      await c.query(`UPDATE ${t} SET ${prefix}FLAG = 'N' WHERE 1 = 0`);
+      await c.query(`INSERT INTO ${t} SELECT * FROM ${t} WHERE 1 = 0`);
+      return null;
+    }, t).catch((e: Error) => e.message);
     const db = await sDb(env, async (c) => {
       await c.query('SELECT CLANEK_ID, CLANEK_FEATURED FROM ccgt_CLANEK LIMIT 1');
       await c.query("UPDATE ccgt_CLANEK SET CLANEK_FLAG = 'N' WHERE 1 = 0");
@@ -117,7 +124,7 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
       }
       await c.query('DELETE FROM ccgt_TURNAJ_TOUR WHERE 1 = 0');
       return null;
-    }, 'ccgt_TURNAJ').catch((e: Error) => e.message);
+    }, 'ccgt_TURNAJ').catch((e: Error) => e.message) ?? await zapis('ccgt_SOUTEZ', 'SOUTEZ_') ?? await zapis('ccgt_REKORD', 'REK_');
     return json({ db, web: env.DEPLOY_HOOK?.startsWith('https://api.cloudflare.com/') ? null : 'V Cloudflare chybí tajná proměnná DEPLOY_HOOK, tlačítko Aktualizovat web proto nebude fungovat.' });
   }
 
@@ -185,10 +192,20 @@ async function vyrid(req: Request, env: RedakceEnv, url: URL): Promise<Response>
     if (r) return r;
   }
 
+  if (cesta === 'prehled' && m === 'GET') return prehledApi(env);
+  if (/^souteze(\/|$)/.test(cesta)) {
+    const r = await soutezeApi(req, env, cesta);
+    if (r) return r;
+  }
+  if (/^rekordy(\/|$)/.test(cesta)) {
+    const r = await rekordyApi(req, env, cesta);
+    if (r) return r;
+  }
+
   if (cesta === 'foto' && m === 'POST') {
     // soubory slideru (i video) mají vlastní složku; video a jeho statický snímek pojí stejný název, proto značku posílá prohlížeč
     // tour a turnaje mohou mít kromě obrázků i PDF (leták, startovka)
-    const kam = url.searchParams.get('kam'), slozka = ['slider', 'tour', 'turnaj'].find((x) => x === kam), proSlider = slozka === 'slider', znacka = url.searchParams.get('znacka');
+    const kam = url.searchParams.get('kam'), slozka = ['slider', 'tour', 'turnaj', 'soutez'].find((x) => x === kam), proSlider = slozka === 'slider', znacka = url.searchParams.get('znacka');
     const typ = req.headers.get('Content-Type') ?? '', video = proSlider && typ === 'video/mp4', pripona = video ? 'mp4' : slozka && !proSlider && typ === 'application/pdf' ? 'pdf' : TYPY[typ], velikost = Number(req.headers.get('Content-Length'));
     if (!pripona) throw new Chyba(415, `Tenhle typ souboru nejde vložit, použij JPG, PNG${proSlider ? ', WebP nebo video MP4' : slozka ? ', WebP nebo PDF' : ' nebo WebP'}.`);
     if (!velikost) throw new Chyba(411, 'Soubor je prázdný.');

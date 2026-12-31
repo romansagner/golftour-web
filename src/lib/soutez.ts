@@ -4,7 +4,7 @@
 //   SOUTEZ_SORT     DESC = vyhrává nejvyšší CELKEM, ASC = nejnižší
 //   SOUTEZ_SLOUPCE  TURNAJE = sloupec za každý turnaj, TOP VÝSLEDKY = sloupce Top 1…N, SUMA = jen součet, JAMKY = 18 jamek;
 //                   „TOP VÝSLEDKY, logo hřiště…“ = Top N, ale z každého hřiště jen nejlepší výsledek (typ HRISTE)
-import { vzorec, type Vzorec } from './vzorec';
+import { typZebricku, vzorecSouteze, type Vzorec } from './vzorec';
 import { hlavniVysledek, type Hrac, type Skorekarta, type Soutez, type Turnaj, type Vysledek } from './db';
 import { maZolika as zolikPlati } from './zolik';
 
@@ -41,16 +41,6 @@ function zkratkyHrist(nazvy: string[]): Map<string, string> {
 /** Výsledek vůči paru: +3, −2, 0 */
 export const relText = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
-const typSloupcu = (s: Soutez): Zebricek['typ'] => {
-  const x = String(s.SLOUPCE ?? '').trim().toUpperCase();
-  if (x.startsWith('JAMK') || (!x && /jamk/i.test(s.FUNKCE ?? ''))) return 'JAMKY';
-  if (x.startsWith('TOP') && x.includes('HŘIŠT')) return 'HRISTE';
-  if (x.startsWith('TOP')) return 'TOP';
-  if (x.startsWith('TURNAJ')) return 'TURNAJE';
-  if (x.startsWith('SUM')) return 'SUMA';
-  return s.TOP_N ? 'TOP' : 'SUMA';
-};
-
 // Kdo v soutěži hraje: v databázi pro to není sloupec, pozná se z názvu soutěže. Ladies = ženy podle skóre karty,
 // Senior Men = muži, kteří mají v daném roce výsledek v kategorii SENIOR MEN (věk v datech není).
 function smiHrat(s: Soutez, hraci: Hrac[]): (h: Hrac, k: Skorekarta) => boolean {
@@ -71,7 +61,7 @@ const hodnota = (v: unknown): number | string => {
 };
 
 export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
-  const typ = typSloupcu(s);
+  const typ = typZebricku(s);
   const asc = String(s.SORT ?? '').trim().toUpperCase() === 'ASC' || (!s.SORT && typ === 'JAMKY');
   const smer = asc ? 1 : -1;
   const idTurnaju = new Set(s.turnaje.map((t) => t.TURNAJ_ID));
@@ -86,13 +76,8 @@ export function zebricek(s: Soutez, hraci: Hrac[]): Zebricek | null {
 
   let f: Vzorec | null = null;
   if (typ !== 'JAMKY') {
-    // FUNKCE popsaná slovy (např. „5 nejvyšších SCORECARD_STBL_CELKEM“): body jsou sloupec skóre karty, který v textu jmenuje
-    const sloupce = [...new Set(s.FUNKCE?.match(/SCORECARD_[A-Z_]+/g))];
-    try { f = vzorec(s.FUNKCE ?? ''); }
-    catch (e) {
-      if ((typ !== 'HRISTE' && typ !== 'TOP') || sloupce.length !== 1) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
-      f = vzorec(sloupce[0]);
-    }
+    try { f = vzorecSouteze(s.FUNKCE ?? '', typ); }
+    catch (e) { console.warn(`[soutěž ${s.SOUTEZ_ID}] vzorec SOUTEZ_FUNKCE nejde spočítat: ${(e as Error).message}`); return null; }
   }
   // žolík se ukazuje jen v soutěžích, které s ním ve vzorci počítají
   const maZolika = (k: Skorekarta) => !!f?.sloupce.includes('SCORECARD_ZOLIK') && zolikPlati(k, s.toury);

@@ -25,6 +25,20 @@ export const NA_STRANKU = 10;
 /** Klíč součtu ran proti paru k hodnotě PARY („suma (počet)“) */
 export const PARY = 'PARY', PARY_SUMA = 'PARY_SUMA';
 
+// sloupec počtu výkonů -> pořadí ve VYKONY; počítá se z jamek, protože SCORECARD_EAGLE obsahuje i hole in one (web je uvádí zvlášť)
+export const POCTY: Record<string, number> = { HIO: 0, EAGLE: 1, BIRDIE: 2, PARY: 3, BOG: 4, DBOG: 5, TBOG: 6 };
+const NADPISY: Record<string, string> = { STBL_CELKEM: 'Body', BSTBL_CELKEM: 'Body', SKORE_CELKEM: 'Rány', HCP_RANY_CELKEM: 'Rány', [PARY]: 'Součet (počet)' };
+/** Co rekord počítá, podle textu REK_FUNKCE (přehled zápisů je v rekordyData.ts); null = textu nerozumím */
+export function druhRekordu(f: string): Pick<RekordDef, 'typ' | 'klic' | 'sloupec'> | null {
+  if (/průměr/i.test(f) && /SCORECARD_RELRAN/i.test(f)) return { typ: 'jamka', klic: '', sloupec: 'Průměr k paru' };
+  if (/SCORECARD_RELRAN[^\n]*<=\s*0/i.test(f)) return { typ: 'karta', klic: PARY, sloupec: NADPISY[PARY] };
+  const suma = f.match(/SUM\s*\(\s*SCORECARD_([A-Z]+)/i)?.[1].toUpperCase();
+  if (suma) return suma in POCTY ? { typ: 'hrac', klic: `N_${suma}`, sloupec: 'Počet' } : null;
+  if (/SCORECARD_HIO\s*>\s*0/i.test(f)) return { typ: 'hio', klic: '', sloupec: 'Jamka' };
+  const celkem = f.match(/SCORECARD_([A-Z_]+_CELKEM)/i)?.[1].toUpperCase();
+  return celkem ? { typ: 'karta', klic: celkem, sloupec: NADPISY[celkem] ?? 'Hodnota' } : null;
+}
+
 const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const odkaz = (url: string, text: string) => `<a href="${esc(url)}">${esc(text)}</a>`;
 const des = (n: number) => n.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

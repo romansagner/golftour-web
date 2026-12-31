@@ -9,24 +9,13 @@ import { data, nazevTurnaje, type Rekord, type Skorekarta } from './db';
 import { nettoZVysledku, ranyBrutto, ranyNetto } from './rany';
 import { statistikyHrist } from './statistikaHriste';
 import { celeKolo, pocty, vykon } from './vykony';
-import { PARY, PARY_SUMA, type DataRekordu, type KlicFiltru, type RekordDef } from './rekordy';
+import { druhRekordu, PARY, PARY_SUMA, POCTY, type DataRekordu, type KlicFiltru, type RekordDef } from './rekordy';
 
-// sloupec počtu výkonů -> pořadí ve VYKONY; počítá se z jamek, protože SCORECARD_EAGLE obsahuje i hole in one (web je uvádí zvlášť)
-const POCTY: Record<string, number> = { HIO: 0, EAGLE: 1, BIRDIE: 2, PARY: 3, BOG: 4, DBOG: 5, TBOG: 6 };
-const NADPISY: Record<string, string> = { STBL_CELKEM: 'Body', BSTBL_CELKEM: 'Body', SKORE_CELKEM: 'Rány', HCP_RANY_CELKEM: 'Rány', [PARY]: 'Součet (počet)' };
 const FILTRY: [RegExp, KlicFiltru][] = [[/^rok$/i, 'rok'], [/^h[rř]i[sš]t[eě]$/i, 'hriste'], [/^tour(_group)?$/i, 'tour']];
 
 function definice(r: Rekord): RekordDef | null {
   const f = r.FUNKCE;
-  const druh = ((): Pick<RekordDef, 'typ' | 'klic' | 'sloupec'> | null => {
-    if (/průměr/i.test(f) && /SCORECARD_RELRAN/i.test(f)) return { typ: 'jamka', klic: '', sloupec: 'Průměr k paru' };
-    if (/SCORECARD_RELRAN[^\n]*<=\s*0/i.test(f)) return { typ: 'karta', klic: PARY, sloupec: NADPISY[PARY] };
-    const suma = f.match(/SUM\s*\(\s*SCORECARD_([A-Z]+)/i)?.[1].toUpperCase();
-    if (suma) return suma in POCTY ? { typ: 'hrac', klic: `N_${suma}`, sloupec: 'Počet' } : null;
-    if (/SCORECARD_HIO\s*>\s*0/i.test(f)) return { typ: 'hio', klic: '', sloupec: 'Jamka' };
-    const celkem = f.match(/SCORECARD_([A-Z_]+_CELKEM)/i)?.[1].toUpperCase();
-    return celkem ? { typ: 'karta', klic: celkem, sloupec: NADPISY[celkem] ?? 'Hodnota' } : null;
-  })();
+  const druh = druhRekordu(f);
   if (!druh) { console.warn(`[rekord ${r.REK_ID}] nezobrazí se, REK_FUNKCE nerozumím: ${f.replace(/\s+/g, ' ')}`); return null; }
   const filtry = r.FILTR.split(/[;,]/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
     const k = FILTRY.find(([vzor]) => vzor.test(x))?.[1];

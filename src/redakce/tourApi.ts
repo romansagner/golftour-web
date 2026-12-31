@@ -1,6 +1,6 @@
 // Redakce, sekce Tour (ccgt_TOUR) a Turnaje (ccgt_TURNAJ s vazbou na tour ccgt_TURNAJ_TOUR). Přihlášení už ověřil api.ts.
 import type mysql from 'mysql2/promise';
-import { bezPredpon, najednou, overRadek, platneDatum, proFormular, sloupceTabulky, vlozRadek, zmenRadek, type Popis } from './tabulka';
+import { bezPredpon, najednou, overRadek, platneDatum, proFormular, sloupceTabulky, ulozPoradi, vlozRadek, zmenRadek, type Popis } from './tabulka';
 import { Chyba, json, sDb, telo, ulozeno, type RedakceEnv } from './zaklad';
 
 const TOUR: Popis = {
@@ -61,21 +61,7 @@ export async function tourApi(req: Request, env: RedakceEnv, cesta: string): Pro
       return { tour: r.map((x) => bezPredpon(x, TOUR.prefix)), sloupce: proFormular(TOUR, sl) };
     }, TOUR.tabulka));
   }
-  // pořadí v přehledu: [[ID, pořadí], …], jen změněné tour
-  if (cesta === 'tour/poradi' && m === 'PUT') {
-    const p = (await telo(req)).poradi;
-    const platne = Array.isArray(p) && p.length > 0 && p.length <= 500 && p.every((x) => Array.isArray(x) && x.length === 2 && x.every((n) => Number.isSafeInteger(n) && n > 0 && n < 1e6));
-    if (!platne || new Set(p.map((x) => x[0])).size !== p.length) throw new Chyba(400, 'Neplatné pořadí tour.');
-    const dvojice = p as [number, number][], ids = dvojice.map(([i]) => i), otazniky = ids.map(() => '?').join(', ');
-    const verejne = await sDb(env, async (c) => {
-      const r = await dotaz(c, `SELECT TOUR_FLAG FROM ccgt_TOUR WHERE TOUR_ID IN (${otazniky})`, ids);
-      if (r.length !== ids.length) throw new Chyba(409, 'Tour se mezitím změnily. Načti stránku znovu.');
-      // jeden příkaz, takže se nemůže uložit jen část pořadí
-      await c.query(`UPDATE ccgt_TOUR SET TOUR_SEQ = CASE TOUR_ID ${dvojice.map(() => 'WHEN ? THEN ?').join(' ')} END WHERE TOUR_ID IN (${otazniky})`, [...dvojice.flat(), ...ids]);
-      return r.some((x) => x.TOUR_FLAG === 'Y');
-    }, TOUR.tabulka);
-    return ulozeno(env, verejne);
-  }
+  if (cesta === 'tour/poradi' && m === 'PUT') return ulozPoradi(req, env, TOUR, 'Tour se mezitím změnily. Načti stránku znovu.');
   const id = Number(cesta.match(/^tour\/(\d{1,9})$/)?.[1] ?? 0);
   if (id && m === 'GET') {
     const r = await sDb(env, (c) => dotaz(c, 'SELECT * FROM ccgt_TOUR WHERE TOUR_ID = ?', [id]), TOUR.tabulka);
