@@ -612,7 +612,10 @@ table.vysledky .jmeno a{font-weight:600;color:var(--ink);text-decoration:none}ta
 .hrac-rok .pismena,.strankovani .pismena{margin-top:0}
 .hrac-rok-popis{font-size:14px;font-weight:600;color:var(--muted)}
 .hrac-rok .pismena button{padding:0 16px}
-.detail-hrac{padding-top:24px}
+.detail-hrac{padding-top:24px;row-gap:24px}
+/* graf, skóre karta a odznaky jdou pod oběma sloupci přes celou šířku; na úzkém okně je vše pod sebou a údaje hráče poslední */
+.hrac-cela-sirka{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;gap:24px}
+@media (min-width:960px){.detail-hrac{display:grid;grid-template-columns:minmax(0,1fr) 300px}.hrac-cela-sirka{grid-column:1/-1;grid-row:2}.detail-hrac aside{grid-column:2;grid-row:1}}
 .hrac-obdobi{display:flex;flex-direction:column;gap:24px}
 .detail-hrac [hidden]{display:none}
 table.vysledky .datum{white-space:nowrap}
@@ -637,6 +640,8 @@ table.vysledky .datum{white-space:nowrap}
 .hrac-obdobi .hrac-staty{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:640px){.hrac-obdobi .hrac-staty{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* detail hráče: pořadí v soutěžích, vyhrané tour */
+.s-tour{display:flex;align-items:baseline;gap:10px}
+.s-tour i{flex:none;width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.15);transform:translateY(2px)}
 .poradi .z-hracu{font-weight:400}
 .hrac-tour{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hrac-tour a{display:flex;align-items:center;gap:12px;height:100%;padding:10px 14px 10px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
@@ -1241,6 +1246,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .odznaky li{--u:#5F7577}
 .odznaky li>a{height:100%;color:inherit;text-decoration:none;display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px}
 .odznaky li>a:hover{border-color:var(--c);background:var(--bg)}.odznaky li>a:hover strong{text-decoration:underline}
+@media (min-width:1200px){.hrac-cela-sirka .odznaky{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .odznaky-vic{margin:16px 0 0}
 .odznaky img{width:84px;height:84px}
 .odznaky img{filter:drop-shadow(0 3px 5px rgb(6 57 61/.25))}

@@ -1,0 +1,38 @@
+---
+// Vývoj výsledků hráče za jedno období (vše nebo jeden rok): graf s volbou řady, kreslí ho grafVyvoje.ts.
+import { nazevTurnaje, type Skorekarta, type Vysledek } from '../lib/db';
+import { celeKolo, pocty } from '../lib/vykony';
+import { RADY, type GrafData } from '../lib/grafVyvoje';
+interface Props { rok: number | null; vysledky: Vysledek[]; odehrane: Vysledek[]; karty: Skorekarta[]; maKarty: boolean; }
+const { rok, vysledky, odehrane, karty, maKarty } = Astro.props;
+const jeStbl = (v: Vysledek) => v.HRACI_SYSTEM === 'Stableford';
+const body = (h: (number | null)[]) => h.reduce<number>((a, x) => a + (x ?? 0), 0);
+const sKartou = karty.filter((k) => k.rany.some(Boolean)); // bez karet, kde hráč nenastoupil
+const sHcp = odehrane.filter((v) => v.HCP_PO != null).reverse(); // od nejstaršího
+const prvniHcp = odehrane.findLast((v) => v.HCP != null);
+// graf: první bod je HCP před prvním turnajem období, další HCP po každém turnaji
+const start = prvniHcp && (!sHcp.length || prvniHcp.turnaj.DATUM_OD <= sHcp[0].turnaj.DATUM_OD) ? prvniHcp : null;
+// ostatní řady jsou ze skóre karet. Kolo, které nemělo 18 jamek, se s ostatními srovnat nedá, proto v nich chybí; rány navíc
+// nemá kolo se škrtnutou jamkou (ani ČGF u něj výsledek na rány neuvádí). Rány netto jsou podle výsledků ČGF, jinak rány − hrací HCP.
+const kartaTurnaje = new Map(sKartou.map((k) => [k.turnaj.TURNAJ_ID, k]));
+const nettoCgf = new Map(vysledky.filter((v) => !jeStbl(v) && v.HRA_S_HCP === 'Y' && v.SKORE).map((v) => [v.TURNAJ_ID, v.SKORE!]));
+const cele = sKartou.filter((k) => celeKolo(k.par, k.rany)), bezSkrtu = cele.filter((k) => k.rany.every(Boolean));
+const graf: GrafData = {
+  start: start && [start.turnaj.DATUM_OD, nazevTurnaje(start.turnaj), start.HCP],
+  body: [...odehrane].reverse().map((v) => {
+    const k = kartaTurnaje.get(v.TURNAJ_ID), hralo18 = k && cele.includes(k), p = hralo18 ? pocty(k.par, k.rany) : null;
+    const brutto = k && bezSkrtu.includes(k) ? body(k.rany) : null, hcp = k?.HRACI_HCP_TURNAJOVY ?? k?.HRACI_HCP_PLNY;
+    return [v.turnaj.DATUM_OD, nazevTurnaje(v.turnaj), v.HCP_PO, brutto, brutto == null ? null : nettoCgf.get(v.TURNAJ_ID) ?? (hcp == null ? null : brutto - hcp),
+      hralo18 ? body(k.netto) : null, hralo18 ? body(k.brutto) : null, p && p[3], p && p[2]];
+  }),
+  kol: sKartou.length, bezRan: sKartou.length - bezSkrtu.length, neuplna: sKartou.length - cele.length,
+};
+---
+{(start || sHcp.length > 0 || cele.length > 0) && (
+  <div class="card box" data-obdobi={rok ?? ''} hidden={rok !== null}>
+    <h2>{maKarty ? 'Vývoj výsledků' : 'Vývoj HCP'}</h2>
+    {maKarty && <div class="pismena graf-volba" role="group" aria-label="Data v grafu">{RADY.map((r, i) => <button type="button" data-rada={i} aria-pressed={String(i === 0)}>{r.nazev}</button>)}</div>}
+    <p class="muted graf-popis"></p>
+    <div class="graf-vyvoj" data-graf={JSON.stringify(graf)}></div>
+  </div>
+)}

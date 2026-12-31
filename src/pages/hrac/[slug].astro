@@ -4,6 +4,7 @@ import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import HracObdobi from '../../components/HracObdobi.astro';
+import HracVyvoj from '../../components/HracVyvoj.astro';
 import HracOdznaky from '../../components/HracOdznaky.astro';
 import { odznakyHrace } from '../../lib/odznaky';
 import type { Druh } from '../../lib/odznakyDruhy';
@@ -34,6 +35,7 @@ const obdobi = [null, ...roky].map((rok) => {
   const karty = rok ? h.karty.filter((k) => rokDatumu(k.turnaj.DATUM_OD) === rok) : h.karty;
   return { rok, vysledky, odehrane, karty, hriste: nejHriste(odehrane) };
 });
+const maKarty = h.karty.some((k) => k.rany.some(Boolean));
 // odznaky jsou za celou kariéru, proto se ukazují jen u období Vše
 const odznaky = odznakyHrace(h, obdobi[0].odehrane, vitezstvi.length, druhy);
 // data bloku Skóre karta (vykresluje se v prohlížeči podle výběru turnaje)
@@ -80,7 +82,10 @@ const karty = h.karty.map((k): KartaData => {
   </div>
   <div class="wrap detail detail-hrac">
     <main>
-      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} umisteni={umisteni.filter((u) => u.soutez.ROK === o.rok)} vitezstvi={o.rok ? [] : vitezstvi} maKarty={h.karty.some((k) => k.rany.some(Boolean))} /></div>)}
+      {obdobi.map((o) => <div class="hrac-obdobi" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}><HracObdobi rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} umisteni={umisteni.filter((u) => u.soutez.ROK === o.rok)} vitezstvi={o.rok ? [] : vitezstvi} /></div>)}
+    </main>
+    <section class="hrac-cela-sirka" aria-label="Vývoj výsledků, skóre karta a odznaky">
+      {obdobi.map((o) => <HracVyvoj rok={o.rok} vysledky={o.vysledky} odehrane={o.odehrane} karty={o.karty} maKarty={maKarty} />)}
       {karty.length > 0 && (
         <div class="card box" id="skore-karta">
           <h2>Skóre karta</h2>
@@ -91,7 +96,7 @@ const karty = h.karty.map((k): KartaData => {
         </div>
       )}
       {odznaky.some((o) => o.uroven) && <div class="hrac-obdobi" data-obdobi=""><HracOdznaky odznaky={odznaky} /></div>}
-    </main>
+    </section>
     <aside>
       {obdobi.map((o) => o.hriste.length > 0 && (
         <div class="card box" data-obdobi={o.rok ?? ''} hidden={o.rok !== null}>
