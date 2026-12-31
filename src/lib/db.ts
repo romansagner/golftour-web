@@ -620,12 +620,15 @@ async function load() {
     const slidy = sl0.map(bezPrefixu('SLIDER')).filter(jeY).sort((a, b) => Number(a.SEQ) - Number(b.SEQ) || Number(a.SLIDER_ID) - Number(b.SLIDER_ID)).flatMap((r): Slide[] => {
       let soubor = String(r.FILE ?? '').trim().replace(/\\/g, '/');
       const jeVideo = /\.mp4$/i.test(soubor);
+      const texty = { SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), link: odkaz(r.LINK), button: txt(r.BUTTON) };
+      // soubor nahraný v redakci (R2); snímek videa se nahrává vždy spolu s ním
+      if (/^\/foto\/slider\/[\w.-]+$/.test(soubor)) return [{ ...texty, obrazek: jeVideo ? soubor.replace(/\.mp4$/i, '.jpg') : soubor, video: jeVideo ? soubor : null }];
       // videa leží v podsložce video/, v tabulce ale někdy chybí (slider/2027/x.mp4 -> slider/2027/video/x.mp4)
       const vPodslozce = soubor.replace(/([^/]+)$/, 'video/$1');
       if (jeVideo && !existsSync(join(process.cwd(), 'public/img', soubor)) && existsSync(join(process.cwd(), 'public/img', vPodslozce))) soubor = vPodslozce;
       const video = jeVideo ? obrazek(soubor) : null;
       const obr = obrazek(jeVideo ? soubor.replace(/\.mp4$/i, '.jpg') : soubor);
-      return video || (obr && !jeVideo) ? [{ SLIDER_ID: Number(r.SLIDER_ID), nadpis1: txt(r.NADPIS_1), nadpis2: txt(r.NADPIS_2), obrazek: obr, video, link: odkaz(r.LINK), button: txt(r.BUTTON) }] : [];
+      return video || (obr && !jeVideo) ? [{ ...texty, obrazek: obr, video }] : [];
     });
     // partneři tour (ccgt_PARTNER): jen FLAG = Y; bez tabulky web funguje dál bez partnerů
     let pa0: any[] = [];
