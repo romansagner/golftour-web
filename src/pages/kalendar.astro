@@ -2,10 +2,11 @@
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import HristeLogo from '../components/HristeLogo.astro';
+import CenaTurnaje from '../components/CenaTurnaje.astro';
 import Zapojit from '../components/Zapojit.astro';
 import { IKONY } from '../lib/ikony';
 import nastaveni from '../data/homepage.json';
-import { data, mesicRok, terminTurnaje, denTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
+import { data, mesicRok, terminTurnaje, denTurnaje, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
 import { kratkyTurnaj, nazevHriste } from '../lib/nazevTurnaje';
 const { turnaje, tours } = await data();
 const today = dnes();
@@ -86,7 +87,7 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
                   <strong><a class="odkaz-karta" href={t.url} title={nazevTurnaje(t)}>{kratce}</a></strong>
                   <span class="cal-meta">{t.toury.map((x) => <span class="pill tour-pill" style={`--c:${x.bg};--fc:${x.fg}`}>{x.kod}</span>)}{[t.hriste && !kratce.includes(nazevHriste(t.hriste.NAZEV)) && nazevHriste(t.hriste.NAZEV), casTurnaje(t)].filter(Boolean).join(' · ')}</span>
                 </span>
-                <span class="cal-price">{kc(t.PRICE_FULL)}</span>
+                <CenaTurnaje t={t} class="cal-price" />
                 <Zapojit t={t} />
               </div>
             ); })}

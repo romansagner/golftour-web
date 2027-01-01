@@ -1,6 +1,7 @@
 ---
-import { type Turnaj, den, mesicKratky, kc, bezHtml, terminBezRoku, mesicZkratka, rokDatumu } from '../lib/db';
+import { type Turnaj, den, mesicKratky, bezHtml, terminBezRoku, mesicZkratka, rokDatumu } from '../lib/db';
 import HristeLogo from './HristeLogo.astro';
+import CenaTurnaje from './CenaTurnaje.astro';
 import Zapojit from './Zapojit.astro';
 // datum: 'mesic' = den + zkratka měsíce (výchozí), 'dm' = "8.6." a pod tím rok
 interface Props { t: Turnaj; datum?: 'mesic' | 'dm'; }
@@ -24,7 +25,7 @@ const { t, datum = 'mesic' } = Astro.props;
     <div class="event-title"><HristeLogo h={t.hriste} size={48} /><h3>{t.hriste?.NAZEV ?? t.NAZEV}</h3></div>
     {t.INTRO_POPIS && <p class="muted" style="margin:0;font-size:14px">{bezHtml(t.INTRO_POPIS)}</p>}
     <div class="event-foot">
-      <span>{kc(t.PRICE_FULL)}</span>
+      <CenaTurnaje t={t} />
       <span class="event-akce"><Zapojit t={t} /><span class="btn btn-dark" style="padding:8px 16px;font-size:14px">Detail</span></span>
     </div>
   </div>
