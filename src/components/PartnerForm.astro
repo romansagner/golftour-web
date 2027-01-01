@@ -4,14 +4,19 @@
 // Tlačítka na stránce s data-zvol="flexi" | "karta" | název partnerství předvyplní volbu.
 import type { Tour } from '../lib/db';
 import { WEB3FORMS_KEY } from '../lib/formular';
-interface Props { toury: Tour[]; rok: number; typy: { nazev: string; skupina: string }[]; doplnky: { nazev: string }[]; }
-const { toury, rok, typy, doplnky } = Astro.props;
+import { formatCeny, type Cenik } from '../lib/cenik';
+import { slugify } from '../lib/nazvy';
+interface Props { toury: Tour[]; rok: number; typy: { nazev: string; skupina: string }[]; doplnky: { nazev: string }[]; ceny: Cenik | null; cenikUrl?: string; }
+const { toury, rok, typy, doplnky, ceny, cenikUrl } = Astro.props;
 // výběr tour: hlavní série, k nim všechny tour najednou a jiná tour (vypíše se slovy)
 const volby = [
   { nazev: 'VŠE', popisek: 'všechny tour', bg: '#0E2A1F', druh: 'vse' },
   ...toury.map((t) => ({ nazev: t.kod, popisek: t.kod, bg: t.bg, druh: 'tour' })),
   { nazev: 'JINÉ', popisek: 'jiná tour', bg: '#8A978F', druh: 'jine' },
 ];
+const cenaKarty = (kod: string) => ceny?.karty[slugify(kod)];
+// cena v roletě je jen v popisku, hodnota volby zůstává název
+const popisTypu = (nazev: string) => { const c = ceny?.partnerstvi[slugify(nazev)]; return c ? `${nazev} (${formatCeny(c)})` : nazev; };
 const skupina = (s: string) => typy.filter((t) => t.skupina === s);
 ---
 <section class="card box p-form" id="registrace">
@@ -32,7 +37,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
       <div class="p-toury" role="group" aria-labelledby="kartyPopis">
         {volby.map((t) => (
           <div class="p-tour" style={`--c:${t.bg}`}>
-            <label class="p-volba"><input type="checkbox" data-tour={t.nazev} data-druh={t.druh} /><span><strong>{t.nazev}</strong></span></label>
+            <label class="p-volba"><input type="checkbox" data-tour={t.nazev} data-druh={t.druh} /><span><strong>{t.nazev}</strong>{t.druh === 'tour' && cenaKarty(t.nazev) && <small>{formatCeny(cenaKarty(t.nazev)!)}</small>}</span></label>
             {t.druh === 'jine' && <label class="p-pocet p-ktera" hidden>Která tour<input type="text" name="Jiná tour" maxlength="200" disabled placeholder="např. SUMMER" /></label>}
             <label class="p-pocet" hidden>Počet karet<input type="number" inputmode="numeric" min="1" max="99" step="1" value="1" disabled aria-label={`Počet hracích karet: ${t.popisek}`} data-pocet /></label>
           </div>
@@ -47,14 +52,22 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
           <select name="Partnerství" data-typ>
             <option value="">Bez partnerství, jen hraní</option>
             <option>Chci poradit s výběrem</option>
-            <optgroup label="Hrací partnerství">{skupina('hraci').map((t) => <option>{t.nazev}</option>)}</optgroup>
-            <optgroup label="Další partnerství">{skupina('dalsi').map((t) => <option>{t.nazev}</option>)}</optgroup>
-            <optgroup label="Doplňky">{doplnky.map((t) => <option>{t.nazev}</option>)}</optgroup>
+            <optgroup label="Hrací partnerství">{skupina('hraci').map((t) => <option value={t.nazev}>{popisTypu(t.nazev)}</option>)}</optgroup>
+            <optgroup label="Další partnerství">{skupina('dalsi').map((t) => <option value={t.nazev}>{popisTypu(t.nazev)}</option>)}</optgroup>
+            <optgroup label="Doplňky">{doplnky.map((t) => <option value={t.nazev}>{popisTypu(t.nazev)}</option>)}</optgroup>
           </select>
         </label>
         <label class="full">Poznámka<textarea name="Poznámka" rows="4" placeholder="Například turnaj, o který máte zájem, předpokládaný počet hráčů nebo další přání"></textarea></label>
       </div>
     </fieldset>
+
+    {ceny && <div class="p-soucet" id="soucet" data-cenik={JSON.stringify(ceny)} data-hlavni={JSON.stringify(toury.map((t) => t.kod))} hidden>
+      <h3>Orientační cena za sezónu {rok}</h3>
+      <dl data-radky></dl>
+      <div class="p-celkem" aria-live="polite"><span>Celkem bez DPH</span><strong data-celkem></strong><small data-dph></small></div>
+      <p data-poznamky></p>
+      <p>Cena je nezávazná, konečnou potvrdíme v nabídce.{cenikUrl && <> Podrobnosti najdete v <a href={cenikUrl} target="_blank" rel="noopener">ceníku</a>.</>}</p>
+    </div>}
 
     <fieldset>
       <legend>Firma a kontakt</legend>
@@ -77,15 +90,48 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   </form>
 </section>
 <script>
+  import { kc, spocti, type Soucet } from '../lib/soucetPartnera';
   const form = document.getElementById('partnerForm') as HTMLFormElement;
   const msg = document.getElementById('partnerMsg')!;
   const flexi = form.querySelector<HTMLInputElement>('[data-flexi]')!;
   const typ = form.querySelector<HTMLSelectElement>('[data-typ]')!;
+  const box = document.getElementById('soucet');
   const toury = [...form.querySelectorAll<HTMLInputElement>('[data-tour]')];
+  // průběžný součet podle ceníku; bez ceníku box na stránce není
+  const castka = (r: { castka: number | null; od: boolean }) => (r.castka === null ? 'na míru' : `${r.od ? 'od ' : ''}${kc(r.castka)}`);
+  function soucet(): Soucet | null {
+    if (!box) return null;
+    return spocti(JSON.parse(box.dataset.cenik!), JSON.parse(box.dataset.hlavni!), {
+      karty: toury.filter((t) => t.checked).map((t) => {
+        const b = t.closest('.p-tour')!;
+        return { tour: t.dataset.tour!, druh: t.dataset.druh!, pocet: Number(b.querySelector<HTMLInputElement>('[data-pocet]')!.value), jina: b.querySelector<HTMLInputElement>('.p-ktera input')?.value ?? '' };
+      }),
+      flexi: flexi.checked ? flexi.closest('.p-flexi')!.querySelector<HTMLInputElement>('.p-pocet input')!.value : null, typ: typ.value,
+    });
+  }
+  const celkem = (s: Soucet) => (s.celkem ? `${s.od ? 'od ' : ''}${kc(s.celkem)}${s.naMiru ? ' + cena na míru' : ''}` : 'cena na míru');
+  function prepocti() {
+    const s = soucet();
+    if (!box || !s) return;
+    box.hidden = !s.radky.length;
+    box.querySelector('[data-radky]')!.replaceChildren(...s.radky.map((r) => {
+      const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = r.popis; dd.textContent = castka(r); d.append(dt, dd);
+      return d;
+    }));
+    const dph = JSON.parse(box.dataset.cenik!).dph as number;
+    box.querySelector('[data-celkem]')!.textContent = celkem(s);
+    box.querySelector('[data-dph]')!.textContent = s.celkem ? `s DPH ${dph} % ${s.od ? 'od ' : ''}${kc(s.celkem * (1 + dph / 100))}` : '';
+    const p = box.querySelector<HTMLElement>('[data-poznamky]')!;
+    p.textContent = s.poznamky.join(' '); p.hidden = !s.poznamky.length;
+  }
+  form.addEventListener('input', prepocti);
+  form.addEventListener('change', prepocti);
+
   // výše kreditu, počet karet a u JINÉ název tour se ukážou jen u vybrané volby
-  const srovnej = () => [flexi, ...toury].forEach((t) => t.closest('.p-flexi, .p-tour')!.querySelectorAll<HTMLElement>('.p-pocet').forEach((p) => {
+  const srovnej = () => { [flexi, ...toury].forEach((t) => t.closest('.p-flexi, .p-tour')!.querySelectorAll<HTMLElement>('.p-pocet').forEach((p) => {
     p.hidden = !t.checked; p.querySelector('input')!.disabled = !t.checked;
-  }));
+  })); prepocti(); };
   flexi.addEventListener('change', srovnej);
   toury.forEach((t) => t.addEventListener('change', () => {
     // VŠE a jednotlivé tour se vylučují, jinak by se karty počítaly dvakrát
@@ -102,7 +148,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   document.querySelectorAll<HTMLElement>('[data-zvol]').forEach((a) => a.addEventListener('click', () => {
     const v = a.dataset.zvol!;
     if (v === 'flexi') { flexi.checked = true; srovnej(); }
-    else if (v !== 'karta') typ.value = v;
+    else if (v !== 'karta') { typ.value = v; prepocti(); }
     zprava('');
   }));
 
@@ -121,6 +167,8 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
     for (const [k, v] of new FormData(form).entries()) if (typeof v === 'string' && v.trim()) data[k] = v.trim();
     data.subject = `[PARTNERSTVÍ] ${data.Firma}`;
     if (karty.length) data['Hrací karty'] = karty.map((t) => `${t.dataset.tour}: ${t.closest('.p-tour')!.querySelector<HTMLInputElement>('[data-pocet]')!.value}×`).join(', ');
+    const s = soucet();
+    if (s?.radky.length) data['Orientační cena bez DPH'] = celkem(s);
     try {
       const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json();

@@ -9,12 +9,16 @@ import kontakt from '../data/kontakt.json';
 import nastaveni from '../data/homepage.json';
 import obsah from '../data/partner.json';
 import { IKONY } from '../lib/ikony';
+import { cenik } from '../lib/cenik';
+import { slugify } from '../lib/nazvy';
 import { data, dnes, rokDatumu } from '../lib/db';
 import { statistikyCelkem, tourSerie, type Cislo } from '../lib/homepage';
 const { rokOd, rokSezony, serie } = nastaveni;
 const roman = kontakt.tym.find((o) => o.email === kontakt.firma.Email)!;
 const { klienti, duvody, typy, doplnky, postup } = obsah;
-const { tours, turnaje, hraci, partneri } = await data();
+const { tours, turnaje, hraci, partneri, clanky } = await data();
+// ceny do formuláře se berou z článku Ceník sezóny
+const clanekCenik = clanky.find((c) => slugify(c.nadpis) === `cenik-golf-tour-${rokSezony}`);
 // tour sezóny, na které jsou vypsané turnaje; skupina GOLF TOUR jsou jednotlivé speciální akce, ne tour
 const toury = tours.filter((t) => t.ROK === rokSezony && t.skupina.trim().toUpperCase() !== 'GOLF TOUR' && turnaje.some((x) => x.tourIds.includes(t.TOUR_ID)));
 const celkem = statistikyCelkem(turnaje, hraci, dnes(), rokSezony - rokOd + 1);
@@ -121,7 +125,7 @@ const skupiny = [
     <div class="wrap">
       <h2 class="p-nadpis">Jak spolupráce probíhá</h2>
       <ol class="p-postup">{postup.map((k) => <li><strong>{k.nadpis}</strong><span>{k.text}</span></li>)}</ol>
-      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} rok={rokSezony} typy={typy} doplnky={doplnky} />
+      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} rok={rokSezony} typy={typy} doplnky={doplnky} ceny={cenik(clanekCenik?.body)} cenikUrl={clanekCenik?.url} />
     </div>
   </section>
 
