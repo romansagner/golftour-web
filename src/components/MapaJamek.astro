@@ -1,0 +1,154 @@
+---
+// Mapa všech jamek, plánky jamek jako birdie book a 3D přelet na stránce hřiště (data v src/lib/mapyJamek.ts).
+// Přelet (three.js) se stahuje až po kliknutí na „Přelet jamky“.
+import type { MapaHriste, Barva } from '../lib/mapyJamek';
+import { soubor } from '../lib/mapyJamek';
+import type { Okruh } from '../lib/statistikaHriste';
+interface Props { mapa: MapaHriste; nazev: string; statistika?: Okruh; }
+const { mapa, nazev, statistika } = Astro.props;
+const BARVY: [Barva, string][] = [['black', 'černá'], ['white', 'bílá'], ['yellow', 'žlutá'], ['blue', 'modrá'], ['red', 'červená']];
+const des = (n: number) => n.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+const poradi = [...(statistika?.jamky ?? [])].sort((a, b) => b.nadPar - a.nadPar);
+const jamky = mapa.jamky.map((j) => {
+  const s = statistika?.jamky.find((x) => x.cislo === j.n);
+  const v = s?.vykony, celkem = v ? v.reduce((a, b) => a + b, 0) : 0;
+  // hole in one se počítá k eaglům a lepším, dvojité bogey a horší dohromady se škrtnutými jamkami
+  const dily = v && celkem ? [['Eagle a lépe', v[0] + v[1], 'eagle'], ['Birdie', v[2], 'birdie'], ['Par', v[3], 'par'], ['Bogey', v[4], 'bogey'], ['Double a hůř', v[5] + v[6] + v[7] + v[8], 'double']] as [string, number, string][] : [];
+  return { ...j, s, celkem, dily, obtiznost: s ? poradi.indexOf(s) + 1 : 0 };
+});
+const prevyseni = (n: number) => (Math.abs(n) < 2 ? 'po rovině' : n > 0 ? `${n} m do kopce` : `${-n} m z kopce`);
+const par = mapa.jamky.reduce((a, j) => a + j.par, 0);
+const celkem = (b: Barva) => mapa.jamky.reduce((a, j) => a + j.delky[b], 0);
+const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: mapa.jamky });
+---
+<section class="card box mapa-jamek" id="mapa-jamek" data-mapa={jamkyData}>
+  <h2>Mapa hřiště a plánky jamek</h2>
+  <p class="muted mj-uvod">Okruh {mapa.okruh}, 18 jamek, par {par}, ze žlutých {cislo(celkem('yellow'))} m, z červených {cislo(celkem('red'))} m. Vyberte jamku v mapě nebo číslem.</p>
+  <div class="mj-prehled">
+    <img class="mj-podklad" src={`${mapa.cesta}prehled.webp`} data-kresba={`${mapa.cesta}prehled.webp`} data-foto={`${mapa.cesta}prehled-foto.webp`} alt={`Mapa hřiště ${nazev}, okruh ${mapa.okruh}`} width="1830" height="1590" loading="lazy" decoding="async" />
+    <Fragment set:html={mapa.prehled} />
+    <button type="button" class="mj-prepnout" aria-pressed="false">Letecký snímek</button>
+  </div>
+  <div class="pismena mj-volba" role="group" aria-label="Jamka">
+    {mapa.jamky.map((j, i) => <button type="button" data-jamka={j.n} aria-pressed={String(i === 0)} aria-label={`Jamka ${j.n}`}>{j.n}</button>)}
+  </div>
+  {jamky.map((j, i) => (
+    <article class="mj-jamka" id={`jamka-${j.n}`} data-n={j.n} hidden={i > 0}>
+      <img class="mj-planek" src={`${mapa.cesta}${soubor(j.n)}.svg`} alt={`Plánek jamky ${j.n} se vzdálenostmi`} loading="lazy" decoding="async" />
+      <div class="mj-info">
+        <div class="mj-hlava"><h3>Jamka {j.n}</h3><span>par {j.par}</span><span>index {j.index}</span></div>
+        <button type="button" class="btn btn-lime mj-prelet" data-prelet={j.n}>▶ Přelet jamky ve 3D</button>
+        <ul class="mj-delky" aria-label="Délka z odpališť">
+          {BARVY.map(([b, popis]) => <li><i class={`mj-b-${b}`}></i><strong>{j.delky[b]} m</strong><span>{popis}</span></li>)}
+        </ul>
+        <dl class="mj-fakta">
+          <div><dt>Profil</dt><dd>{prevyseni(j.prevyseni)}</dd></div>
+          <div><dt>Green</dt><dd>{j.green[0]} × {j.green[1]} m</dd></div>
+          <div><dt>Bunkery</dt><dd>{j.bunkery || 'žádný'}</dd></div>
+          <div><dt>Voda ve hře</dt><dd>{j.voda ? 'ano' : 'ne'}</dd></div>
+        </dl>
+        {j.s && j.celkem > 0 && <div class="mj-stat">
+          <h4>Jak se hraje na našich turnajích</h4>
+          <p><strong>{des(j.s.prumer)}</strong> ran v průměru, <strong>{j.obtiznost}.</strong> nejtěžší z 18 jamek</p>
+          <div class="mj-pruh" aria-hidden="true">{j.dily.map(([, n, t]) => n > 0 && <i class={`mj-v-${t}`} style={`flex:${n}`}></i>)}</div>
+          <ul class="mj-vykony">{j.dily.map(([popis, n, t]) => <li><i class={`mj-v-${t}`}></i>{popis} <strong>{cislo(n)}</strong></li>)}</ul>
+        </div>}
+        <div class="mj-kroky">
+          <button type="button" data-krok="-1">← {j.n === 1 ? 18 : j.n - 1}. jamka</button>
+          <button type="button" data-krok="1">{j.n === 18 ? 1 : j.n + 1}. jamka →</button>
+        </div>
+      </div>
+    </article>
+  ))}
+  <p class="muted hr-pozn mj-legenda"><b class="mj-l-bila">150</b> metry do středu greenu · <b class="mj-l-zluta">215</b> ze žlutého odpaliště k bunkeru · <b class="mj-l-modra">103</b> ze žlutého odpaliště k vodě. Měřeno vzdušnou čarou z leteckého snímku, přesnost několik metrů. Délky jamek jsou podle skóre karty.</p>
+  <p class="muted hr-pozn">Podklady: letecký snímek a výšky terénu © <a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno), cesty, budovy a vodní plochy © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+  <dialog class="mj-okno" aria-label="3D přelet jamky">
+    <canvas></canvas>
+    <div class="mj-okno-hlava"><strong></strong><span></span></div>
+    <p class="mj-okno-stav" role="status"></p>
+    <button type="button" class="mj-zavrit" aria-label="Zavřít">×</button>
+    <div class="mj-ovladani">
+      <button type="button" data-akce="predchozi" aria-label="Předchozí jamka">⏮</button>
+      <button type="button" data-akce="hrat" aria-label="Pozastavit">⏸</button>
+      <button type="button" data-akce="dalsi" aria-label="Další jamka">⏭</button>
+      <input type="range" min="0" max="1000" value="0" aria-label="Průběh přeletu" />
+      <label><input type="checkbox" /> Přeletět i další jamky</label>
+    </div>
+    <p class="mj-okno-zdroj">© ČÚZK, © OpenStreetMap</p>
+  </dialog>
+</section>
+<script>
+  import type { JamkaMapy, Dlazdice } from '../lib/mapyJamek';
+  import type { Prelet } from '../lib/prelet';
+  document.querySelectorAll<HTMLElement>('.mapa-jamek').forEach((sekce) => {
+    const data = JSON.parse(sekce.dataset.mapa!) as { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[] };
+    const q = <T extends Element>(s: string) => sekce.querySelector<T>(s)!;
+    const panely = [...sekce.querySelectorAll<HTMLElement>('.mj-jamka')], cisla = [...sekce.querySelectorAll<HTMLButtonElement>('.mj-volba button')];
+    const odkazy = [...sekce.querySelectorAll<SVGAElement>('.mj-prehled a')];
+    let ted = 1;
+    const vyber = (n: number) => {
+      ted = n;
+      panely.forEach((p) => { p.hidden = Number(p.dataset.n) !== n; });
+      cisla.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.jamka) === n)));
+      odkazy.forEach((a) => a.classList.toggle('vybrana', Number(a.dataset.jamka) === n));
+    };
+    const dalsi = (n: number, krok: number) => ((n - 1 + krok + 18) % 18) + 1;
+    vyber(1);
+    cisla.forEach((b) => b.addEventListener('click', () => vyber(Number(b.dataset.jamka))));
+    odkazy.forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault(); vyber(Number(a.dataset.jamka));
+      q('.mj-volba').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }));
+    sekce.querySelectorAll<HTMLButtonElement>('[data-krok]').forEach((b) => b.addEventListener('click', () => {
+      vyber(dalsi(ted, Number(b.dataset.krok)));
+      panely[ted - 1].querySelector<HTMLElement>(`[data-krok="${b.dataset.krok}"]`)!.focus({ preventScroll: true });
+    }));
+    const zHash = () => { const m = location.hash.match(/^#jamka-(\d+)$/); if (m && data.jamky[Number(m[1]) - 1]) { vyber(Number(m[1])); panely[ted - 1].scrollIntoView(); } };
+    zHash(); addEventListener('hashchange', zHash);
+
+    const prepnout = q<HTMLButtonElement>('.mj-prepnout'), podklad = q<HTMLImageElement>('.mj-podklad');
+    prepnout.addEventListener('click', () => {
+      const foto = prepnout.getAttribute('aria-pressed') !== 'true';
+      prepnout.setAttribute('aria-pressed', String(foto)); podklad.src = foto ? podklad.dataset.foto! : podklad.dataset.kresba!;
+    });
+
+    // --- přelet
+    const okno = q<HTMLDialogElement>('.mj-okno'), stav = q<HTMLElement>('.mj-okno-stav'), titulek = q<HTMLElement>('.mj-okno-hlava strong'), vzdalenost = q<HTMLElement>('.mj-okno-hlava span');
+    const hrat = q<HTMLButtonElement>('[data-akce=hrat]'), posun = q<HTMLInputElement>('.mj-ovladani input[type=range]'), vsechny = q<HTMLInputElement>('.mj-ovladani input[type=checkbox]');
+    let prelet: Prelet | null = null, pokus = 0;
+    const spust = async (n: number) => {
+      const muj = ++pokus, j = data.jamky[n - 1];
+      vyber(n);
+      titulek.textContent = `Jamka ${n}`; vzdalenost.textContent = `par ${j.par}, ${j.delky.yellow} m ze žlutých`;
+      stav.textContent = 'Načítám terén a letecký snímek…';
+      try {
+        if (!prelet) {
+          const { Prelet: P } = await import('../lib/prelet');
+          if (muj !== pokus || !okno.open) return;
+          prelet ??= new P(q('.mj-okno canvas'), data);
+          prelet.zmena = ({ podil, zbyva, hraje }) => {
+            posun.value = String(Math.round(podil * 1000));
+            hrat.textContent = hraje ? '⏸' : '▶'; hrat.setAttribute('aria-label', hraje ? 'Pozastavit' : 'Přehrát');
+            vzdalenost.textContent = zbyva > 15 ? `do jamky ${zbyva} m` : 'green';
+          };
+          prelet.konec = () => { if (vsechny.checked) spust(dalsi(ted, 1)); };
+        }
+        await prelet.jamka(n, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (muj === pokus) stav.textContent = '';
+      } catch (e) {
+        console.error(e);
+        if (muj === pokus) stav.textContent = 'Přelet se nepodařilo spustit. Prohlížeč možná nepodporuje 3D grafiku (WebGL), nebo vypadlo připojení.';
+      }
+    };
+    sekce.querySelectorAll<HTMLButtonElement>('[data-prelet]').forEach((b) => b.addEventListener('click', () => {
+      okno.showModal(); document.documentElement.style.overflow = 'hidden'; spust(Number(b.dataset.prelet));
+    }));
+    hrat.addEventListener('click', () => prelet?.prepni());
+    posun.addEventListener('input', () => prelet?.na(Number(posun.value) / 1000));
+    q('[data-akce=predchozi]').addEventListener('click', () => spust(dalsi(ted, -1)));
+    q('[data-akce=dalsi]').addEventListener('click', () => spust(dalsi(ted, 1)));
+    q('.mj-zavrit').addEventListener('click', () => okno.close());
+    okno.addEventListener('close', () => { pokus++; prelet?.zrus(); prelet = null; document.documentElement.style.overflow = ''; });
+  });
+</script>

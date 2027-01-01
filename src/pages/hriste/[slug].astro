@@ -7,9 +7,11 @@ import Pocasi from '../../components/Pocasi.astro';
 import Mapa from '../../components/Mapa.astro';
 import TurnajCard from '../../components/TurnajCard.astro';
 import HristeStatistika from '../../components/HristeStatistika.astro';
+import MapaJamek from '../../components/MapaJamek.astro';
 import HristeLogo from '../../components/HristeLogo.astro';
 import { data, dnes, datumKratke, nazevTurnaje, type Hriste } from '../../lib/db';
 import { statistikyHrist, type StatistikaHriste } from '../../lib/statistikaHriste';
+import { mapaJamek } from '../../lib/mapyJamek';
 import { IKONY, vlajka, rozdel, telHref, webText, webHref } from '../../lib/ikony';
 export async function getStaticPaths() {
   const { hriste, vysledky, hraci } = await data();
@@ -28,6 +30,7 @@ const prvniMinule = new Set(minule.filter((t) => konec(t) < today).slice(0, NA_S
 const skupiny = [...new Map(minule.flatMap((t) => t.toury).sort((a, b) => a.SEQ - b.SEQ).map((x) => [x.skupina, x])).keys()];
 const roky = [...new Set(minule.map((t) => t.DATUM_OD.slice(0, 4)))]; // od nejnovějšího
 const tvarJamek = (n: number) => (n === 1 ? 'jamka' : n >= 2 && n <= 4 ? 'jamky' : 'jamek');
+const mapa = mapaJamek(h.HRISTE_ID);
 const maily = rozdel(h.RECEPCE_EMAIL);
 const telefony = rozdel(h.RECEPCE_TEL, true);
 const www = h.WWW?.trim() || null;
@@ -50,6 +53,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   <div class="wrap detail">
     <main>
       {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
+      {mapa && <MapaJamek mapa={mapa} nazev={h.NAZEV} statistika={statistika.okruhy.find((o) => o.nazev === mapa.okruh)} />}
       {vse.length > 0 && <HristeStatistika s={statistika} odehrane={vse.filter((t) => konec(t) < today).length} budouci={vse.filter((t) => konec(t) >= today).length} />}
       <Galerie fotky={h.galerie} nazev={h.NAZEV} />
       {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}

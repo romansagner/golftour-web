@@ -37,7 +37,7 @@ npm run build          # výsledný web ve složce dist/
 | `/redakce/` | neveřejná redakce: články, slider, tour a turnaje (heslo) |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 10 řádcích |
 | `/odznaky/` | odznaky hráčů: za co se získávají a hranice úrovní (`ccgt_ODZNAK`); odznak na stránce hráče vede na `#{klic}` |
-| `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím |
+| `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím; Kácov má navíc mapu a plánky jamek s 3D přeletem |
 
 Fotky hráčů (stránka hráče, vítězové turnajů, tour a soutěží) se berou z tabulky `ccgt_HRAC`: `HRAC_FOTO` je název souboru v `public/img/hrac/` (např. `5602-sagner-roman.jpg`), hráč se hledá podle `HRAC_GOLFER_ID`. Hráč s `default.jpg` nebo bez řádku v tabulce má u vítězů `default.jpg`, na stránce hráče se fotka vynechá. Vítěz se k hráči přiřazuje podle `TOUR_VITEZ_GOLFER_ID`, `TURNAJ_VITEZ_GOLFER_ID` a `SOUTEZ_VITEZ_GOLFER_ID`, bez vyplněného ID podle jména. Dokud tabulka neexistuje nebo je prázdná, hledá se soubor podle názvu `{GOLFER_ID}-{jmeno}.jpg`. Číslo turnaje v záhlaví (`#148`) je `ccgt_TURNAJ_TOUR.TURNAJ_TOUR_GLOBAL_SEQ` hlavní tour.
 
@@ -92,6 +92,8 @@ Statistiky turnajů na stránce tour (tabulka pod mapou) počítá `src/lib/stat
 Tlačítko „Zapojit se“ pro hráče (`src/components/Zapojit.astro`) je u každého turnaje, který ještě neproběhl. Nabízí ČGF server (jen s vyplněným `TURNAJ_CGF_LINK`) a mail; texty, e-mail a předmět mailu jsou v `src/data/zapojeni.json`. Po skončení turnaje zmizí samo. Box Cena na detailu turnaje ukazuje jen `TURNAJ_PRICE_KREDIT` („Poplatek za turnaj“).
 
 Měření návštěvnosti: Cloudflare Web Analytics, bez cookies a bez cookie lišty. Token je v `src/data/mereni.json` (Cloudflare → Web Analytics → Manage site), prázdný = měření vypnuté. Token je pro doménu `golftour.cz` (platí i pro www), na adrese workers.dev se neměří. Až bude doména vedená v Cloudflare, musí být v Manage site zvoleno „Enable with JS Snippet installation“, jinak by Cloudflare vložil kód podruhé. `/redakce/` se neměří. Se zapnutím měření se spouští `db/68_ochrana_udaju_mereni.sql` (věta o měření v článku Ochrana osobních údajů).
+
+Mapy jamek (`src/components/MapaJamek.astro`, zatím Panorama Kácov, okruh River & Meadows): mapa všech jamek, plánky ve stylu birdie booku, statistika jamky z našich turnajů a 3D přelet. Které hřiště mapu má, určuje `MAPY` v `src/lib/mapyJamek.ts` (klíč = `HRISTE_ID`; `okruh` musí mít stejný název jako ve statistikách hřiště). Údaje o jamkách jsou v `src/data/mapy/`, obrázky a terén v `public/img/hriste/mapa/{hřiště}/{okruh}/`: `prehled.webp` a `prehled-foto.webp` (podklad mapy), `jamka-NN.svg` (plánek), `jamka-NN.webp` a `.bin` (letecký snímek a výšky po 2 m, Int16 = (výška − 300) × 100), `okoli.*` (široké okolí, budovy a voda) a `stromy.bin` (12 bajtů na strom: poloha, výška, poloměr koruny, barva). Vše je vygenerované, needituje se ručně. Přelet (`src/lib/prelet.ts`, knihovna three) se stahuje až po kliknutí. Na jamku vede adresa `#jamka-7`. Zdroj musí zůstat uvedený: ČÚZK (CC BY 4.0) a OpenStreetMap (ODbL).
 
 Počasí se načítá živě z Open-Meteo podle GPS hřiště (zdroj se mění v `src/lib/pocasi.ts`). Pruh s počasím na homepage ukazuje 5 různých hřišť nejbližších turnajů; mapa je Google Maps podle GPS.
 
