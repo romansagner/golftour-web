@@ -1,11 +1,13 @@
-// Co je v poplatku za turnaj (Roman 2027-01-01): green fee, organizace a catering podle nastavení turnaje.
-// Catering se čte z řádku „catering: …“ v dalších informacích turnaje (TURNAJ_OTHER); bez něj (zájezdy, Legendy, finále) se seznam neukazuje.
-const velke = (s: string) => s.charAt(0).toLocaleUpperCase('cs') + s.slice(1);
+// Co je v ceně turnaje: green fee, organizace a služby podle tour (src/data/sluzby.json, podle tabulky Romana z 1. 1. 2027).
+// Tour, která v tabulce není (WORLD, Legendy a finále pod GOLF TOUR), seznam nemá. U turnaje ve více tour platí hlavní tour.
+import data from '../data/sluzby.json';
 
-export function vCene(other: string | null | undefined): string[] | null {
-  const catering = (other ?? '').replace(/<br\s*\/?>|<\/(?:li|p|div)>/gi, '\n').replace(/<[^>]*>/g, '').match(/^.*catering\s*:\s*(.+)$/im)?.[1];
-  if (!catering) return null;
-  // čárky v závorce položku nedělí: „na hřišti (káva, koláčky)“
-  const polozky = catering.split(/,(?![^(]*\))/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
-  return ['Green fee', 'Organizace turnaje', ...polozky.map(velke)];
+export const sluzby = data.sluzby as { nazev: string; /** název v seznamu u turnaje, když je v tabulce text místo ano */ vSeznamu?: string; tour: Record<string, true | string | undefined> }[];
+/** Skupina tour jako klíč tabulky: „BARCELÓ“ i „BARCELO“ -> BARCELO */
+export const klicTour = (skupina: string) => skupina.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+export function vCene(tour: { skupina: string; ROK: number }): string[] | null {
+  const k = klicTour(tour.skupina), jeho = tour.ROK === data.rok ? sluzby.filter((s) => s.tour[k]) : [];
+  if (!jeho.length) return null;
+  return [...data.vzdy, ...jeho.map((s) => (s.tour[k] === true ? s.nazev : `${s.vSeznamu ?? s.nazev}: ${s.tour[k]}`))];
 }
