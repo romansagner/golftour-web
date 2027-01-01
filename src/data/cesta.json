@@ -1,0 +1,13 @@
+{
+  "_popis": "Blok „Race to Penati“ na homepage a na stránkách hlavních tour dané sezóny (src/components/Cesta.astro). Ukáže se jen tour z roku „rok“, které jsou v „pocitaSe“. pocitaSe = kolik nejlepších turnajů se počítá do žebříčku (klíč = TOUR_GROUP). Počty turnajů a finalistů se berou z databáze. Pro novou sezónu změňte rok, finále, výhry a pocitaSe; podrobnosti musí souhlasit s článkem Propozice.",
+  "rok": 2027,
+  "stitek": "Hrajte s námi Golf Tour 2027",
+  "nadpis": "Race to Penati 2027",
+  "pocitaSe": { "MAXX": 3, "MASTERS": 5, "EPIC": 7, "BARCELO": 5 },
+  "finale": {
+    "termin": "20.–21. září 2027",
+    "misto": "slovenském resortu Penati",
+    "foto": "/img/hriste/gallery/Penati/penati-5.webp"
+  },
+  "vyhra": "Celkový vítěz získá pobyt v tureckém Beleku. Nejlepší hráči finále vyhrávají kredit na sezónu 2028."
+}
