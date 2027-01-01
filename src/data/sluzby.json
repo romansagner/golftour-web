@@ -10,7 +10,9 @@
     { "nazev": "Káva", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "OKTOBER": true } },
     { "nazev": "Oběd", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
     { "nazev": "Degustace vín", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true } },
-    { "nazev": "Další degustace", "vSeznamu": "Degustace", "tour": { "MAXX": "rum, portské", "MASTERS": "rum, portské", "EPIC": "rum, portské", "BARCELO": "rum, portské", "SUMMER": "rum, portské", "OKTOBER": "pivo" } }
+    { "nazev": "Degustace rumů Barceló", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
+    { "nazev": "Degustace portského", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true } },
+    { "nazev": "Degustace piva", "tour": { "OKTOBER": true } }
   ],
   "neni": "Bugina a vozík v ceně nejsou. Driving range je v ceně jen na některých hřištích."
 }

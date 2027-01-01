@@ -5,14 +5,14 @@ import { klicTour, sluzby, vCene } from '../lib/vCene';
 import obsah from '../data/sluzby.json';
 const { tours } = await data();
 const toury = tours.filter((t) => vCene(t)).sort((a, b) => a.SEQ - b.SEQ);
-const radky = [...obsah.vzdy.map((nazev) => ({ nazev, hodnota: (_: string): true | string | undefined => true })), ...sluzby.map((s) => ({ nazev: s.nazev, hodnota: (k: string) => s.tour[k] }))];
+const radky = [...obsah.vzdy.map((nazev) => ({ nazev, ma: (_: string): boolean | undefined => true })), ...sluzby.map((s) => ({ nazev: s.nazev, ma: (k: string) => s.tour[k] }))];
 ---
 {toury.length > 0 && <section class="sluzby" id="sluzby">
   <h2>Co je v ceně turnaje {obsah.rok}</h2>
   <div class="card sluzby-obal" tabindex="0" role="region" aria-label={`Služby v ceně turnaje podle tour ${obsah.rok}`}>
     <table>
       <thead><tr><th><span class="sr-only">Služba</span></th>{toury.map((t) => <th scope="col" style={`--c:${t.bg}`}><a href={t.url}>{t.kod}</a></th>)}</tr></thead>
-      <tbody>{radky.map((r) => <tr><th scope="row">{r.nazev}</th>{toury.map((t) => { const h = r.hodnota(klicTour(t.skupina)); return <td>{h === true ? <span class="sluzby-ano" role="img" aria-label="ano">✓</span> : h ?? <span class="sluzby-ne" role="img" aria-label="ne">–</span>}</td>; })}</tr>)}</tbody>
+      <tbody>{radky.map((r) => <tr><th scope="row">{r.nazev}</th>{toury.map((t) => <td>{r.ma(klicTour(t.skupina)) ? <span class="sluzby-ano" role="img" aria-label="ano">✓</span> : <span class="sluzby-ne" role="img" aria-label="ne">–</span>}</td>)}</tr>)}</tbody>
     </table>
   </div>
   <p class="muted">{obsah.neni}</p>
