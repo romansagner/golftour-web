@@ -2,45 +2,65 @@
 // Mapa všech jamek, plánky jamek jako birdie book a 3D přelet na stránce hřiště (data v src/lib/mapyJamek.ts).
 // Přelet (three.js) se stahuje až po kliknutí na „Přelet jamky“.
 import type { MapaHriste, Barva } from '../lib/mapyJamek';
-import { soubor } from '../lib/mapyJamek';
+import { devitkaJamky, oznaceni, soubor } from '../lib/mapyJamek';
 import type { Okruh } from '../lib/statistikaHriste';
-interface Props { mapa: MapaHriste; nazev: string; statistika?: Okruh; }
-const { mapa, nazev, statistika } = Astro.props;
+interface Props { mapa: MapaHriste; nazev: string; okruhy: Okruh[]; }
+const { mapa, nazev, okruhy } = Astro.props;
 const BARVY: [Barva, string][] = [['black', 'černá'], ['white', 'bílá'], ['yellow', 'žlutá'], ['blue', 'modrá'], ['red', 'červená']];
 const des = (n: number) => n.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cislo = (n: number) => n.toLocaleString('cs-CZ');
-const poradi = [...(statistika?.jamky ?? [])].sort((a, b) => b.nadPar - a.nadPar);
+const N = mapa.jamky.length;
+// statistika jamky ze všech okruhů, ve kterých se její devítka hraje
+const staty = new Map(mapa.jamky.map((j) => {
+  const d = devitkaJamky(mapa, j.n), vykony = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let ran = 0, celkem = 0;
+  for (const [okruh, prvni] of d.karty) {
+    const s = okruhy.find((o) => o.nazev === okruh)?.jamky.find((x) => x.cislo === prvni + j.n - d.od);
+    if (!s || s.par !== j.par) continue;
+    const karet = s.vykony.reduce((a, b) => a + b, 0);
+    s.vykony.forEach((x, i) => { vykony[i] += x; });
+    ran += s.prumer * karet; celkem += karet;
+  }
+  return [j.n, celkem ? { vykony, celkem, prumer: ran / celkem, nadPar: ran / celkem - j.par } : null] as const;
+}));
+const poradi = [...staty.values()].filter((s) => s !== null).sort((a, b) => b.nadPar - a.nadPar);
 const jamky = mapa.jamky.map((j) => {
-  const s = statistika?.jamky.find((x) => x.cislo === j.n);
-  const v = s?.vykony, celkem = v ? v.reduce((a, b) => a + b, 0) : 0;
+  const s = staty.get(j.n), v = s?.vykony;
   // hole in one se počítá k eaglům a lepším, dvojité bogey a horší dohromady se škrtnutými jamkami
-  const dily = v && celkem ? [['Eagle a lépe', v[0] + v[1], 'eagle'], ['Birdie', v[2], 'birdie'], ['Par', v[3], 'par'], ['Bogey', v[4], 'bogey'], ['Double a hůř', v[5] + v[6] + v[7] + v[8], 'double']] as [string, number, string][] : [];
-  return { ...j, s, celkem, dily, obtiznost: s ? poradi.indexOf(s) + 1 : 0 };
+  const dily = v ? [['Eagle a lépe', v[0] + v[1], 'eagle'], ['Birdie', v[2], 'birdie'], ['Par', v[3], 'par'], ['Bogey', v[4], 'bogey'], ['Double a hůř', v[5] + v[6] + v[7] + v[8], 'double']] as [string, number, string][] : [];
+  return { ...j, s, dily, oznaceni: oznaceni(mapa, j.n), devitka: devitkaJamky(mapa, j.n).nazev, resort: !!devitkaJamky(mapa, j.n).znacka, obtiznost: s ? poradi.indexOf(s) + 1 : 0 };
+});
+const devitky = mapa.devitky.map((d) => {
+  const js = jamky.filter((j) => j.devitka === d.nazev), soucet = (b: 'yellow' | 'red') => js.reduce((a, j) => a + j.delky[b], 0);
+  return { ...d, jamky: js, par: js.reduce((a, j) => a + j.par, 0), zlute: soucet('yellow'), cervene: soucet('red') };
 });
 const prevyseni = (n: number) => (Math.abs(n) < 2 ? 'po rovině' : n > 0 ? `${n} m do kopce` : `${-n} m z kopce`);
-const par = mapa.jamky.reduce((a, j) => a + j.par, 0);
-const celkem = (b: Barva) => mapa.jamky.reduce((a, j) => a + j.delky[b], 0);
-const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: mapa.jamky });
+const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: mapa.jamky, oznaceni: jamky.map((j) => j.oznaceni) });
 ---
 <section class="card box mapa-jamek" id="mapa-jamek" data-mapa={jamkyData}>
   <h2>Mapa hřiště a plánky jamek</h2>
-  <p class="muted mj-uvod">Okruh {mapa.okruh}, 18 jamek, par {par}, ze žlutých {cislo(celkem('yellow'))} m, z červených {cislo(celkem('red'))} m. Vyberte jamku v mapě nebo číslem.</p>
-  <div class="mj-prehled">
-    <img class="mj-podklad" src={`${mapa.cesta}prehled.webp`} data-kresba={`${mapa.cesta}prehled.webp`} data-foto={`${mapa.cesta}prehled-foto.webp`} alt={`Mapa hřiště ${nazev}, okruh ${mapa.okruh}`} width="1830" height="1590" loading="lazy" decoding="async" />
+  <p class="muted mj-uvod">{N} jamek{devitky.some((d) => d.znacka) && <> ve {devitky.length} devítkách</>}. Vyberte jamku v mapě nebo číslem.</p>
+  <div class="mj-prehled" style={`--mj:${mapa.sirka / 2240}`}>
+    <img class="mj-podklad" src={`${mapa.cesta}prehled.webp`} data-kresba={`${mapa.cesta}prehled.webp`} data-foto={`${mapa.cesta}prehled-foto.webp`} alt={`Mapa hřiště ${nazev}`} width={mapa.sirka} height={mapa.vyska} loading="lazy" decoding="async" />
     <Fragment set:html={mapa.prehled} />
     <button type="button" class="mj-prepnout" aria-pressed="false">Letecký snímek</button>
   </div>
-  <div class="pismena mj-volba" role="group" aria-label="Jamka">
-    {mapa.jamky.map((j, i) => <button type="button" data-jamka={j.n} aria-pressed={String(i === 0)} aria-label={`Jamka ${j.n}`}>{j.n}</button>)}
+  <div class="mj-volba">
+    {devitky.map((d) => <div class="mj-devitka">
+      <h3>{d.nazev} <span class="muted">par {d.par}, žlutá {cislo(d.zlute)} m, červená {cislo(d.cervene)} m</span></h3>
+      <div class="pismena" role="group" aria-label={`Jamky ${d.nazev}`}>
+        {d.jamky.map((j) => <button type="button" data-jamka={j.n} aria-pressed={String(j.n === 1)} aria-label={`Jamka ${j.oznaceni}`}>{j.oznaceni}</button>)}
+      </div>
+    </div>)}
   </div>
   {jamky.map((j, i) => (
-    <article class="mj-jamka" id={`jamka-${j.n}`} data-n={j.n} hidden={i > 0}>
-      <img class="mj-planek" src={`${mapa.cesta}${soubor(j.n)}.svg`} alt={`Plánek jamky ${j.n} se vzdálenostmi`} loading="lazy" decoding="async" />
+    <article class="mj-jamka" id={`jamka-${j.oznaceni.toLowerCase()}`} data-n={j.n} hidden={i > 0}>
+      <img class="mj-planek" src={`${mapa.cesta}${soubor(j.n)}.svg`} alt={`Plánek jamky ${j.oznaceni} se vzdálenostmi`} loading="lazy" decoding="async" />
       <div class="mj-info">
-        <div class="mj-hlava"><h3>Jamka {j.n}</h3><span>par {j.par}</span><span>index {j.index}</span></div>
+        <div class="mj-hlava"><h3>Jamka {j.oznaceni}</h3>{j.resort && <span>{j.devitka}</span>}<span>par {j.par}</span><span>index {j.index}{j.index2 && ` nebo ${j.index2}`}</span></div>
         <button type="button" class="btn btn-lime mj-prelet" data-prelet={j.n}>▶ Přelet jamky ve 3D</button>
         <ul class="mj-delky" aria-label="Délka z odpališť">
-          {BARVY.map(([b, popis]) => <li><i class={`mj-b-${b}`}></i><strong>{j.delky[b]} m</strong><span>{popis}</span></li>)}
+          {BARVY.filter(([b]) => j.delky[b]).map(([b, popis]) => <li><i class={`mj-b-${b}`}></i><strong>{j.delky[b]} m</strong><span>{popis}</span></li>)}
         </ul>
         <dl class="mj-fakta">
           <div><dt>Profil</dt><dd>{prevyseni(j.prevyseni)}</dd></div>
@@ -48,20 +68,20 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
           <div><dt>Bunkery</dt><dd>{j.bunkery || 'žádný'}</dd></div>
           <div><dt>Voda ve hře</dt><dd>{j.voda ? 'ano' : 'ne'}</dd></div>
         </dl>
-        {j.s && j.celkem > 0 && <div class="mj-stat">
+        {j.s && <div class="mj-stat">
           <h4>Jak se hraje na našich turnajích</h4>
-          <p><strong>{des(j.s.prumer)}</strong> ran v průměru, <strong>{j.obtiznost}.</strong> nejtěžší z 18 jamek</p>
+          <p><strong>{des(j.s.prumer)}</strong> ran v průměru, <strong>{j.obtiznost}.</strong> nejtěžší z {N} jamek</p>
           <div class="mj-pruh" aria-hidden="true">{j.dily.map(([, n, t]) => n > 0 && <i class={`mj-v-${t}`} style={`flex:${n}`}></i>)}</div>
           <ul class="mj-vykony">{j.dily.map(([popis, n, t]) => <li><i class={`mj-v-${t}`}></i>{popis} <strong>{cislo(n)}</strong></li>)}</ul>
         </div>}
         <div class="mj-kroky">
-          <button type="button" data-krok="-1">← {j.n === 1 ? 18 : j.n - 1}. jamka</button>
-          <button type="button" data-krok="1">{j.n === 18 ? 1 : j.n + 1}. jamka →</button>
+          <button type="button" data-krok="-1">← Jamka {jamky[(i + N - 1) % N].oznaceni}</button>
+          <button type="button" data-krok="1">Jamka {jamky[(i + 1) % N].oznaceni} →</button>
         </div>
       </div>
     </article>
   ))}
-  <p class="muted hr-pozn mj-legenda"><b class="mj-l-bila">150</b> metry do středu greenu · <b class="mj-l-zluta">215</b> ze žlutého odpaliště k bunkeru · <b class="mj-l-modra">103</b> ze žlutého odpaliště k vodě. Měřeno vzdušnou čarou z leteckého snímku, přesnost několik metrů. Délky jamek jsou podle skóre karty.</p>
+  <p class="muted hr-pozn mj-legenda"><b class="mj-l-bila">150</b> metry do středu greenu · <b class="mj-l-zluta">215</b> ze žlutého odpaliště k bunkeru · <b class="mj-l-modra">103</b> ze žlutého odpaliště k vodě. Měřeno vzdušnou čarou z leteckého snímku, přesnost několik metrů. Délky jamek jsou podle skóre karty.{jamky.some((j) => j.index2) && ' Dva indexy má jamka, jejíž devítka se hraje jako první i jako druhá: první platí, když se hraje jako první.'}</p>
   <p class="muted hr-pozn">Podklady: letecký snímek a výšky terénu © <a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno), cesty, budovy a vodní plochy © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
   <dialog class="mj-okno" aria-label="3D přelet jamky">
     <canvas></canvas>
@@ -82,7 +102,7 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
   import type { JamkaMapy, Dlazdice } from '../lib/mapyJamek';
   import type { Prelet } from '../lib/prelet';
   document.querySelectorAll<HTMLElement>('.mapa-jamek').forEach((sekce) => {
-    const data = JSON.parse(sekce.dataset.mapa!) as { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[] };
+    const data = JSON.parse(sekce.dataset.mapa!) as { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[]; oznaceni: string[] };
     const q = <T extends Element>(s: string) => sekce.querySelector<T>(s)!;
     const panely = [...sekce.querySelectorAll<HTMLElement>('.mj-jamka')], cisla = [...sekce.querySelectorAll<HTMLButtonElement>('.mj-volba button')];
     const odkazy = [...sekce.querySelectorAll<SVGAElement>('.mj-prehled a')];
@@ -93,7 +113,7 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
       cisla.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.jamka) === n)));
       odkazy.forEach((a) => a.classList.toggle('vybrana', Number(a.dataset.jamka) === n));
     };
-    const dalsi = (n: number, krok: number) => ((n - 1 + krok + 18) % 18) + 1;
+    const dalsi = (n: number, krok: number) => ((n - 1 + krok + data.jamky.length) % data.jamky.length) + 1;
     vyber(1);
     cisla.forEach((b) => b.addEventListener('click', () => vyber(Number(b.dataset.jamka))));
     odkazy.forEach((a) => a.addEventListener('click', (e) => {
@@ -104,7 +124,7 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
       vyber(dalsi(ted, Number(b.dataset.krok)));
       panely[ted - 1].querySelector<HTMLElement>(`[data-krok="${b.dataset.krok}"]`)!.focus({ preventScroll: true });
     }));
-    const zHash = () => { const m = location.hash.match(/^#jamka-(\d+)$/); if (m && data.jamky[Number(m[1]) - 1]) { vyber(Number(m[1])); panely[ted - 1].scrollIntoView(); } };
+    const zHash = () => { const n = panely.findIndex((p) => `#${p.id}` === location.hash) + 1; if (n) { vyber(n); panely[ted - 1].scrollIntoView(); } };
     zHash(); addEventListener('hashchange', zHash);
 
     const prepnout = q<HTMLButtonElement>('.mj-prepnout'), podklad = q<HTMLImageElement>('.mj-podklad');
@@ -120,7 +140,7 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
     const spust = async (n: number) => {
       const muj = ++pokus, j = data.jamky[n - 1];
       vyber(n);
-      titulek.textContent = `Jamka ${n}`; vzdalenost.textContent = `par ${j.par}, ${j.delky.yellow} m ze žlutých`;
+      titulek.textContent = `Jamka ${data.oznaceni[n - 1]}`; vzdalenost.textContent = `par ${j.par}, ${j.delky.yellow} m ze žlutých`;
       stav.textContent = 'Načítám terén a letecký snímek…';
       try {
         if (!prelet) {
