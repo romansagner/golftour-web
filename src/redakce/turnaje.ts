@@ -89,6 +89,7 @@ const BLOKY: Blok[] = [
     { k: 'PRICE_KREDIT', n: 'Poplatek za turnaj (Kč)', typ: 'cislo' },
     { k: 'PRICE_START', n: 'Cena od (Kč)', typ: 'cislo', tip: 'Ukáže se nahoře na stránce, jen když je vyplněná i plná cena.' },
     { k: 'PRICE_FULL', n: 'Plná cena (Kč)', typ: 'cislo', tip: 'Ukazuje se v kalendáři a na kartě turnaje. 0 = neukáže se.' },
+    { k: 'PARTNER_NABIDKA', n: 'Nabízet partnerům', typ: 'stav', siroke: true, tip: 'Turnaj je v roletě „Jednotlivé turnaje“ v registraci partnera.' },
   ] },
   { nadpis: 'Program a propozice', tip: 'Každý řádek je na webu jedna odrážka.', pole: [
     { k: 'PROGRAM', n: 'Program', typ: 'radky', siroke: true },
@@ -203,7 +204,7 @@ async function seznam() {
 }
 $('turnaje-rok').onchange = async () => { try { await nactiRok(); kresliSeznam(); } catch (e) { zprava(text(e), 'chyba'); } };
 $('turnaje-hledat').oninput = $('turnaje-tour').onchange = $('turnaje-stav-filtr').onchange = () => { if (nabidky) kresliSeznam(); };
-$('turnaje-novy').onclick = () => { if (nabidky) otevri({ ID: null, FLAG: 'Y', TOUR_ID: $<HTMLSelectElement>('turnaje-tour').value || null, KOEFICIENT: 1 }, []); };
+$('turnaje-novy').onclick = () => { if (nabidky) otevri({ ID: null, FLAG: 'Y', TOUR_ID: $<HTMLSelectElement>('turnaje-tour').value || null, KOEFICIENT: 1, PARTNER_NABIDKA: 'Y' }, []); };
 pridejSekci('turnaje', {
   otevri: () => void seznam(), smiOdejit: okno.smiOdejit, neulozeno: okno.neulozeno, web: ['/kalendar/', 'Kalendář na webu'],
   zavri: () => { okno.zavri(); $('turnaje-seznam').hidden = true; },

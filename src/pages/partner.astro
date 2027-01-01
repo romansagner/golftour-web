@@ -27,9 +27,9 @@ const cisla: Cislo[] = [
   [`turnajů v kalendáři ${rokSezony}`, turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony).length],
   ...celkem.filter(([p]) => ['sezón', 'odehraných turnajů', 'hráčů'].includes(p)).map(([p, n]): Cislo => [`${p} od roku ${rokOd}`, n]),
 ];
-// turnaje, které si partner může v registraci vybrat jednotlivě: bez zájezdů WORLD a Turnaje vítězů, finále zůstává (Roman 2027-01-01)
-const nabidkaTurnaju = turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony && (t.DATUM_DO ?? t.DATUM_OD) >= dnes()
-  && !t.toury.some((x) => x.kod.trim().toUpperCase() === 'WORLD') && !/turnaj-vitezu/.test(slugify(t.NAZEV)));
+// turnaje, které si partner může v registraci vybrat jednotlivě: TURNAJ_PARTNER_NABIDKA (přepínač v redakci), do spuštění db/72 bez zájezdů WORLD a Turnaje vítězů
+const nabizet = (t: (typeof turnaje)[number]) => (t.PARTNER_NABIDKA ? t.PARTNER_NABIDKA === 'Y' : !t.toury.some((x) => x.kod.trim().toUpperCase() === 'WORLD') && !/turnaj-vitezu/.test(slugify(t.NAZEV)));
+const nabidkaTurnaju = turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony && (t.DATUM_DO ?? t.DATUM_OD) >= dnes() && nabizet(t));
 // barvy rámečků typů partnerství, v pořadí typů
 const BARVY = ['#D6007A', '#FF6600', '#DEA900', '#6BB500', '#0A4FB3', '#7030A0'];
 const skupiny = [

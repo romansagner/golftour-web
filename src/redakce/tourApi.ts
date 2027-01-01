@@ -16,7 +16,7 @@ const TURNAJ: Popis = {
   tabulka: 'ccgt_TURNAJ', prefix: 'TURNAJ_', povinne: ['FLAG', 'NAZEV', 'TOUR_ID', 'DATUM_OD'],
   pole: {
     FLAG: 'Stav', NAZEV: 'Název', TOUR_ID: 'Hlavní tour', HRISTE_ID: 'Hřiště', DATUM_OD: 'Datum', DATUM_DO: 'Konec', CAS: 'Čas', CGF_ID: 'Číslo turnaje na ČGF', CGF_LINK: 'Odkaz na ČGF',
-    PRICE_KREDIT: 'Poplatek za turnaj', PRICE_START: 'Cena od', PRICE_FULL: 'Plná cena', INTRO_POPIS: 'Krátký popis', POPIS: 'Popis', PROGRAM: 'Program', PROPOZICE: 'Propozice', OTHER: 'Další informace',
+    PRICE_KREDIT: 'Poplatek za turnaj', PRICE_START: 'Cena od', PRICE_FULL: 'Plná cena', PARTNER_NABIDKA: 'Nabídka pro partnery', INTRO_POPIS: 'Krátký popis', POPIS: 'Popis', PROGRAM: 'Program', PROPOZICE: 'Propozice', OTHER: 'Další informace',
     STARTOVKA_FILE: 'Startovka', STARTOVKA_IMG: 'Obrázek startovky', OBED_TXT: 'Menu', OBED_IMG: 'Obrázek menu', INFOGRAFIKA: 'Infografika', GALLERY_ID: 'Fotogalerie',
     VITEZ: 'Vítěz', VITEZ_GOLFER_ID: 'Číslo hráče', VITEZ_BODY: 'Body vítěze', HOUSKY: 'Housky', KOLACKY: 'Koláčky', LEVEL: 'Body pro vítěze', KOEFICIENT: 'Koeficient',
   },
