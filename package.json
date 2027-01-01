@@ -23,6 +23,7 @@
     "@tiptap/starter-kit": "^3.35.3",
     "astro": "^7.5.1",
     "leaflet": "^1.9.4",
-    "mysql2": "^3.26.6"
+    "mysql2": "^3.26.6",
+    "three": "^0.188.0"
   }
 }

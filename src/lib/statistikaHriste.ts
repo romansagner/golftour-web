@@ -9,8 +9,8 @@ import { celeKolo, pocty, VYKONY } from './vykony';
 export interface Drzitel { jmeno: string; url: string | null; turnaj: Turnaj; }
 /** Rekord a všichni, kdo ho drží, od nejstaršího (kdo ho zahrál první). */
 export interface Rekord { nazev: string; hodnota: number; jednotka: string; drzitele: Drzitel[]; }
-/** Průměr na jamce; nadPar = průměr rozdílu proti paru. Škrtnuté jamky se nepočítají. */
-export interface Jamka { cislo: number; par: number; prumer: number; nadPar: number; }
+/** Průměr na jamce; nadPar = průměr rozdílu proti paru. Škrtnuté jamky se nepočítají (jen ve vykony). */
+export interface Jamka { cislo: number; par: number; prumer: number; nadPar: number; /** kolikrát padl který výkon, podle VYKONY */ vykony: number[]; }
 export interface Okruh { nazev: string; karet: number; jamky: Jamka[]; nejtezsi: Jamka | null; nejlehci: Jamka | null; rekordy: Rekord[];
   /** podklad průměrů po turnajích (klíč TURNAJ_ID): součet rozdílů proti paru a počet odehraných jamek č. 1–18 */
   poTurnajich: Map<number, { nadPar: number[]; kol: number[] }>; }
@@ -107,7 +107,7 @@ export function statistikyHrist(hriste: Hriste[], { vysledky, hraci }: Vstup): M
       const jamky = Array.from({ length: 18 }, (_, j): Jamka | null => {
         const x = s.filter((z) => z.karta.rany[j]);
         if (!x.length) return null;
-        return { cislo: j + 1, par: nejcastejsi(x.map((z) => z.karta.par[j]!)), prumer: soucet(x.map((z) => z.karta.rany[j])) / x.length, nadPar: soucet(x.map((z) => z.karta.rany[j]! - z.karta.par[j]!)) / x.length };
+        return { cislo: j + 1, par: nejcastejsi(x.map((z) => z.karta.par[j]!)), prumer: soucet(x.map((z) => z.karta.rany[j])) / x.length, nadPar: soucet(x.map((z) => z.karta.rany[j]! - z.karta.par[j]!)) / x.length, vykony: s.map((z) => pocty([z.karta.par[j]], [z.karta.rany[j]])).reduce((a, b) => a.map((v, i) => v + b[i])) };
       }).filter((x) => x != null);
       const poradi = [...jamky].sort((a, b) => b.nadPar - a.nadPar);
       const poTurnajich: Okruh['poTurnajich'] = new Map();
