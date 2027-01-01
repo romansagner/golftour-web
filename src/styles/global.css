@@ -1409,3 +1409,8 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
   .tour-kal-row:has(.cena-t) :is(.kal-datum,.kal-logo){grid-row:1/3}
   .tour-kal-row:has(.cena-t):has(.zapojit) :is(.kal-nazev,.zapojit){grid-column:3;justify-self:end;margin:0 4px 0 0}
 }
+/* detail turnaje: co je v poplatku */
+.v-cene h3{font-size:16px;margin:0 0 8px}
+.v-cene ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+.v-cene li{position:relative;padding-left:24px}
+.v-cene li::before{content:'✓';position:absolute;left:0;font-weight:700;color:var(--green)}
