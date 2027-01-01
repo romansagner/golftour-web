@@ -1291,6 +1291,8 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .mj-volba{display:grid;gap:14px;margin-top:4px;scroll-margin-top:110px}.mj-volba button{flex:1 1 0;min-width:0;padding-inline:0}
 .mj-volba h3{font-size:18px;margin:0 0 8px}.mj-volba h3 span{margin-left:6px;font:500 13px Inter,sans-serif;margin-top:2px}.mj-volba .pismena{margin:0;gap:5px;flex-wrap:nowrap}
 .mj-volba button[aria-pressed=true],.mj-volba button[aria-pressed=true]:hover{background:crimson;border-color:crimson}
+.mj-devitka{min-width:0}
+@media (max-width:480px){.mj-volba button{font-size:13px;letter-spacing:-.02em}.mj-volba .pismena{gap:4px}}
 .mj-jamka{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:28px;align-items:start;scroll-margin-top:120px}
 .mj-jamka[hidden]{display:none}
 .mj-planek{height:640px;width:auto;max-width:100%;border-radius:14px;object-fit:contain}

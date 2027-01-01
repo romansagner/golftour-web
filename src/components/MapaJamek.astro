@@ -91,7 +91,11 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
     </article>
   ))}
   <p class="muted hr-pozn mj-legenda"><b class="mj-l-bila">150</b> metry do středu greenu · <b class="mj-l-zluta">215</b> {odkud} odpaliště k bunkeru · <b class="mj-l-modra">103</b> {odkud} odpaliště k vodě. Měřeno vzdušnou čarou z leteckého snímku, přesnost několik metrů. Délky jamek jsou podle skóre karty.{jamky.some((j) => j.index2) && ' Dva indexy má jamka, jejíž devítka se hraje jako první i jako druhá: první platí, když se hraje jako první.'}</p>
-  <p class="muted hr-pozn">Podklady: letecký snímek a výšky terénu © <a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno), cesty, budovy a vodní plochy © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+  <p class="muted hr-pozn">Podklady: {mapa.zdroj === 'sk'
+    ? <>letecký snímek © GKÚ Bratislava, NLC (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno), výšky terénu <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (přibližné, výšky stromů jsou odhad)</>
+    : mapa.zdroj === 'at'
+      ? <>letecký snímek © <a href="https://basemap.at/" target="_blank" rel="noopener">basemap.at</a>, výšky terénu © <a href="https://data.bev.gv.at/" target="_blank" rel="noopener">BEV</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno)</>
+      : <>letecký snímek a výšky terénu © <a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno)</>}, cesty, budovy a vodní plochy © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
   <dialog class="mj-okno" aria-label="3D přelet jamky">
     <canvas></canvas>
     <div class="mj-okno-hlava"><strong></strong><span></span></div>
@@ -104,7 +108,7 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
       <input type="range" min="0" max="1000" value="0" aria-label="Průběh přeletu" />
       <label><input type="checkbox" /> Přeletět i další jamky</label>
     </div>
-    <p class="mj-okno-zdroj">© ČÚZK, © OpenStreetMap</p>
+    <p class="mj-okno-zdroj">© {mapa.zdroj === 'sk' ? 'GKÚ, NLC, Terrain Tiles' : mapa.zdroj === 'at' ? 'basemap.at, BEV' : 'ČÚZK'}, © OpenStreetMap</p>
   </dialog>
 </section>
 <script>
