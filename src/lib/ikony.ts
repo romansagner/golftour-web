@@ -48,6 +48,8 @@ export const IKONY = {
   klub: svg('<path d="M3 21h18M5 21v-9l7-5 7 5v9M10 21v-5h4v5"/><path d="M12 7V2l4 1.5L12 5"/>'),
   ruce: svg('<path d="M2 6l4-1 5 1.5M22 6l-4-1-4.5 1-5 4.2a1.6 1.6 0 0 0 2.2 2.3L13 11l6 5.2"/><path d="M2 15l3 .5 5.4 4.3a2 2 0 0 0 2.6-.1l5.8-3.6L22 15"/>'),
   historie: svg('<path d="M3.5 9A9 9 0 1 1 3 12.5"/><path d="M3 4v5h5M12 7.5V12l3 2"/>'),
+  // koruna (Síň slávy)
+  koruna: svg('<path d="M3 7.5l4.5 4L12 4.5l4.5 7 4.5-4-1.7 8.5H4.7z"/><path d="M4.7 20h14.6"/>'),
   stupne: svg('<path d="M9 21V8h6v13M9 13H3v8h18v-5h-6"/><path d="M12 2v2.5"/>'),
   fotak: svg('<path d="M4 7h3.5L9 4.5h6L16.5 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>'),
   listina: svg('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11h.01M11.5 11H16M8 16h.01M11.5 16H16"/>'),

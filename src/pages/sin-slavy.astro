@@ -1,0 +1,151 @@
+---
+// Síň slávy: vítězové tour (TOUR_VITEZ), turnajů (TURNAJ_VITEZ, jinak ABS_VITEZ ze skóre karty) a vložených soutěží
+// (Longest Drive a Nearest to Pin ze skóre karet). Všechny řádky jsou v HTML, filtruje a stránkuje prohlížeč.
+import HeroSlides from '../components/HeroSlides.astro';
+import Base from '../layouts/Base.astro';
+import { data, datumKratke, nazevTurnaje, type Tour, type Turnaj, type Vitez } from '../lib/db';
+import { IKONY } from '../lib/ikony';
+import { nazevHriste } from '../lib/nazevTurnaje';
+import { tvarBody } from '../lib/nazvy';
+const NA_STRANKU = 20;
+const { tours, turnaje } = await data();
+
+interface Radek { vitez: Pick<Vitez, 'jmeno' | 'foto' | 'url'>; co: string; detail?: string | null; nazev: string; url: string; toury: Tour[];
+  hriste: { nazev: string; url: string } | null; kde?: string; kdy: string; rok: number; }
+const tvar = (n: number, a: string, b: string, c: string) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
+// "EPIC Golf Tour 2026 (Panorama Kácov (RM) / 15.9.2026)" -> "EPIC Golf Tour 2026": místo a datum mají vlastní sloupce
+const bezMista = (t: Turnaj) => nazevTurnaje(t).replace(/\s*\((?:[^()]|\([^()]*\))*\/(?:[^()]|\([^()]*\))*\)/g, '').replace(/\s+-{3}\s+/g, ' – ').trim() || nazevTurnaje(t);
+const zTurnaje = (t: Turnaj) => ({
+  nazev: bezMista(t), url: t.url, toury: t.toury, kdy: datumKratke(t.DATUM_OD), rok: Number(t.DATUM_OD.slice(0, 4)),
+  hriste: t.hriste && { nazev: nazevHriste(t.hriste.NAZEV), url: `/hriste/${t.hriste.slug}/` },
+});
+
+const radkyTour: Radek[] = tours.filter((t) => t.vitez).sort((a, b) => b.ROK - a.ROK || a.SEQ - b.SEQ).map((t) => {
+  const odehrane = turnaje.filter((x) => x.tourIds.includes(t.TOUR_ID));
+  const hrist = new Set(odehrane.flatMap((x) => x.HRISTE_ID ?? [])).size;
+  return { vitez: t.vitez!, co: 'Vítěz tour', nazev: t.NAZEV, url: t.url, toury: [t], hriste: null, kdy: `Sezona ${t.ROK}`, rok: t.ROK,
+    kde: odehrane.length ? [tvar(odehrane.length, 'turnaj', 'turnaje', 'turnajů'), hrist && `na ${hrist} ${hrist === 1 ? 'hřišti' : 'hřištích'}`].filter(Boolean).join(' ') : '–' };
+});
+const odNejnovejsich = [...turnaje].reverse();
+const radkyTurnaj: Radek[] = odNejnovejsich.filter((t) => t.vitez).map((t) => ({
+  ...zTurnaje(t), vitez: t.vitez!, co: t.vitezAbsolutni ? 'Absolutní vítěz' : t.VITEZ!.includes(',') ? 'Vítězná dvojice' : 'Vítěz turnaje',
+  detail: t.VITEZ_BODY ? `${t.VITEZ_BODY} ${tvarBody(t.VITEZ_BODY)}` : null,
+}));
+const radkySoutez: Radek[] = odNejnovejsich.flatMap((t) => [
+  ...t.longest.map((v) => ({ ...zTurnaje(t), vitez: v, co: 'Longest Drive', detail: v.pohlavi?.toLowerCase() })),
+  ...t.nearest.map((v) => ({ ...zTurnaje(t), vitez: v, co: 'Nearest to Pin', detail: `${v.cm} cm od jamky` })),
+]);
+
+const poradiTour = [...new Set([...tours].sort((a, b) => a.SEQ - b.SEQ).map((t) => t.skupina))];
+const filtr = (radky: Radek[], hriste: boolean) => [
+  { klic: 'rok', nazev: 'Rok', vse: 'Všechny roky', hodnoty: [...new Set(radky.map((r) => String(r.rok)))].sort().reverse() },
+  { klic: 'tour', nazev: 'Tour', vse: 'Všechny tour', hodnoty: poradiTour.filter((x) => radky.some((r) => r.toury.some((t) => t.skupina === x))) },
+  ...(hriste ? [{ klic: 'hriste', nazev: 'Hřiště', vse: 'Všechna hřiště', hodnoty: [...new Set(radky.flatMap((r) => r.hriste?.nazev ?? []))].sort((a, b) => a.localeCompare(b, 'cs')) }] : []),
+];
+const zalozky = [
+  { klic: 'tour', nadpis: 'Vítězové tour', ikona: IKONY.pohar, radky: radkyTour, hriste: false },
+  { klic: 'turnaje', nadpis: 'Vítězové turnajů', ikona: IKONY.medaile, radky: radkyTurnaj, hriste: true },
+  { klic: 'souteze', nadpis: 'Vložené soutěže', ikona: IKONY.odpal, radky: radkySoutez, hriste: true },
+].map((z) => ({ ...z, filtry: filtr(z.radky, z.hriste) }));
+---
+<Base title="Síň slávy" description="Síň slávy GolfTour.cz: vítězové golfových tour a turnajů a vítězové soutěží Longest Drive a Nearest to Pin podle roku, tour a hřiště.">
+  <section class="hero hero-sm"><HeroSlides images={["home-2"]} /><div class="wrap"><h1>Síň slávy</h1><p>Vítězové našich tour, turnajů a vložených soutěží.</p></div></section>
+  <div class="wrap str-sin" id="sin">
+    <div class="tabs" role="tablist" aria-label="Síň slávy">
+      {zalozky.map((z, i) => <button type="button" role="tab" id={`tab-${z.klic}`} aria-controls={`panel-${z.klic}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={z.klic}><Fragment set:html={z.ikona} />{z.nadpis}</button>)}
+    </div>
+    {zalozky.map((z, i) => (
+      <div role="tabpanel" id={`panel-${z.klic}`} aria-labelledby={`tab-${z.klic}`} data-panel={z.klic} hidden={i !== 0}>
+        <form class="filterbar filterbar-rolety" onsubmit="return false">
+          {z.filtry.map((f) => (
+            <label>{f.nazev}
+              <select name={f.klic}><option value="">{f.vse}</option>{f.hodnoty.map((h) => <option value={h}>{h}</option>)}</select>
+            </label>
+          ))}
+          <button type="button" class="f-reset" hidden>Zrušit filtry</button>
+        </form>
+        <p class="kal-zobrazeno" aria-live="polite">Počet vítězství: <strong>{z.radky.length}</strong></p>
+        <section class="card box">
+          <div class="tabulka-wrap">
+            <table class="vysledky">
+              <thead><tr><th scope="col">Vítěz</th><th scope="col">Vítězství</th><th scope="col">{z.hriste ? 'Turnaj' : 'Tour'}</th><th scope="col">Kde</th><th scope="col">Kdy</th></tr></thead>
+              <tbody>
+                {z.radky.map((r, j) => (
+                  <tr data-rok={r.rok} data-tour={`|${r.toury.map((t) => t.skupina).join('|')}|`} data-hriste={r.hriste?.nazev ?? ''} hidden={j >= NA_STRANKU}>
+                    <td class="sin-jmeno"><span class="sin-hrac"><img src={r.vitez.foto} alt="" width="64" height="64" loading="lazy" /><span>{r.vitez.url ? <a href={r.vitez.url}>{r.vitez.jmeno}</a> : r.vitez.jmeno}</span></span></td>
+                    <td class="sin-co"><strong>{r.co}</strong>{r.detail && <span>{r.detail}</span>}</td>
+                    <td class="sin-turnaj"><a href={r.url}>{r.nazev}</a>{z.hriste && <span class="sin-stitky">{r.toury.map((t) => <span class="pill tour-pill" style={`--c:${t.bg};--fc:${t.fg}`}>{t.kod}</span>)}</span>}</td>
+                    <td data-popis="Kde">{r.hriste ? <a href={r.hriste.url}>{r.hriste.nazev}</a> : r.kde ?? '–'}</td>
+                    <td class="sin-kdy" data-popis="Kdy">{r.kdy}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <nav class="strankovani" data-strankovani={NA_STRANKU} aria-label={`Stránkování: ${z.nadpis}`} hidden={z.radky.length <= NA_STRANKU} />
+          <p class="muted sin-prazdne" hidden={z.radky.length > 0}>Pro zvolené filtry tu žádný vítěz není.</p>
+        </section>
+      </div>
+    ))}
+  </div>
+</Base>
+<script>
+  import { strankovani } from '../lib/strankovani';
+  const root = document.getElementById('sin')!;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  const KLICE = ['rok', 'tour', 'hriste'];
+  const vyhovuje = (r: HTMLElement, k: string, h: string) => !h || (k === 'tour' ? r.dataset.tour!.includes(`|${h}|`) : r.dataset[k] === h);
+  let aktivni = 'tour';
+
+  const panely = new Map([...root.querySelectorAll<HTMLElement>('[data-panel]')].map((panel) => {
+    const rolety = [...panel.querySelectorAll<HTMLSelectElement>('select')];
+    const radky = [...panel.querySelectorAll<HTMLElement>('tbody tr')];
+    const sedi = (r: HTMLElement, krome?: HTMLSelectElement) => rolety.every((s) => s === krome || vyhovuje(r, s.name, s.value));
+    const obnovit = strankovani(panel.querySelector<HTMLElement>('.strankovani')!, (r) => sedi(r));
+    const reset = panel.querySelector<HTMLButtonElement>('.f-reset')!;
+    const render = () => {
+      const n = obnovit();
+      panel.querySelector('.kal-zobrazeno strong')!.textContent = String(n);
+      panel.querySelector<HTMLElement>('.sin-prazdne')!.hidden = n > 0;
+      panel.querySelector<HTMLElement>('.tabulka-wrap')!.hidden = n === 0;
+      reset.hidden = rolety.every((s) => !s.value);
+      // volby, které by s ostatními filtry nic nenašly, se schovají; zvolená zůstane
+      for (const s of rolety) {
+        const zbyle = radky.filter((r) => sedi(r, s));
+        for (const o of s.options) o.hidden = o.disabled = !!o.value && !o.selected && !zbyle.some((r) => vyhovuje(r, s.name, o.value));
+      }
+    };
+    panel.querySelector('form')!.addEventListener('change', () => { render(); ulozit(); });
+    reset.addEventListener('click', () => { rolety.forEach((s) => { s.value = ''; }); render(); ulozit(); rolety[0].focus(); });
+    return [panel.dataset.panel!, { panel, rolety, render }] as const;
+  }));
+
+  // záložka a filtry jsou v adrese (#turnaje&rok=2026), aby šly poslat a po návratu zpět zůstaly
+  function ulozit() {
+    const f = new URLSearchParams(panely.get(aktivni)!.rolety.filter((s) => s.value).map((s) => [s.name, s.value]));
+    history.replaceState(null, '', aktivni === 'tour' && !f.size ? location.pathname : `#${[aktivni, f.toString()].filter(Boolean).join('&')}`);
+  }
+  function ukaz(klic: string) {
+    aktivni = klic;
+    tabs.forEach((t) => { const ano = t.dataset.tab === klic; t.setAttribute('aria-selected', String(ano)); t.tabIndex = ano ? 0 : -1; });
+    panely.forEach((p, k) => { p.panel.hidden = k !== klic; });
+  }
+  function zAdresy() {
+    const [klic, ...zbytek] = location.hash.slice(1).split('&');
+    const f = new URLSearchParams(zbytek.join('&'));
+    ukaz(panely.has(klic) ? klic : 'tour');
+    panely.forEach((p, k) => {
+      p.rolety.forEach((s) => { const h = k === aktivni && KLICE.includes(s.name) ? f.get(s.name) : null; s.value = [...s.options].some((o) => o.value === h) ? h! : ''; });
+      p.render();
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => { ukaz(t.dataset.tab!); ulozit(); });
+    t.addEventListener('keydown', (e) => {
+      const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (k) { const dalsi = tabs[(i + k + tabs.length) % tabs.length]; dalsi.click(); dalsi.focus(); }
+    });
+  });
+  window.addEventListener('hashchange', zAdresy);
+  zAdresy();
+</script>

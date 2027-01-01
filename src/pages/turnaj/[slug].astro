@@ -1,4 +1,5 @@
 ---
+import { tvarBody } from '../../lib/nazvy';
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
 import Pocasi from '../../components/Pocasi.astro';
@@ -62,7 +63,6 @@ const vysledkyZalozky = [...kategorie.values()]
   });
 // prostý text z redakce: prázdný řádek odděluje odstavce, konec řádku zůstane
 const textNeboHtml = (x: string) => (/<[a-z][\s\S]*>/i.test(x) ? x : naHtml(x).replace(/\r?\n/g, '<br>'));
-const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
 // Longest Drive a Nearest to Pin: jen soutěže, u kterých známe vítěze
 const vedlejsi = [
   { nazev: 'Longest Drive', ikona: IKONY.odpal, vitezove: t.longest },

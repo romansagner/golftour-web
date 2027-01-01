@@ -36,6 +36,7 @@ npm run build          # výsledný web ve složce dist/
 | `/partner/` | partnerství pro firmy: hrací karta, Flexi Kredit, typy partnerství a registrace (texty `src/data/partner.json`, formulář přes Web3Forms, předmět `[PARTNERSTVÍ] firma`) |
 | `/redakce/` | neveřejná redakce: články, slider, tour a turnaje (heslo) |
 | `/rekordy/` | rekordy z turnajů: volba rekordu, filtry rok / hřiště / tour, tabulka po 10 řádcích |
+| `/sin-slavy/` | síň slávy: vítězové tour, turnajů a vložených soutěží (Longest Drive, Nearest to Pin), filtry rok / tour / hřiště |
 | `/odznaky/` | odznaky hráčů: za co se získávají a hranice úrovní (`ccgt_ODZNAK`); odznak na stránce hráče vede na `#{klic}` |
 | `/hriste/`, `/hriste/<nazev>/` | přehled hřišť (FLAG = Y) a detail se statistikami (účast, výkony, průměr ran po jamkách, rekordy), mapou a počasím; Kácov má navíc mapu a plánky jamek s 3D přeletem |
 
