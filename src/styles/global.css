@@ -1374,3 +1374,9 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 /* kalendář: den v týdnu pod datem */
 .cal-row .date small{display:block;font:500 13px/1.3 Inter,sans-serif;color:var(--muted)}
 @media (max-width:760px){.cal-row .date{grid-column:2/-1;white-space:nowrap}.cal-row .date small{display:inline;margin-left:8px}}
+/* uložit do kalendáře */
+.ulozit .zapojit-btn{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.ulozit .zapojit-btn:hover,.ulozit:has(:popover-open) .zapojit-btn{background:#E9EFE4}
+.ulozit .zapojit-btn .ico{width:20px;height:20px;margin-left:3px}
+.zapojit-menu small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.kal-hlava{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:16px}.kal-hlava h2{margin:0}
