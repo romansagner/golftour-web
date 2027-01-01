@@ -5,7 +5,7 @@ import { AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTextu
 import type { Dlazdice, JamkaMapy } from './mapyJamek';
 import { soubor } from './mapyJamek';
 
-interface Data { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[]; }
+interface Data { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[]; oznaceni: string[]; }
 interface Okoli { budovy: { p: number[][]; z: number; v: number }[]; voda: { p: number[][]; z: number }[]; }
 interface Teren { d: Dlazdice; z: Float32Array; }
 interface Stav { podil: number; zbyva: number; hraje: boolean; }
@@ -129,7 +129,7 @@ export class Prelet {
     // vlajka je schválně větší než skutečná, aby byla vidět už z odpaliště
     const tyc = new Mesh(new CylinderGeometry(0.12, 0.12, 9, 8), new MeshBasicMaterial({ color: '#FFFFFF' })); tyc.position.set(x, z + 4.5, -y);
     const c = document.createElement('canvas'); c.width = 160; c.height = 100;
-    const k = c.getContext('2d')!; k.fillStyle = '#DC143C'; k.fillRect(0, 0, 160, 100); k.fillStyle = '#fff'; k.font = '700 78px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(String(j.n), 80, 54);
+    const k = c.getContext('2d')!; k.fillStyle = '#DC143C'; k.fillRect(0, 0, 160, 100); k.fillStyle = '#fff'; k.font = '700 78px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(this.data.oznaceni[j.n - 1], 80, 54);
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
     const latka = new Mesh(new BoxGeometry(4.8, 3, 0.06), new MeshBasicMaterial({ map: t }));
     latka.name = 'latka'; latka.position.set(0, z + 7.5, 0); latka.geometry.translate(2.4, 0, 0); latka.position.x = x; latka.position.z = -y;

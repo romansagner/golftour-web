@@ -1284,11 +1284,12 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .mj-prehled a:hover circle,.mj-prehled a:focus-visible circle{fill:var(--green)}
 .mj-prehled a:focus-visible circle{stroke:var(--lime);stroke-width:6}
 .mj-prehled a.vybrana circle{fill:crimson}.mj-prehled a.vybrana .linie{stroke:var(--lime);stroke-width:6}
-@media (max-width:640px){.mj-prehled a circle{r:38px}.mj-prehled a text{font-size:44px;transform:translateY(7px)}}
+@media (max-width:640px){.mj-prehled a circle{r:42px}.mj-prehled a text{font-size:48px;transform:translateY(6px)}}
 .mj-prepnout{position:absolute;right:12px;top:12px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:600 14px Inter,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.25);cursor:pointer}
 .mj-prepnout[aria-pressed=true]{background:var(--ink);color:#fff}
 .mj-prepnout:focus-visible,.mj-kroky button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-.mj-volba{margin-top:4px;scroll-margin-top:110px}.mj-volba button{flex:1 0 38px}
+.mj-volba{display:grid;gap:14px;margin-top:4px;scroll-margin-top:110px}.mj-volba button{flex:1 1 0;min-width:0;padding-inline:0}
+.mj-volba h3{font-size:18px;margin:0 0 8px}.mj-volba h3 span{margin-left:6px;font:500 13px Inter,sans-serif;margin-top:2px}.mj-volba .pismena{margin:0;gap:5px;flex-wrap:nowrap}
 .mj-volba button[aria-pressed=true],.mj-volba button[aria-pressed=true]:hover{background:crimson;border-color:crimson}
 .mj-jamka{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:28px;align-items:start;scroll-margin-top:120px}
 .mj-jamka[hidden]{display:none}

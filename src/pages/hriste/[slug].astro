@@ -53,7 +53,7 @@ const maKontakt = !!(h.ADRESA || www || maily.length || telefony.length);
   <div class="wrap detail">
     <main>
       {h.POPIS && <div class="card box"><h2>O hřišti</h2><p style="margin:0">{h.POPIS}</p></div>}
-      {mapa && <MapaJamek mapa={mapa} nazev={h.NAZEV} statistika={statistika.okruhy.find((o) => o.nazev === mapa.okruh)} />}
+      {mapa && <MapaJamek mapa={mapa} nazev={h.NAZEV} okruhy={statistika.okruhy} />}
       {vse.length > 0 && <HristeStatistika s={statistika} odehrane={vse.filter((t) => konec(t) < today).length} budouci={vse.filter((t) => konec(t) >= today).length} />}
       <Galerie fotky={h.galerie} nazev={h.NAZEV} />
       {h.lat != null && h.lng != null && <Mapa lat={h.lat} lng={h.lng} nazev={h.NAZEV} />}
