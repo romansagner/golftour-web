@@ -28,10 +28,10 @@ const jamky = mapa.jamky.map((j) => {
   const s = staty.get(j.n), v = s?.vykony;
   // hole in one se počítá k eaglům a lepším, dvojité bogey a horší dohromady se škrtnutými jamkami
   const dily = v ? [['Eagle a lépe', v[0] + v[1], 'eagle'], ['Birdie', v[2], 'birdie'], ['Par', v[3], 'par'], ['Bogey', v[4], 'bogey'], ['Double a hůř', v[5] + v[6] + v[7] + v[8], 'double']] as [string, number, string][] : [];
-  return { ...j, s, dily, oznaceni: oznaceni(mapa, j.n), devitka: devitkaJamky(mapa, j.n).nazev, obtiznost: s ? poradi.indexOf(s) + 1 : 0 };
+  return { ...j, s, dily, oznaceni: oznaceni(mapa, j.n), devitka: devitkaJamky(mapa, j.n).nazev, resort: !!devitkaJamky(mapa, j.n).znacka, obtiznost: s ? poradi.indexOf(s) + 1 : 0 };
 });
 const devitky = mapa.devitky.map((d) => {
-  const js = jamky.filter((j) => j.devitka === d.nazev), soucet = (b: Barva) => js.reduce((a, j) => a + j.delky[b], 0);
+  const js = jamky.filter((j) => j.devitka === d.nazev), soucet = (b: 'yellow' | 'red') => js.reduce((a, j) => a + j.delky[b], 0);
   return { ...d, jamky: js, par: js.reduce((a, j) => a + j.par, 0), zlute: soucet('yellow'), cervene: soucet('red') };
 });
 const prevyseni = (n: number) => (Math.abs(n) < 2 ? 'po rovině' : n > 0 ? `${n} m do kopce` : `${-n} m z kopce`);
@@ -39,8 +39,8 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
 ---
 <section class="card box mapa-jamek" id="mapa-jamek" data-mapa={jamkyData}>
   <h2>Mapa hřiště a plánky jamek</h2>
-  <p class="muted mj-uvod">{N} jamek{devitky.length > 1 && <> ve {devitky.length} devítkách</>}. Vyberte jamku v mapě nebo číslem.</p>
-  <div class="mj-prehled">
+  <p class="muted mj-uvod">{N} jamek{devitky.some((d) => d.znacka) && <> ve {devitky.length} devítkách</>}. Vyberte jamku v mapě nebo číslem.</p>
+  <div class="mj-prehled" style={`--mj:${mapa.sirka / 2240}`}>
     <img class="mj-podklad" src={`${mapa.cesta}prehled.webp`} data-kresba={`${mapa.cesta}prehled.webp`} data-foto={`${mapa.cesta}prehled-foto.webp`} alt={`Mapa hřiště ${nazev}`} width={mapa.sirka} height={mapa.vyska} loading="lazy" decoding="async" />
     <Fragment set:html={mapa.prehled} />
     <button type="button" class="mj-prepnout" aria-pressed="false">Letecký snímek</button>
@@ -57,10 +57,10 @@ const jamkyData = JSON.stringify({ cesta: mapa.cesta, okoli: mapa.okoli, jamky: 
     <article class="mj-jamka" id={`jamka-${j.oznaceni.toLowerCase()}`} data-n={j.n} hidden={i > 0}>
       <img class="mj-planek" src={`${mapa.cesta}${soubor(j.n)}.svg`} alt={`Plánek jamky ${j.oznaceni} se vzdálenostmi`} loading="lazy" decoding="async" />
       <div class="mj-info">
-        <div class="mj-hlava"><h3>Jamka {j.oznaceni}</h3><span>{j.devitka}</span><span>par {j.par}</span><span>index {j.index}{j.index2 && ` nebo ${j.index2}`}</span></div>
+        <div class="mj-hlava"><h3>Jamka {j.oznaceni}</h3>{j.resort && <span>{j.devitka}</span>}<span>par {j.par}</span><span>index {j.index}{j.index2 && ` nebo ${j.index2}`}</span></div>
         <button type="button" class="btn btn-lime mj-prelet" data-prelet={j.n}>▶ Přelet jamky ve 3D</button>
         <ul class="mj-delky" aria-label="Délka z odpališť">
-          {BARVY.map(([b, popis]) => <li><i class={`mj-b-${b}`}></i><strong>{j.delky[b]} m</strong><span>{popis}</span></li>)}
+          {BARVY.filter(([b]) => j.delky[b]).map(([b, popis]) => <li><i class={`mj-b-${b}`}></i><strong>{j.delky[b]} m</strong><span>{popis}</span></li>)}
         </ul>
         <dl class="mj-fakta">
           <div><dt>Profil</dt><dd>{prevyseni(j.prevyseni)}</dd></div>

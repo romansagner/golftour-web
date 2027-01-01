@@ -1284,7 +1284,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .mj-prehled a:hover circle,.mj-prehled a:focus-visible circle{fill:var(--green)}
 .mj-prehled a:focus-visible circle{stroke:var(--lime);stroke-width:6}
 .mj-prehled a.vybrana circle{fill:crimson}.mj-prehled a.vybrana .linie{stroke:var(--lime);stroke-width:6}
-@media (max-width:640px){.mj-prehled a circle{r:42px}.mj-prehled a text{font-size:48px;transform:translateY(6px)}}
+@media (max-width:640px){.mj-prehled a circle{r:calc(var(--mj,1)*42px)}.mj-prehled a text{font-size:calc(var(--mj,1)*48px);transform:translateY(calc(var(--mj,1)*6px))}}
 .mj-prepnout{position:absolute;right:12px;top:12px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:600 14px Inter,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.25);cursor:pointer}
 .mj-prepnout[aria-pressed=true]{background:var(--ink);color:#fff}
 .mj-prepnout:focus-visible,.mj-kroky button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
