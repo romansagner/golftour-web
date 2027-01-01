@@ -19,7 +19,7 @@ const path = Astro.url.pathname;
 // Hlavní menu: nejvýš 2 úrovně. Položka s klíčem se rozbaluje, "sekce" = cesty, pod kterými je položka zvýrazněná.
 // Nová sekce se přidá, až bude mít svou stránku.
 type Odkaz = { href: string; label: string; ikona: string; popis?: string };
-type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky' | 'klub'; odkazy?: Odkaz[] };
+type Polozka = Odkaz & { sekce: string[]; klic?: 'tour' | 'vysledky' | 'klub' | 'partner'; odkazy?: Odkaz[] };
 const { rokOd, rokSezony, serie } = nastaveni;
 const { tours, rekordy, odznaky, clanky: vsechnyClanky } = await data();
 const clanky = vsechnyClanky.filter((c) => !jeOchranaUdaju(c)), ochrana = vsechnyClanky.find(jeOchranaUdaju);
@@ -34,9 +34,8 @@ const clankyTagu = (tag: string, odkaz: Omit<Odkaz, 'href'>): Odkaz[] =>
   clanky.some((c) => c.tagy.some((t) => klic(t) === tag)) ? [{ href: `/clanky/#tag=${tag}`, ...odkaz }] : [];
 const menu: Polozka[] = [
   { href: '/kalendar/', label: 'Kalendář', ikona: IKONY.kalendar, sekce: ['/kalendar/', '/turnaj/'] },
-  { href: '/tour/', label: 'Tour', ikona: IKONY.golfista, sekce: ['/tour/', ...[cenik, propozice].flatMap((c) => c?.url ?? [])], klic: 'tour', odkazy: [
+  { href: '/tour/', label: 'Tour', ikona: IKONY.golfista, sekce: ['/tour/', ...(propozice ? [propozice.url] : [])], klic: 'tour', odkazy: [
     { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}`, ikona: IKONY.historie },
-    ...(cenik ? [{ href: cenik.url, label: 'Ceník', ikona: IKONY.penize }] : []),
     ...(propozice ? [{ href: propozice.url, label: 'Propozice', ikona: IKONY.dokument }] : []),
   ] },
   { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar, sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/', '/odznaky/'], klic: 'vysledky', odkazy: [
@@ -56,11 +55,16 @@ const menu: Polozka[] = [
     ...clankyTagu('texas', { label: 'Texas', ikona: IKONY.klobouk, popis: 'Články o texas scramble' }),
     ...clankyTagu('rydercup', { label: 'Ryder Cup', ikona: IKONY.pohar, popis: 'Články o Ryder Cupu' }),
   ] }] : [travel]),
-  { href: '/partner/', label: 'Partner', ikona: IKONY.ruce, sekce: ['/partner/'] },
+  // pod Tour jsou sportovní informace, ceny patří pod Partner; bez ceníku je Partner přímý odkaz
+  { href: '/partner/', label: 'Partner', ikona: IKONY.ruce, sekce: ['/partner/', ...(cenik ? [cenik.url] : [])], ...(cenik && { klic: 'partner' as const, odkazy: [
+    { href: '/partner/', label: 'Partnerství', ikona: IKONY.ruce, popis: 'Možnosti a registrace firmy' },
+    { href: cenik.url, label: 'Ceník', ikona: IKONY.penize, popis: 'Hrací karty a partnerství' },
+  ] }) },
   { href: '/kontakt/', label: 'Kontakt', ikona: IKONY.mail, sekce: ['/kontakt/'] },
 ];
-// zvýrazněná je první vyhovující položka: Ceník a Propozice jsou články, ale patří pod Tour
-const aktivni = menu.find((p) => p.sekce.some((x) => path.startsWith(x)));
+// zvýrazněná je položka s nejdelší vyhovující cestou: Ceník a Propozice jsou články, ale patří pod Partner a Tour
+const shoda = (p: Polozka) => Math.max(0, ...p.sekce.filter((x) => path.startsWith(x)).map((x) => x.length));
+const aktivni = menu.filter(shoda).sort((a, b) => shoda(b) - shoda(a))[0];
 const vSekci = (p: Polozka) => p === aktivni;
 // patička: všechny stránky v jedné úrovni, odkazy na jiné weby zvlášť pod logem
 const pataVse = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
