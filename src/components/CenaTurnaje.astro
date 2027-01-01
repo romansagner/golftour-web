@@ -1,0 +1,9 @@
+---
+// Cena turnaje na kartách, v kalendáři a na stránce tour: u neodehraného turnaje TURNAJ_PRICE_KREDIT, jinak plná cena (starší ročníky).
+import { type Turnaj, dnes, kc } from '../lib/db';
+interface Props { t: Turnaj; class?: string; }
+const { t, class: trida } = Astro.props;
+const konec = t.DATUM_DO ?? t.DATUM_OD;
+const poplatek = konec >= dnes() ? t.PRICE_KREDIT : null, cena = poplatek ?? t.PRICE_FULL;
+---
+{cena && <span class:list={['cena-t', trida]} data-zapojit-do={poplatek ? konec : undefined}>{kc(cena)}</span>}

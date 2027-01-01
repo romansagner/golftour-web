@@ -5,6 +5,7 @@ import HristeLogo from '../../../components/HristeLogo.astro';
 import Infografika from '../../../components/Infografika.astro';
 import PartneriTour from '../../../components/PartneriTour.astro';
 import ZapojitFirma from '../../../components/ZapojitFirma.astro';
+import CenaTurnaje from '../../../components/CenaTurnaje.astro';
 import Zapojit from '../../../components/Zapojit.astro';
 import TourStatistika from '../../../components/TourStatistika.astro';
 import Cesta from '../../../components/Cesta.astro';
@@ -100,7 +101,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
               {t.hriste
                 ? <a class="kal-logo" href={`/hriste/${t.hriste.slug}/`} title={t.hriste.NAZEV}><HristeLogo h={t.hriste} size={56} /></a>
                 : <span class="kal-logo"><HristeLogo h={null} size={56} /></span>}
-              <a class="kal-nazev" href={t.url} title={nazevTurnaje(t)}><span class="kal-nazev-text">{kratkyTurnaj(t)}</span></a>
+              <a class="kal-nazev" href={t.url} title={nazevTurnaje(t)}><span class="kal-nazev-text">{kratkyTurnaj(t)}</span><CenaTurnaje t={t} /></a>
               <Zapojit t={t} />
               <span class="kal-sipka" aria-hidden="true">→</span>
             </li>

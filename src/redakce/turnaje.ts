@@ -86,9 +86,9 @@ const BLOKY: Blok[] = [
   ] },
   { nadpis: 'Registrace a cena', pole: [
     { k: 'CGF_LINK', n: 'Odkaz na turnaj na ČGF', typ: 'text', siroke: true },
-    { k: 'PRICE_KREDIT', n: 'Poplatek za turnaj (Kč)', typ: 'cislo' },
+    { k: 'PRICE_KREDIT', n: 'Poplatek za turnaj (Kč)', typ: 'cislo', tip: 'Cena pro hráče včetně DPH. Je na detailu, v kalendáři a na kartách turnaje, dokud se neodehraje.' },
     { k: 'PRICE_START', n: 'Cena od (Kč)', typ: 'cislo', tip: 'Ukáže se nahoře na stránce, jen když je vyplněná i plná cena.' },
-    { k: 'PRICE_FULL', n: 'Plná cena (Kč)', typ: 'cislo', tip: 'Ukazuje se v kalendáři a na kartě turnaje. 0 = neukáže se.' },
+    { k: 'PRICE_FULL', n: 'Plná cena (Kč)', typ: 'cislo', tip: 'V kalendáři a na kartách jen u odehraných turnajů nebo bez poplatku. 0 = neukáže se.' },
     { k: 'PARTNER_NABIDKA', n: 'Nabízet partnerům', typ: 'stav', siroke: true, tip: 'Turnaj je v roletě „Jednotlivé turnaje“ v registraci partnera.' },
   ] },
   { nadpis: 'Program a propozice', tip: 'Každý řádek je na webu jedna odrážka.', pole: [
