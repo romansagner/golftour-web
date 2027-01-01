@@ -728,6 +728,13 @@ export const terminTurnaje = (t: Turnaj) => {
   if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()}. ${a.getUTCMonth() + 1}.–${datumKratke(t.DATUM_DO)}`;
   return `${a.getUTCDate()}.–${datumKratke(t.DATUM_DO)}`;
 };
+const DNY_KRATKE = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+/** Den v týdnu: "čtvrtek" (kratce: "čt"), vícedenní turnaj "ne–po". */
+export const denTurnaje = (t: Turnaj, kratce = false) => {
+  const a = d(t.DATUM_OD).getUTCDay();
+  if (t.DATUM_DO) return `${DNY_KRATKE[a]}–${DNY_KRATKE[d(t.DATUM_DO).getUTCDay()]}`;
+  return (kratce ? DNY_KRATKE : DNY)[a];
+};
 export const den = (s: string) => d(s).getUTCDate();
 export const mesicZkratka = (s: string) => MES_KRATKE[d(s).getUTCMonth()];
 export const denMesic = (s: string) => { const x = d(s); return `${x.getUTCDate()}.${x.getUTCMonth() + 1}.`; };
