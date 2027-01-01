@@ -136,8 +136,10 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           <a href={`mailto:${firma.Email}`}>{firma.Email}</a>
           <a href={telHref(firma.Mobil)}>{tel(firma.Mobil)}</a>
           <span>Epicon s.r.o., {firma.Adresa}</span>
+          <strong class="pata-sledujte">Sledujte nás</strong>
+          <Socialni />
+          {ochrana && <a class="pata-ochrana" href={ochrana.url}>Ochrana osobních údajů</a>}
         </div>
-        <div class="pata-blok"><strong>Sledujte nás</strong><Socialni />{ochrana && <a class="pata-ochrana" href={ochrana.url}>Ochrana osobních údajů</a>}</div>
         <div class="pata-copy">
           <span>© 2008–{new Date().getFullYear()} Epicon s.r.o.</span>
           {/* čísla doplní skript níže; když počítadlo neodpoví, nic se neukáže */}
