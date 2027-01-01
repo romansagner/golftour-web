@@ -6,7 +6,7 @@
 import { mesicRok, terminBezRoku, type Tour, type Turnaj } from '../lib/db';
 import { kratkyTurnaj } from '../lib/nazevTurnaje';
 import { WEB3FORMS_KEY } from '../lib/formular';
-import { formatCeny, type Cenik } from '../lib/cenik';
+import { kc, sKreditem, type Cenik } from '../lib/cenik';
 import { slugify } from '../lib/nazvy';
 interface Props { toury: Tour[]; turnaje: Turnaj[]; rok: number; typy: { nazev: string; skupina: string }[]; doplnky: { nazev: string }[]; ceny: Cenik | null; cenikUrl?: string; }
 const { toury, turnaje, rok, typy, doplnky, ceny, cenikUrl } = Astro.props;
@@ -15,7 +15,7 @@ const mesice = [...new Set(turnaje.map((t) => t.DATUM_OD.slice(0, 7)))];
 const popisTurnaje = (t: Turnaj) => `${terminBezRoku(t.DATUM_OD, t.DATUM_DO)} ${kratkyTurnaj(t)} (${t.toury.map((x) => x.kod).join(', ')})`;
 const cenaKarty = (kod: string) => ceny?.karty[slugify(kod)];
 // cena v roletě je jen v popisku, hodnota volby zůstává název
-const popisTypu = (nazev: string) => { const c = ceny?.partnerstvi[slugify(nazev)]; return c ? `${nazev} (${formatCeny(c)})` : nazev; };
+const popisTypu = (nazev: string) => { const c = ceny?.partnerstvi[slugify(nazev)]; return c ? sKreditem(`${nazev} – ${kc(c.cena)}`, c.kredit) : nazev; };
 const skupina = (s: string) => typy.filter((t) => t.skupina === s);
 ---
 <section class="card box p-form" id="registrace">
@@ -36,7 +36,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
       <div class="p-toury" role="group" aria-labelledby="kartyPopis">
         {toury.map((t) => (
           <div class="p-tour" style={`--c:${t.bg}`}>
-            <label class="p-volba"><input type="checkbox" data-tour={t.kod} /><span><strong>{t.kod}</strong>{cenaKarty(t.kod) && <small>{formatCeny(cenaKarty(t.kod)!)}</small>}</span></label>
+            <label class="p-volba"><input type="checkbox" data-tour={t.kod} /><span><strong>{t.kod}</strong>{cenaKarty(t.kod) && <small>{kc(cenaKarty(t.kod)!)}</small>}</span></label>
             <label class="p-pocet" hidden>Počet karet<input type="number" inputmode="numeric" min="1" max="99" step="1" value="1" disabled aria-label={`Počet hracích karet: ${t.kod}`} data-pocet /></label>
           </div>
         ))}
@@ -46,7 +46,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
         <select id="turnajVyber">
           <option value="">Přidat turnaj…</option>
           {mesice.map((m) => <optgroup label={mesicRok(`${m}-01`)}>{turnaje.filter((t) => t.DATUM_OD.startsWith(m)).map((t) =>
-            <option value={t.TURNAJ_ID} data-nazev={popisTurnaje(t)} data-cena={t.PRICE_KREDIT ?? ''} data-konec={t.DATUM_DO ?? t.DATUM_OD}>{popisTurnaje(t)}{t.PRICE_KREDIT && ` – ${formatCeny({ castka: t.PRICE_KREDIT, od: false })}`}</option>)}</optgroup>)}
+            <option value={t.TURNAJ_ID} data-nazev={popisTurnaje(t)} data-cena={t.PRICE_KREDIT ?? ''} data-konec={t.DATUM_DO ?? t.DATUM_OD}>{popisTurnaje(t)}{t.PRICE_KREDIT && ` – ${kc(t.PRICE_KREDIT)}`}</option>)}</optgroup>)}
         </select>
         <ul class="p-vybrane" id="turnajeVybrane" aria-label="Vybrané turnaje"></ul>
       </div>}
@@ -97,7 +97,8 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   </form>
 </section>
 <script>
-  import { kc, spocti, type Soucet } from '../lib/soucetPartnera';
+  import { kc } from '../lib/cenik';
+  import { spocti, type Soucet } from '../lib/soucetPartnera';
   const form = document.getElementById('partnerForm') as HTMLFormElement;
   const msg = document.getElementById('partnerMsg')!;
   const flexi = form.querySelector<HTMLInputElement>('[data-flexi]')!;
@@ -139,7 +140,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
   const zrusTurnaje = () => { seznam?.replaceChildren(); vyber?.querySelectorAll('option').forEach((o) => { o.disabled = false; }); };
 
   // průběžný součet podle ceníku; bez ceníku box na stránce není
-  const castka = (r: { castka: number | null; od: boolean }) => (r.castka === null ? 'na míru' : `${r.od ? 'od ' : ''}${kc(r.castka)}`);
+  const castka = (r: { castka: number | null }) => (r.castka === null ? 'na míru' : kc(r.castka));
   function soucet(): Soucet | null {
     if (!box) return null;
     return spocti(JSON.parse(box.dataset.cenik!), {
@@ -148,7 +149,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
       flexi: flexi.checked ? flexi.closest('.p-flexi')!.querySelector<HTMLInputElement>('.p-pocet input')!.value : null, typ: typ.value,
     });
   }
-  const celkem = (s: Soucet) => (s.celkem ? `${s.od ? 'od ' : ''}${kc(s.celkem)}${s.naMiru ? ' + cena na míru' : ''}` : 'cena na míru');
+  const celkem = (s: Soucet) => (s.celkem ? `${kc(s.celkem)}${s.naMiru ? ' + cena na míru' : ''}` : 'cena na míru');
   function prepocti() {
     const s = soucet();
     if (!box || !s) return;
@@ -160,7 +161,7 @@ const skupina = (s: string) => typy.filter((t) => t.skupina === s);
     }));
     const dph = JSON.parse(box.dataset.cenik!).dph as number;
     box.querySelector('[data-celkem]')!.textContent = celkem(s);
-    box.querySelector('[data-dph]')!.textContent = s.celkem ? `s DPH ${dph} % ${s.od ? 'od ' : ''}${kc(s.celkem * (1 + dph / 100))}` : '';
+    box.querySelector('[data-dph]')!.textContent = s.celkem ? `s DPH ${dph} % ${kc(s.celkem * (1 + dph / 100))}` : '';
     const p = box.querySelector<HTMLElement>('[data-poznamky]')!;
     p.textContent = s.poznamky.join(' '); p.hidden = !s.poznamky.length;
   }

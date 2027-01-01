@@ -2,15 +2,17 @@
 // Tabulku s kartami pozná podle sloupce „1 hráč“, tabulku partnerství podle „Cena celkem“, sazbu a nejnižší kredit podle textu článku.
 import { slugify } from './nazvy';
 
-export interface Cena { castka: number; od: boolean; }
-export interface Cenik { karty: Record<string, Cena>; partnerstvi: Record<string, Cena & { kredit: Cena | null }>; flexiOd: number | null; dph: number; }
+export interface Cenik { /** Kč za hráče */ karty: Record<string, number>; partnerstvi: Record<string, { cena: number; /** Flexi Kredit, který je v ceně */ kredit: number | null }>; flexiOd: number | null; dph: number; }
 
 const prosty = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-const cena = (s: string | undefined): Cena | null => {
-  const m = prosty(s ?? '').match(/^(od )?(\d[\d ]*) Kč$/i);
-  return m ? { castka: Number(m[2].replace(/ /g, '')), od: !!m[1] } : null;
+/** „od 60 000 Kč“ v článku = 60 000; „od“ se ve formuláři nepíše (Roman 2027-01-01) */
+const cena = (s: string | undefined): number | null => {
+  const m = prosty(s ?? '').match(/^(?:od )?(\d[\d ]*) Kč$/i);
+  return m ? Number(m[1].replace(/ /g, '')) : null;
 };
-export const formatCeny = (c: Cena) => `${c.od ? 'od ' : ''}${c.castka.toLocaleString('cs-CZ')} Kč`;
+export const kc = (n: number) => `${Math.round(n).toLocaleString('cs-CZ')} Kč`;
+/** Dovětek za názvem partnerství, aby bylo jasné, kolik kreditu na hraní je už v ceně. */
+export const sKreditem = (nazev: string, kredit: number | null | undefined) => (kredit ? `${nazev} (včetně Flexi Kreditu: ${kc(kredit)})` : nazev);
 
 /** null = článek chybí nebo v něm nejsou ceny karet; formulář je pak bez cen. */
 export function cenik(body: string | null | undefined): Cenik | null {
@@ -26,7 +28,7 @@ export function cenik(body: string | null | undefined): Cenik | null {
       const c = cena(r[hrac >= 0 ? hrac : celkem]);
       if (!nazev || !c) continue;
       if (hrac >= 0) vysledek.karty[nazev] = c;
-      else if (celkem >= 0) vysledek.partnerstvi[nazev] = { ...c, kredit: cena(r[kredit]) };
+      else if (celkem >= 0) vysledek.partnerstvi[nazev] = { cena: c, kredit: cena(r[kredit]) };
     }
   }
   const text = prosty(body);
