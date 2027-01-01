@@ -4,6 +4,7 @@ import HeroSlider from '../components/HeroSlider.astro';
 import HeroSlides from '../components/HeroSlides.astro';
 import Base from '../layouts/Base.astro';
 import ClanekCard from '../components/ClanekCard.astro';
+import Cesta from '../components/Cesta.astro';
 import Krivky from '../components/Krivky.astro';
 import TurnajFotoCard from '../components/TurnajFotoCard.astro';
 import PocasiPruh from '../components/PocasiPruh.astro';
@@ -42,7 +43,10 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
         </span>
         <span class="cd-msg" hidden></span>
       </div>
-      <a class="btn btn-zluta" href="/kalendar/">Kalendář turnajů</a>
+      <div class="hp-start-akce">
+        <a class="btn btn-zluta" href="/kalendar/">Kalendář turnajů</a>
+        <a class="btn btn-line" href="#cesta">Jak sezóna funguje</a>
+      </div>
     </div>
   </section>
 
@@ -54,6 +58,8 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
       {nejblizsi.map((s) => s.map((t, i) => <div class="hp-turnaj" data-serie={t.tour.skupina} data-do={t.DATUM_DO ?? t.DATUM_OD} hidden={i > 0}><TurnajFotoCard t={t} foto={fotkaTurnaje(t, d.galerie)} /><a class="hp-tour" href={t.tour.url}>Celá {t.tour.kod} tour {t.tour.ROK} →</a></div>))}
     </div>
   </section>}
+
+  <section class="section wrap hp-cesta"><Cesta /></section>
 
   {zebricky.length > 0 && <section class="section hp-paralax hp-lb">
     <div class="hp-paralax-foto" style="background-image:url('/img/slider/home-1.jpg')" aria-hidden="true"></div>

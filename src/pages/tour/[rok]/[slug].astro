@@ -7,6 +7,7 @@ import PartneriTour from '../../../components/PartneriTour.astro';
 import ZapojitFirma from '../../../components/ZapojitFirma.astro';
 import Zapojit from '../../../components/Zapojit.astro';
 import TourStatistika from '../../../components/TourStatistika.astro';
+import Cesta from '../../../components/Cesta.astro';
 import Zalozky from '../../../components/Zalozky.astro';
 import { data, dnes, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
 import { statistikyTour, type StatistikaTour } from '../../../lib/statistikaTour';
@@ -105,6 +106,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
           {list.length === 0 && <li class="muted">Turnaje zatím nejsou vypsané.</li>}
         </ol>
       </div>
+      <Cesta tour={tour} />
       {zalozky.length > 0 && <Zalozky id="prop" nadpis={letakHtml ? 'Leták a propozice' : 'Propozice'} zalozky={zalozky} />}
       {tour.slider1 && <img class="tour-slider" src={tour.slider1.src} width={tour.slider1.width} height={tour.slider1.height} alt="" loading="lazy" />}
       {body.length > 0 && (
