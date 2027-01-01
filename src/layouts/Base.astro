@@ -129,7 +129,6 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           <a class="brand" href="/"><img src="/img/GT_logo_no1tig_flat___white_fafafa.png" width="602" height="263" alt="GolfTour.cz" loading="lazy" /></a>
           <p>Golfové tour a turnaje od roku 2008.</p>
           <div class="pata-weby">
-            <strong>Externí weby</strong>
             {pataWeby.map(({ href, label }) => <a href={href} {...ext(href)} title={`${new URL(href).hostname} (otevře se v novém okně)`}>{label}<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg></a>)}
           </div>
         </div>
