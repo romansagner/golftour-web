@@ -62,8 +62,9 @@ const menu: Polozka[] = [
 // zvýrazněná je první vyhovující položka: Ceník a Propozice jsou články, ale patří pod Tour
 const aktivni = menu.find((p) => p.sekce.some((x) => path.startsWith(x)));
 const vSekci = (p: Polozka) => p === aktivni;
-// patička: všechny stránky v jedné úrovni
-const pata = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
+// patička: všechny stránky v jedné úrovni, odkazy na jiné weby zvlášť pod logem
+const pataVse = menu.flatMap((p): Odkaz[] => (p.klic === 'vysledky' || p.klic === 'klub' ? p.odkazy! : [p]));
+const pata = pataVse.filter((o) => !o.href.startsWith('http')), pataWeby = pataVse.filter((o) => o.href.startsWith('http'));
 const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 ---
 <!doctype html>
@@ -127,6 +128,10 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
         <div class="pata-blok">
           <a class="brand" href="/"><img src="/img/GT_logo_no1tig_flat___white_fafafa.png" width="602" height="263" alt="GolfTour.cz" loading="lazy" /></a>
           <p>Golfové tour a turnaje od roku 2008.</p>
+          <div class="pata-weby">
+            <strong>Externí weby</strong>
+            {pataWeby.map(({ href, label }) => <a href={href} {...ext(href)} title={`${new URL(href).hostname} (otevře se v novém okně)`}>{label}<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg></a>)}
+          </div>
         </div>
         <nav class="pata-blok pata-menu" aria-label="Patička">
           {pata.map(({ href, label }) => <a href={href} {...ext(href)}>{label}</a>)}
