@@ -38,7 +38,7 @@ const menu: Polozka[] = [
     { href: '/tour/', label: `Všechny tour a ročníky od ${rokOd}`, ikona: IKONY.historie },
     ...(propozice ? [{ href: propozice.url, label: 'Propozice', ikona: IKONY.dokument }] : []),
   ] },
-  { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar, sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/', '/odznaky/'], klic: 'vysledky', odkazy: [
+  { href: '/soutez/', label: 'Výsledky', ikona: IKONY.pohar, sekce: ['/soutez/', '/galerie/', '/hrac/', '/rekordy/', '/odznaky/', '/sin-slavy/'], klic: 'vysledky', odkazy: [
     { href: '/soutez/', label: 'Žebříčky a soutěže', ikona: IKONY.stupne, popis: 'Průběžné pořadí celé sezóny' },
     ...(rekordy.length ? [{ href: '/rekordy/', label: 'Rekordy', ikona: IKONY.medaile, popis: 'Nejlepší výkony v historii' }] : []),
     { href: '/galerie/', label: 'Fotogalerie', ikona: IKONY.fotak, popis: 'Fotky z turnajů' },
@@ -46,6 +46,7 @@ const menu: Polozka[] = [
     // pořadí je po řádcích ve 2 sloupcích: Odznaky vyjdou v rozbaleném menu pod Výsledky turnajů (přání Romana)
     { href: '/hrac/', label: 'Hráči', ikona: IKONY.hraci, popis: 'Profily, statistiky, historie' },
     ...(odznaky.length ? [{ href: '/odznaky/', label: 'Odznaky', ikona: IKONY.odznak, popis: 'Bronz, stříbro, zlato, diamant' }] : []),
+    { href: '/sin-slavy/', label: 'Síň slávy', ikona: IKONY.koruna, popis: 'Vítězové tour, turnajů a soutěží' },
   ] },
   { href: '/hriste/', label: 'Hřiště', ikona: IKONY.jamka, sekce: ['/hriste/'] },
   ...(clanky.length ? [{ href: '/clanky/', label: 'Klub', ikona: IKONY.klub, sekce: ['/clanky/'], klic: 'klub' as const, odkazy: [

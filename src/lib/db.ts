@@ -37,7 +37,7 @@ export interface Turnaj { TURNAJ_ID: number; FLAG: 'Y' | 'N'; NAZEV: string; TOU
   /** vítězové Longest Drive (muži, ženy) a Nearest to Pin (cm od jamky) ze skóre karet; bez údaje prázdné */
   longest: VitezSouteze[]; nearest: VitezSouteze[]; }
 /** Vítěz vedlejší soutěže turnaje; cm jen u Nearest to Pin. */
-export interface VitezSouteze { jmeno: string; url: string | null; pohlavi: string | null; cm: number | null; }
+export interface VitezSouteze { jmeno: string; foto: string; url: string | null; pohlavi: string | null; cm: number | null; }
 /** Vítěz turnaje / tour: jméno z DB, kruhová fotka (public/img/hrac/) a odkaz na profil hráče, pokud ho najdeme ve výsledcích. */
 export interface Vitez { jmeno: string; foto: string; url: string | null; }
 
@@ -576,7 +576,7 @@ async function load() {
     for (const { turnaj, r } of oceneni) {
       const jmeno = bezVerzalek(String(r.JMENO ?? '').trim());
       if (!jmeno) continue;
-      const v = { jmeno, url: hById2.get(Number(r.GOLFER_ID))?.url ?? null, pohlavi: txt(r.POHLAVI) };
+      const v = { jmeno, foto: fotoHrace(Number(r.GOLFER_ID)) ?? FOTO_DEFAULT, url: hById2.get(Number(r.GOLFER_ID))?.url ?? null, pohlavi: txt(r.POHLAVI) };
       if (Number(r.ABS_VITEZ) === 1) absolutni.set(turnaj.TURNAJ_ID, jmeno);
       if (kladne(r.LONGEST)) turnaj.longest.push({ ...v, cm: null });
       if (kladne(r.NEAREST)) turnaj.nearest.push({ ...v, cm: kladne(r.NEAREST) });

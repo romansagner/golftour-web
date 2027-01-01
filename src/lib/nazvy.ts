@@ -6,3 +6,4 @@ const KRATCE: Record<string, string> = { 'golf-ypsilon-liberec': 'Liberec', 'pan
 export function kratkyNazev(n: string): string {
   return KRATCE[slugify(n)] ?? n.replace(/^Golf(ový)?\s+(resort\s+|klub\s+)?/i, '').replace(/\s+Golf(\s+(Club|Resort|Klub))?$/i, '').trim();
 }
+export const tvarBody = (n: number) => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
