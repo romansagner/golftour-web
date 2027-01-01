@@ -17,8 +17,8 @@ export interface MapaHriste { /** složka s obrázky a daty */ cesta: string; pr
 /** Klíč = HRISTE_ID */
 const MAPY: Record<number, MapaHriste> = {
   1: { cesta: '/img/hriste/mapa/kacov/', prehled: kacovPrehled, sirka: 2240, vyska: 1590, okoli: kacov.okoli, jamky: kacov.jamky, devitky: [
-    { nazev: 'River', od: 1, karty: [['River & Meadows', 1], ['River & Forest', 1]] },
-    { nazev: 'Meadows', od: 10, karty: [['River & Meadows', 10], ['Forest & Meadows', 10]] },
+    { nazev: 'River', od: 1, znacka: 'R', karty: [['River & Meadows', 1], ['River & Forest', 1]] },
+    { nazev: 'Meadows', od: 10, znacka: 'M', karty: [['River & Meadows', 10], ['Forest & Meadows', 10]] },
     { nazev: 'Forest', od: 19, znacka: 'F', karty: [['Forest & Meadows', 1], ['River & Forest', 10]] },
   ] },
 };
