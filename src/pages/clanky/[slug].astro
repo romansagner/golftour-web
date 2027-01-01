@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Galerie from '../../components/Galerie.astro';
+import SluzbyTour from '../../components/SluzbyTour.astro';
+import sluzby from '../../data/sluzby.json';
 import { bezHtml, data, type Clanek } from '../../lib/db';
 import { klic, teloClanku } from '../../lib/clanky';
 import { opravOdkazy } from '../../lib/odkazy';
@@ -13,6 +15,9 @@ export async function getStaticPaths() {
 const { c } = Astro.props as { c: Clanek };
 const u = c.ukaz, kategorie = u.kategorie && c.kategorie, tagy = u.tagy ? c.tagy : [];
 const telo = await opravOdkazy(teloClanku(c.body));
+// do Ceníku sezóny patří srovnání služeb podle tour: před nadpis Flexi Kredit, bez něj na konec článku
+const jeCenik = klic(c.nadpis) === klic(`Ceník Golf Tour ${sluzby.rok}`), flexi = telo.search(/<h2[^>]*>\s*(?:<strong>)?\s*Flexi Kredit/i);
+const delit = flexi < 0 ? telo.length : flexi;
 const text = bezHtml(c.body);
 const popis = c.metaDesc ?? (text && text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text) ?? c.nadpis;
 const adresa = new URL(c.url, Astro.site).href;
@@ -32,7 +37,9 @@ const adresa = new URL(c.url, Astro.site).href;
       {tagy.map((t) => <a class="tag" href={`/clanky/#tag=${klic(t)}`}>#{t}</a>)}
     </div>}
     {c.full && <img class="clanek-full" src={c.full} alt="" />}
-    <div class="clanek-body" set:html={telo} />
+    {jeCenik
+      ? <div class="clanek-body"><Fragment set:html={telo.slice(0, delit)} /><SluzbyTour /><Fragment set:html={telo.slice(delit)} /></div>
+      : <div class="clanek-body" set:html={telo} />}
     {telo.includes('clanek-galerie') && <Galerie fotky={[]} nazev={c.nadpis} />}
   </article>
 </Base>
