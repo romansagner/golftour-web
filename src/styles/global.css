@@ -1423,13 +1423,13 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .v-cene li::before{content:'✓';position:absolute;left:0;font-weight:700;color:var(--green)}
 .v-cene p{margin:12px 0 6px;font-size:14px}.v-cene a{font-size:14px;font-weight:600}
 /* služby v ceně podle tour (SluzbyTour.astro) */
-.sluzby{margin-top:40px;scroll-margin-top:100px}.sluzby h2{font-size:32px;margin-bottom:18px}
+.sluzby{margin-top:40px;scroll-margin-top:100px}
 .sluzby-obal{overflow-x:auto;padding:0}
-.sluzby table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+.sluzby table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:15px}
 .sluzby :is(th,td){padding:11px 12px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 .sluzby tr:last-child>*{border-bottom:0}
 .sluzby thead th{border-top:6px solid var(--c,transparent);font-size:14px}.sluzby thead a{color:inherit;text-decoration:none}.sluzby thead a:hover{text-decoration:underline}
-.sluzby tr>th:first-child{position:sticky;left:0;z-index:1;background:#fff;text-align:left;padding-left:20px;font-weight:600}
+.sluzby tr>th:first-child{width:36%;text-align:left;padding-left:20px;font-weight:600}
 .sluzby-ano{color:var(--green);font-weight:700;font-size:18px}.sluzby-ne{color:#9AA39D}
 .sluzby>p{margin-top:12px;font-size:15px}
-@media (max-width:560px){.sluzby tr>th:first-child{white-space:normal;min-width:112px;max-width:124px;padding-left:14px;box-shadow:1px 0 0 var(--line)}}
+@media (max-width:560px){.sluzby tr>th:first-child{white-space:normal;width:30%;padding-left:10px}.sluzby :is(th,td){padding-inline:2px}.sluzby thead th{font-size:11px}}
