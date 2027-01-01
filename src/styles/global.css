@@ -1328,7 +1328,7 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .mj-ovladani input[type=range]{flex:1 1 140px;min-width:0;accent-color:var(--lime);height:32px}
 .mj-ovladani label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px}.mj-ovladani input[type=checkbox]{width:18px;height:18px;accent-color:var(--lime)}
 .mj-okno-zdroj{position:absolute;right:10px;bottom:4px;margin:0;font-size:11px;color:#0E2A1F;background:rgb(255 255 255/.6);padding:0 6px;border-radius:4px}
-/* Cesta do Penati (Cesta.astro): homepage a stránka tour. Rozložení se řídí šířkou bloku, ne okna. */
+/* Race to Penati (Cesta.astro): homepage a stránka tour. Rozložení se řídí šířkou bloku, ne okna. */
 .cesta{container-type:inline-size;--cb:var(--cd,#C8102E);scroll-margin-top:110px}
 .cesta-hlava{margin-bottom:24px}
 .cesta-hlava h2{font-size:40px}
