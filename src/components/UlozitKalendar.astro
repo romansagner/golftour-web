@@ -1,0 +1,35 @@
+---
+// Tlačítko „Uložit do kalendáře“: u turnaje uloží jeden termín, u tour nabídne odběr všech termínů (přeložený turnaj se v kalendáři sám opraví).
+// Adresa pro odběr musí být celá, doplní ji skript podle domény, na které web běží.
+import { type Tour, type Turnaj, dnes } from '../lib/db';
+import { IKONY } from '../lib/ikony';
+import { googleTurnaj, icsTour, icsTurnaje } from '../lib/kalendarSoubor';
+interface Props { t?: Turnaj; tour?: Tour; turnaje?: Turnaj[]; }
+const { t, tour, turnaje = [] } = Astro.props;
+const konec = (x: Turnaj) => x.DATUM_DO ?? x.DATUM_OD;
+const posledni = t ? konec(t) : turnaje.map(konec).sort().at(-1) ?? '';
+const id = `kalendar-${t ? t.TURNAJ_ID : `tour-${tour!.TOUR_ID}`}`;
+const soubor = t ? icsTurnaje(t) : icsTour(tour!);
+---
+{posledni >= dnes() && <span class="zapojit ulozit" data-zapojit-do={posledni}>
+  <button type="button" class="zapojit-btn" popovertarget={id}>
+    <Fragment set:html={IKONY.kalendar} />{t ? 'Uložit do kalendáře' : 'Uložit všechny termíny'}<svg class="zapojit-sipka" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+  </button>
+  <span class="zapojit-menu" id={id} popover>
+    {t ? <>
+      <a href={googleTurnaj(t)} target="_blank" rel="noopener"><Fragment set:html={IKONY.web} />Google Kalendář ↗</a>
+      <a href={soubor}><Fragment set:html={IKONY.kalendar} />iPhone, Mac, Outlook</a>
+    </> : <>
+      <a href={soubor} data-odber="google" target="_blank" rel="noopener"><Fragment set:html={IKONY.web} /><span>Google Kalendář ↗<small>přeložené termíny se samy opraví</small></span></a>
+      <a href={soubor} data-odber="webcal"><Fragment set:html={IKONY.kalendar} /><span>iPhone, Mac, Outlook<small>přeložené termíny se samy opraví</small></span></a>
+      <a href={soubor} download><Fragment set:html={IKONY.sipkaDolu} /><span>Stáhnout soubor<small>jednorázově, bez pozdějších změn</small></span></a>
+    </>}
+  </span>
+</span>}
+<script>
+  import '../lib/nabidka';
+  document.querySelectorAll<HTMLAnchorElement>('a[data-odber]').forEach((a) => {
+    const webcal = `webcal://${location.host}${new URL(a.href).pathname}`;
+    a.href = a.dataset.odber === 'google' ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` : webcal;
+  });
+</script>

@@ -10,6 +10,7 @@ import TourStatistika from '../../../components/TourStatistika.astro';
 import Cesta from '../../../components/Cesta.astro';
 import Zalozky from '../../../components/Zalozky.astro';
 import { data, dnes, terminBezRoku, rokDatumu, denTurnaje, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
+import UlozitKalendar from '../../../components/UlozitKalendar.astro';
 import { kratkyTurnaj } from '../../../lib/nazevTurnaje';
 import { statistikyTour, type StatistikaTour } from '../../../lib/statistikaTour';
 import { IKONY } from '../../../lib/ikony';
@@ -88,7 +89,7 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
   <div class="wrap detail tour-detail tour-barvy" style={`--c:${tour.bg};--fc:${tour.fg}`}>
     <main>
       <div class="card box">
-        <h2>Kalendář turnajů <span class="kal-pocet">({list.length} {tvar(list.length)})</span></h2>
+        <div class="kal-hlava"><h2>Kalendář turnajů <span class="kal-pocet">({list.length} {tvar(list.length)})</span></h2><UlozitKalendar tour={tour} turnaje={list} /></div>
         <ol class="tour-kal">
           {list.map((t) => (
             <li class="tour-kal-row">
