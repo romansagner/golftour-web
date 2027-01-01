@@ -27,6 +27,9 @@ const cisla: Cislo[] = [
   [`turnajů v kalendáři ${rokSezony}`, turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony).length],
   ...celkem.filter(([p]) => ['sezón', 'odehraných turnajů', 'hráčů'].includes(p)).map(([p, n]): Cislo => [`${p} od roku ${rokOd}`, n]),
 ];
+// turnaje, které si partner může v registraci vybrat jednotlivě: bez zájezdů WORLD a Turnaje vítězů, finále zůstává (Roman 2027-01-01)
+const nabidkaTurnaju = turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony && (t.DATUM_DO ?? t.DATUM_OD) >= dnes()
+  && !t.toury.some((x) => x.kod.trim().toUpperCase() === 'WORLD') && !/turnaj-vitezu/.test(slugify(t.NAZEV)));
 // barvy rámečků typů partnerství, v pořadí typů
 const BARVY = ['#D6007A', '#FF6600', '#DEA900', '#6BB500', '#0A4FB3', '#7030A0'];
 const skupiny = [
@@ -125,7 +128,7 @@ const skupiny = [
     <div class="wrap">
       <h2 class="p-nadpis">Jak spolupráce probíhá</h2>
       <ol class="p-postup">{postup.map((k) => <li><strong>{k.nadpis}</strong><span>{k.text}</span></li>)}</ol>
-      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} turnaje={turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony && (t.DATUM_DO ?? t.DATUM_OD) >= dnes())} rok={rokSezony} typy={typy} doplnky={doplnky} ceny={cenik(clanekCenik?.body)} cenikUrl={clanekCenik?.url} />
+      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} turnaje={nabidkaTurnaju} rok={rokSezony} typy={typy} doplnky={doplnky} ceny={cenik(clanekCenik?.body)} cenikUrl={clanekCenik?.url} />
     </div>
   </section>
 
