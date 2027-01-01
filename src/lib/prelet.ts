@@ -5,7 +5,7 @@ import { AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTextu
 import type { Dlazdice, JamkaMapy } from './mapyJamek';
 import { soubor } from './mapyJamek';
 
-interface Data { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[]; oznaceni: string[]; }
+interface Data { cesta: string; okoli: Dlazdice; jamky: JamkaMapy[]; oznaceni: string[]; zaklad?: number; }
 interface Okoli { budovy: { p: number[][]; z: number; v: number }[]; voda: { p: number[][]; z: number }[]; }
 interface Teren { d: Dlazdice; z: Float32Array; }
 interface Stav { podil: number; zbyva: number; hraje: boolean; }
@@ -45,7 +45,7 @@ export class Prelet {
   }
   private async teren(nazev: string, d: Dlazdice): Promise<Teren> {
     const v = new DataView(await this.bin(`${nazev}.bin`)), z = new Float32Array(d.nx * d.ny);
-    for (let i = 0; i < z.length; i++) z[i] = v.getInt16(i * 2, true) / 100 + 300;
+    for (let i = 0; i < z.length; i++) z[i] = v.getInt16(i * 2, true) / 100 + (this.data.zaklad ?? 300);
     return { d, z };
   }
   private async textura(nazev: string) {
