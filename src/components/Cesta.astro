@@ -18,7 +18,7 @@ const toury = vybrane.map((t) => ({
 })).filter((x) => x.turnaju > 0);
 const mist = toury.reduce((s, x) => s + x.mist, 0);
 const clanek = (nadpis: string) => clanky.find((c) => klic(c.nadpis) === klic(`${nadpis} Golf Tour ${cesta.rok}`))?.url;
-const cenik = clanek('Ceník'), propozice = clanek('Propozice');
+const cenik = clanek('Ceník');
 const malo = (n: number) => n >= 2 && n <= 4;
 const tvarTurnaj = (n: number) => (n === 1 ? 'turnaj' : malo(n) ? 'turnaje' : 'turnajů');
 const pocita = (n: number) => (malo(n) ? `počítají se ${n} nejlepší` : `počítá se ${n} nejlepších`);
@@ -38,7 +38,7 @@ const casti: { nadpis: string; kroky: Krok[] }[] = [
   ] },
   { nadpis: 'Co vás čeká', kroky: [
     { ikona: IKONY.golfista, nadpis: 'Zahrajte si', text: 'Čeká vás golfový den s občerstvením, soupeři ve vaší hcp kategorii a boj o absolutního vítěze. Za každý turnaj máte túrové body a GolfCoiny.' },
-    { ikona: IKONY.stupne, nadpis: 'Stoupejte žebříčkem', text: `${jedna ? `Do žebříčku tour se ${malo(jedna.nej) ? `počítají ${jedna.nej} vaše nejlepší turnaje` : `počítá ${jedna.nej} vašich nejlepších turnajů`}` : 'Do žebříčku tour se počítají jen vaše nejlepší turnaje'}, takže slabší den nevadí. Jednou za sezónu${jedna ? '' : ' na každé tour'} vám body zdvojnásobí žolík.`, odkaz: { href: propozice, text: 'Pravidla a žolík' } },
+    { ikona: IKONY.stupne, nadpis: 'Stoupejte žebříčkem', text: `${jedna ? `Do žebříčku tour se ${malo(jedna.nej) ? `počítají ${jedna.nej} vaše nejlepší turnaje` : `počítá ${jedna.nej} vašich nejlepších turnajů`}` : 'Do žebříčku tour se počítají jen vaše nejlepší turnaje'}, takže slabší den nevadí. Jednou za sezónu${jedna ? '' : ' na každé tour'} vám body zdvojnásobí žolík.`, odkaz: { href: '/soutez/#jak-se-pocita', text: 'Jak se počítá žebříček' } },
   ] },
   { nadpis: 'Co je na konci', kroky: [
     { ikona: IKONY.jamka, nadpis: 'Postupte do finále', text: `Do dvoudenního finále ${jedna ? `z této tour ${postoupi(jedna.mist)}` : postoupi(mist)}. Hraje se ${cesta.finale.termin} na ${cesta.finale.misto}.` },

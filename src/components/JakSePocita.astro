@@ -1,0 +1,41 @@
+---
+// „Jak se počítá žebříček“: čtyři kroky na začátku stránky Soutěže. Čísla sezóny: src/data/cesta.json a tabulka tour.
+// Pravidla musí souhlasit s článkem Propozice (túrové body, žolík).
+import cesta from '../data/cesta.json';
+import { data } from '../lib/db';
+import { klic } from '../lib/clanky';
+import { tourSerie } from '../lib/homepage';
+const { tours, clanky } = await data();
+const pocitaSe: Record<string, number> = cesta.pocitaSe;
+const toury = tourSerie(tours, Object.keys(pocitaSe), cesta.rok);
+const mist = toury.reduce((s, t) => s + (Number(t.FINALISTE) || 0), 0);
+const propozice = clanky.find((c) => klic(c.nadpis) === klic(`Propozice Golf Tour ${cesta.rok}`))?.url;
+---
+{toury.length > 0 && <section class="pocita" id="jak-se-pocita">
+  <div class="section-head">
+    <h2>Jak se počítá žebříček {cesta.rok}</h2>
+    {propozice && <a class="hp-vse" href={propozice}>Celá pravidla →</a>}
+  </div>
+  <ol>
+    <li>
+      <h3>Zahrajte turnaj</h3>
+      <strong class="pocita-cislo">2 × netto + brutto</strong>
+      <p>Ze stablefordových bodů vzniknou túrové body: 36 netto a 20 brutto je 92. Bonusové turnaje mají koeficient 1,5 nebo 2.</p>
+    </li>
+    <li>
+      <h3>Sečtěte to nejlepší</h3>
+      <dl>{toury.map((t) => <div style={`--c:${t.bg}`}><dt><a href={t.url}>{t.kod}</a></dt><dd>{pocitaSe[t.skupina]}</dd></div>)}</dl>
+      <p>Tolik nejlepších výsledků se sčítá do žebříčku každé tour. Horší se nepočítají.</p>
+    </li>
+    <li>
+      <h3>Použijte žolíka</h3>
+      <strong class="pocita-cislo">2 × body</strong>
+      <p>Na každé tour máte jednoho. Zdvojnásobí vaše body z jednoho turnaje, nahlaste ho ráno při registraci. Neplatí na bonusových turnajích s koeficientem a na Texas Scramble.</p>
+    </li>
+    <li class="pocita-finale">
+      <h3>Postupte do finále</h3>
+      <strong class="pocita-cislo">{mist} míst</strong>
+      <p>Nejlepší hráči ze čtyř žebříčků hrají {cesta.finale.termin} na {cesta.finale.misto} o celkové vítězství.</p>
+    </li>
+  </ol>
+</section>}
