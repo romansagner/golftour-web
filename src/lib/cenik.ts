@@ -10,7 +10,7 @@ const cena = (s: string | undefined): number | null => {
   const m = prosty(s ?? '').match(/^(?:od )?(\d[\d ]*) Kč$/i);
   return m ? Number(m[1].replace(/ /g, '')) : null;
 };
-export const kc = (n: number) => `${Math.round(n).toLocaleString('cs-CZ')} Kč`;
+export const kc = (n: number) => `${n < 0 ? '−' : ''}${Math.round(Math.abs(n)).toLocaleString('cs-CZ')} Kč`;
 /** Dovětek za názvem partnerství, aby bylo jasné, kolik kreditu na hraní je už v ceně. */
 export const sKreditem = (nazev: string, kredit: number | null | undefined) => (kredit ? `${nazev} (včetně Flexi Kreditu: ${kc(kredit)})` : nazev);
 
