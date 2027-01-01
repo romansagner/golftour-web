@@ -125,7 +125,7 @@ const skupiny = [
     <div class="wrap">
       <h2 class="p-nadpis">Jak spolupráce probíhá</h2>
       <ol class="p-postup">{postup.map((k) => <li><strong>{k.nadpis}</strong><span>{k.text}</span></li>)}</ol>
-      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} rok={rokSezony} typy={typy} doplnky={doplnky} ceny={cenik(clanekCenik?.body)} cenikUrl={clanekCenik?.url} />
+      <PartnerForm toury={tourSerie(tours, serie, rokSezony)} turnaje={turnaje.filter((t) => rokDatumu(t.DATUM_OD) === rokSezony && (t.DATUM_DO ?? t.DATUM_OD) >= dnes())} rok={rokSezony} typy={typy} doplnky={doplnky} ceny={cenik(clanekCenik?.body)} cenikUrl={clanekCenik?.url} />
     </div>
   </section>
 
