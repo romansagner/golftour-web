@@ -1042,7 +1042,9 @@ a.partner-logo:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .pata-blok p{margin:0}.pata-blok strong{color:#fff}
 .pata-menu{display:grid;grid-template-columns:repeat(2,auto);gap:8px 28px;align-content:start}
 .pata-ochrana{margin-top:8px}
-.pata-copy{flex-basis:100%;margin:0;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
+.pata-copy{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
+.pocitadlo{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}.pocitadlo[hidden]{display:none}
+.pocitadlo b{color:#fff;font-weight:600}.pocitadlo i{width:8px;height:8px;border-radius:50%;background:var(--lime)}
 .site-footer .social a{background:rgba(255,255,255,.1);color:var(--lime)}
 /* detail tour: statistiky odehraných turnajů */
 .tour-staty table{font-variant-numeric:tabular-nums}

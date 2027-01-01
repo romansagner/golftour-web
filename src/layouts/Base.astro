@@ -138,7 +138,11 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
           <span>Epicon s.r.o., {firma.Adresa}</span>
         </div>
         <div class="pata-blok"><strong>Sledujte nás</strong><Socialni />{ochrana && <a class="pata-ochrana" href={ochrana.url}>Ochrana osobních údajů</a>}</div>
-        <p class="pata-copy">© 2008–{new Date().getFullYear()} Epicon s.r.o.</p>
+        <div class="pata-copy">
+          <span>© 2008–{new Date().getFullYear()} Epicon s.r.o.</span>
+          {/* čísla doplní skript níže; když počítadlo neodpoví, nic se neukáže */}
+          <span class="pocitadlo" id="pocitadlo" hidden><i aria-hidden="true"></i>Online: <b data-online></b><span aria-hidden="true">·</span>Návštěvníků dnes: <b data-dnes></b></span>
+        </div>
       </div>
     </footer>
     <script>
@@ -167,6 +171,26 @@ const ext = (href: string) => href.startsWith('http') ? { target: '_blank', rel:
         const r = rozbalovaci.find((x) => x.getAttribute('aria-expanded') === 'true');
         if (r) { otevri(null); r.focus(); } else if (n.classList.contains('open')) { mobil(false); b.focus(); }
       });
+    </script>
+    <script>
+      // počítadlo v zápatí: stránka se ohlásí při otevření a pak po minutě, dokud je vidět (src/pocitadlo.ts)
+      const box = document.getElementById('pocitadlo')!, MINUTA = 60_000;
+      let naposledy = -MINUTA;
+      const ohlas = async () => {
+        if (document.hidden || navigator.webdriver || performance.now() - naposledy < MINUTA - 1000) return;
+        naposledy = performance.now();
+        try {
+          const r = await fetch('/pocitadlo/', { method: 'POST' });
+          if (!r.ok) return;
+          const { online, dnes } = await r.json() as { online: number; dnes: number };
+          box.querySelector('[data-online]')!.textContent = online.toLocaleString('cs-CZ');
+          box.querySelector('[data-dnes]')!.textContent = dnes.toLocaleString('cs-CZ');
+          box.hidden = false;
+        } catch { /* bez připojení: zůstanou poslední čísla */ }
+      };
+      ohlas();
+      setInterval(ohlas, MINUTA);
+      document.addEventListener('visibilitychange', ohlas);
     </script>
     {/* měření návštěvnosti bez cookies (Cloudflare Web Analytics); redakce má vlastní stránku a neměří se */}
     {mereni.cloudflareToken && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: mereni.cloudflareToken })}></script>}
