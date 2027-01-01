@@ -9,7 +9,8 @@ import Zapojit from '../../../components/Zapojit.astro';
 import TourStatistika from '../../../components/TourStatistika.astro';
 import Cesta from '../../../components/Cesta.astro';
 import Zalozky from '../../../components/Zalozky.astro';
-import { data, dnes, terminBezRoku, rokDatumu, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
+import { data, dnes, terminBezRoku, rokDatumu, denTurnaje, nazevTurnaje, datumKratke, naHtml, type Tour, type Hriste } from '../../../lib/db';
+import { kratkyTurnaj } from '../../../lib/nazevTurnaje';
 import { statistikyTour, type StatistikaTour } from '../../../lib/statistikaTour';
 import { IKONY } from '../../../lib/ikony';
 import { pinSvg } from '../../../lib/mapaHrist';
@@ -93,12 +94,12 @@ const jamky = new Set(body.map((b) => (b.j > 18 ? 'v' : b.j === 18 ? 's' : 'm'))
             <li class="tour-kal-row">
               <span class="kal-datum">
                 <span class="kal-den">{terminBezRoku(t.DATUM_OD, t.DATUM_DO)}</span>
-                <span class="kal-rok">{rokDatumu(t.DATUM_OD)}</span>
+                <span class="kal-rok">{denTurnaje(t, true)} {rokDatumu(t.DATUM_OD)}</span>
               </span>
               {t.hriste
                 ? <a class="kal-logo" href={`/hriste/${t.hriste.slug}/`} title={t.hriste.NAZEV}><HristeLogo h={t.hriste} size={56} /></a>
                 : <span class="kal-logo"><HristeLogo h={null} size={56} /></span>}
-              <a class="kal-nazev" href={t.url} aria-label={nazevTurnaje(t)}><span class="kal-nazev-text">{nazevTurnaje(t)}</span></a>
+              <a class="kal-nazev" href={t.url} title={nazevTurnaje(t)}><span class="kal-nazev-text">{kratkyTurnaj(t)}</span></a>
               <Zapojit t={t} />
               <span class="kal-sipka" aria-hidden="true">→</span>
             </li>

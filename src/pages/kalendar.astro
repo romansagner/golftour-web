@@ -5,7 +5,8 @@ import HristeLogo from '../components/HristeLogo.astro';
 import Zapojit from '../components/Zapojit.astro';
 import { IKONY } from '../lib/ikony';
 import nastaveni from '../data/homepage.json';
-import { data, mesicRok, terminTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
+import { data, mesicRok, terminTurnaje, denTurnaje, kc, nazevTurnaje, dnes, casTurnaje } from '../lib/db';
+import { kratkyTurnaj, nazevHriste } from '../lib/nazevTurnaje';
 const { turnaje, tours } = await data();
 const today = dnes();
 const roky = [...new Set(tours.map((t) => t.ROK))].sort((a, b) => b - a);
@@ -74,21 +75,21 @@ const kalJson = JSON.stringify(kalData).replace(/</g, '\\u003c');
         <section class="cal-month" data-month={k}>
           <h2>{mesicRok(`${k}-01`)}</h2>
           <div class="cal-rows">
-            {list.map((t) => (
+            {list.map((t) => { const kratce = kratkyTurnaj(t); return (
               <div class="card cal-row" style={`--c:${t.tour.bg};--fc:${t.tour.fg}`}
                 data-end={konec(t)} data-rok={t.DATUM_OD.slice(0, 4)} data-groups={`|${t.toury.map((x) => x.skupina).join('|')}|`} data-mesic={Number(t.DATUM_OD.slice(5, 7))}
                 hidden={(konec(t) < today) ? true : undefined}>
                 <span class="cal-pruhy" aria-hidden="true">{t.toury.map((x) => <i style={`background:${x.bg}`} />)}</span>
                 <HristeLogo h={t.hriste} />
-                <span class="date">{terminTurnaje(t)}</span>
+                <span class="date">{terminTurnaje(t)}<small>{denTurnaje(t)}</small></span>
                 <span class="cal-main">
-                  <strong><a class="odkaz-karta" href={t.url}>{nazevTurnaje(t)}</a></strong>
-                  <span class="cal-meta">{t.toury.map((x) => <span class="pill tour-pill" style={`--c:${x.bg};--fc:${x.fg}`}>{x.kod}</span>)}{[t.hriste?.NAZEV, casTurnaje(t)].filter(Boolean).join(' · ')}</span>
+                  <strong><a class="odkaz-karta" href={t.url} title={nazevTurnaje(t)}>{kratce}</a></strong>
+                  <span class="cal-meta">{t.toury.map((x) => <span class="pill tour-pill" style={`--c:${x.bg};--fc:${x.fg}`}>{x.kod}</span>)}{[t.hriste && !kratce.includes(nazevHriste(t.hriste.NAZEV)) && nazevHriste(t.hriste.NAZEV), casTurnaje(t)].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span class="cal-price">{kc(t.PRICE_FULL)}</span>
                 <Zapojit t={t} />
               </div>
-            ))}
+            ); })}
           </div>
         </section>
       ))}
