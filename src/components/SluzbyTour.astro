@@ -1,11 +1,13 @@
 ---
-// Srovnání služeb v ceně turnaje podle tour (stránka Golfové tour). Údaje: src/data/sluzby.json
+// Srovnání služeb v ceně turnaje u hlavních tour (článek Ceník, před Flexi Kreditem). Údaje: src/data/sluzby.json
 import { data } from '../lib/db';
+import { tourSerie } from '../lib/homepage';
 import { klicTour, sluzby, vCene } from '../lib/vCene';
+import homepage from '../data/homepage.json';
 import obsah from '../data/sluzby.json';
 const { tours } = await data();
-const toury = tours.filter((t) => vCene(t)).sort((a, b) => a.SEQ - b.SEQ);
-const radky = [...obsah.vzdy.map((nazev) => ({ nazev, ma: (_: string): boolean | undefined => true })), ...sluzby.map((s) => ({ nazev: s.nazev, ma: (k: string) => s.tour[k] }))];
+const toury = tourSerie(tours, homepage.serie, obsah.rok).filter((t) => vCene(t));
+const radky = [...obsah.vzdy.map((nazev) => ({ nazev, ma: (_: string): boolean | undefined => true })), ...sluzby.filter((s) => toury.some((t) => s.tour[klicTour(t.skupina)])).map((s) => ({ nazev: s.nazev, ma: (k: string) => s.tour[k] }))];
 ---
 {toury.length > 0 && <section class="sluzby" id="sluzby">
   <h2>Co je v ceně turnaje {obsah.rok}</h2>

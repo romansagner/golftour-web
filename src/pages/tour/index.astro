@@ -1,9 +1,7 @@
 ---
 import HeroSlides from '../../components/HeroSlides.astro';
 import Base from '../../layouts/Base.astro';
-import SluzbyTour from '../../components/SluzbyTour.astro';
 import TourCard from '../../components/TourCard.astro';
-import sluzby from '../../data/sluzby.json';
 import { data } from '../../lib/db';
 const { tours, turnaje } = await data();
 const roky = [...new Set(tours.map((t) => t.ROK))].sort((a, b) => b - a);
@@ -34,7 +32,6 @@ const skupiny = [...new Map(tours.map((t) => [t.skupina, t])).values()].sort((a,
           {tours.filter((t) => t.ROK === rok).map((t) => <TourCard t={t} turnaje={turnaje} />)}
         </div>
       </section>
-      {rok === sluzby.rok && <SluzbyTour />}
     </>)}
     <section class="tour-plocha" id="plocha" style="margin-top:40px" hidden>
       <h2 style="font-size:32px;margin-bottom:18px" id="plocha-nadpis"></h2>

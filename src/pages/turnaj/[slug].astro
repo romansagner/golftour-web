@@ -9,7 +9,9 @@ import Zalozky from '../../components/Zalozky.astro';
 import Galerie from '../../components/Galerie.astro';
 import Infografika from '../../components/Infografika.astro';
 import { hcpZmena } from '../../lib/vykony';
-import { vCene } from '../../lib/vCene';
+import { klicTour, vCene } from '../../lib/vCene';
+import { klic } from '../../lib/clanky';
+import homepage from '../../data/homepage.json';
 import sluzby from '../../data/sluzby.json';
 import Zapojit from '../../components/Zapojit.astro';
 import UlozitKalendar from '../../components/UlozitKalendar.astro';
@@ -20,7 +22,7 @@ export async function getStaticPaths() {
   return turnaje.map((t) => ({ params: { slug: t.url.split('/')[2] }, props: { t } }));
 }
 const { t } = Astro.props as { t: Turnaj };
-const { turnaje, vysledky, galerie } = await data();
+const { turnaje, vysledky, galerie, clanky } = await data();
 // fotogalerie turnaje podle TURNAJ_GALLERY_ID (jen galerie s FLAG = Y a fotkami)
 const fotogalerie = galerie.find((g) => g.GAL_ID === Number(t.GALLERY_ID));
 const vTour = turnaje.filter((z) => z.tourIds.includes(t.TOUR_ID)) // předchozí/následující v rámci hlavní tour;
@@ -33,6 +35,8 @@ const registrace = !!konec && konec >= dnes();
 const cgfRegistrace = registrace && !!t.CGF_LINK;
 // co je v ceně jen u turnaje, na který se dá ještě přihlásit
 const obsahCeny = registrace && t.PRICE_KREDIT ? vCene(t.tour) : null;
+// srovnání je v článku Ceník a jen pro hlavní tour
+const srovnani = homepage.serie.includes(klicTour(t.tour.skupina)) && clanky.find((c) => klic(c.nadpis) === klic(`Ceník Golf Tour ${sluzby.rok}`))?.url;
 
 // Záložky pod horním obrázkem: Program / Propozice / Další (HTML z TURNAJ_PROGRAM, TURNAJ_PROPOZICE, TURNAJ_OTHER),
 // Startovka (TURNAJ_STARTOVKA_FILE ke stažení + TURNAJ_STARTOVKA_IMG k zobrazení), Catering (TURNAJ_OBED_TXT + TURNAJ_OBED_IMG)
@@ -183,7 +187,7 @@ const zalozky = [
         <div class="card box cena-box" data-zapojit-do={t.PRICE_KREDIT ? undefined : konec}>
           <h2>Cena</h2>
           {t.PRICE_KREDIT && <div class="price-row"><span class="muted">Poplatek za turnaj</span><strong>{kc(t.PRICE_KREDIT)}</strong></div>}
-          {obsahCeny && <div class="v-cene" data-zapojit-do={konec}><h3>V ceně</h3><ul>{obsahCeny.map((x) => <li>{x}</li>)}</ul><p class="muted">{sluzby.neni}</p><a href="/tour/#sluzby">Srovnání všech tour →</a></div>}
+          {obsahCeny && <div class="v-cene" data-zapojit-do={konec}><h3>V ceně</h3><ul>{obsahCeny.map((x) => <li>{x}</li>)}</ul><p class="muted">{sluzby.neni}</p>{srovnani && <a href={`${srovnani}#sluzby`}>Srovnání tour v Ceníku →</a>}</div>}
           {cgfRegistrace && <a class="btn btn-tour" href={t.CGF_LINK} data-zapojit-do={konec} target="_blank" rel="noopener" style="text-align:center">Registrace na ČGF ↗</a>}
         </div>
       )}
