@@ -1,0 +1,18 @@
+{
+  "rok": 2027,
+  "vzdy": ["Green fee", "Organizace turnaje"],
+  "sluzby": [
+    { "nazev": "Snídaně", "tour": { "MAXX": true, "MASTERS": true } },
+    { "nazev": "Welcome drink", "tour": { "MAXX": true } },
+    { "nazev": "Svačiny", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
+    { "nazev": "Palačinky na hřišti", "tour": { "MAXX": true } },
+    { "nazev": "Nápojový servis", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
+    { "nazev": "Káva", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "OKTOBER": true } },
+    { "nazev": "Oběd", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
+    { "nazev": "Degustace vín", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true } },
+    { "nazev": "Degustace rumů Barceló", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true, "CESTY": true, "OKTOBER": true } },
+    { "nazev": "Degustace portského", "tour": { "MAXX": true, "MASTERS": true, "EPIC": true, "BARCELO": true, "SUMMER": true } },
+    { "nazev": "Degustace piva", "tour": { "OKTOBER": true } }
+  ],
+  "neni": "Bugina a vozík v ceně nejsou. Driving range je v ceně jen na některých hřištích."
+}
